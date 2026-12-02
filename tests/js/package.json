@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "main": "index.mjs",
+  "description": "Unit tests for the pure frontend modules. Run from the repo root: node --test tests/js/"
+}

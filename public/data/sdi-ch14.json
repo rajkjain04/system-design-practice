@@ -1,0 +1,521 @@
+{
+  "book": "sdi",
+  "chapter": 14,
+  "title": "Design YouTube",
+  "questions": [
+    {
+      "id": "c14-01",
+      "topic": "Estimation",
+      "q": "A video site has 5 million daily users; 10% upload one 300 MB video a day. How much storage does that add daily?",
+      "options": [
+        "15 TB",
+        "1.5 PB",
+        "150 TB",
+        "150 GB"
+      ],
+      "answer": 2,
+      "explain": "Uploads per day x average size: 5M x 10% = 500,000 videos; x 300 MB = 150,000 GB = 150 TB a day. Skipping the 10% step gives 1.5 PB."
+    },
+    {
+      "id": "c14-02",
+      "topic": "Estimation",
+      "q": "A CDN charges $0.02 per GB delivered. 5 million users each watch five 0.3 GB videos a day. What is the daily CDN bill?",
+      "options": [
+        "$150,000",
+        "$15,000",
+        "$30,000",
+        "$1.5 million"
+      ],
+      "answer": 0,
+      "explain": "5M x 5 x 0.3 GB = 7.5 million GB; x $0.02 = $150,000 a day. A cloud CDN bills for data transferred out, so video delivery is a huge cost and worth optimizing."
+    },
+    {
+      "id": "c14-03",
+      "topic": "High-Level Design",
+      "q": "Why do most video platforms use a cloud CDN and cloud blob storage instead of building their own?",
+      "options": [
+        "Cloud blob storage removes the need to transcode videos",
+        "Self-built storage cannot be replicated across regions",
+        "Cloud CDNs do not charge for data sent to viewers",
+        "Building them at scale is extremely complex and costly"
+      ],
+      "answer": 3,
+      "explain": "Scalable blob storage and CDNs are huge projects; even large companies do not build everything themselves. In an interview, picking the right technology matters more than explaining how it works inside."
+    },
+    {
+      "id": "c14-04",
+      "topic": "High-Level Design",
+      "q": "In a YouTube-like system, which component streams the video to the viewer when they press play?",
+      "options": [
+        "API servers",
+        "CDN",
+        "Metadata cache",
+        "Transcoding servers"
+      ],
+      "answer": 1,
+      "explain": "Videos are streamed straight from the CDN: the edge server closest to the viewer delivers them, so latency is low. API servers handle everything else, such as metadata, upload URLs and feed recommendations.",
+      "level": "easy"
+    },
+    {
+      "id": "c14-05",
+      "topic": "High-Level Design",
+      "q": "Which kind of storage fits the original and transcoded video files in a YouTube-like system?",
+      "options": [
+        "Blob storage",
+        "A sharded relational database",
+        "An in-memory cache",
+        "A message queue"
+      ],
+      "answer": 0,
+      "explain": "Videos are large binary objects, so they go in blob storage. The metadata database (sharded and replicated) and its cache hold only small data such as file name, size, format and URL.",
+      "level": "easy"
+    },
+    {
+      "id": "c14-06",
+      "topic": "Upload Flow",
+      "q": "When a client uploads a video to a YouTube-like system, how do the video file and its metadata travel?",
+      "options": [
+        "Together in a single request to the API servers",
+        "File first; the CDN extracts the metadata later",
+        "In parallel: file to blob storage, metadata via API servers",
+        "Together to the transcoding servers, which then separate them"
+      ],
+      "answer": 2,
+      "explain": "The upload has two parallel parts: the file goes to original (blob) storage, while a separate request carries metadata such as name, size and format to the API servers, which update the metadata DB and cache."
+    },
+    {
+      "id": "c14-07",
+      "topic": "Upload Flow",
+      "q": "A creator's upload has just landed in a video platform's original storage. Why can't viewers stream it yet?",
+      "options": [
+        "It must first be copied into the metadata database",
+        "It must first be transcoded and sent to the CDN",
+        "It must first be split into chunks by the client",
+        "Its pre-signed upload URL must first expire"
+      ],
+      "answer": 1,
+      "explain": "Transcoding servers fetch the original, convert it into formats and bitrates that devices can play, and save the results to transcoded storage. Those files are then distributed to the CDN for streaming."
+    },
+    {
+      "id": "c14-08",
+      "topic": "Upload Flow",
+      "q": "In a video upload pipeline, completion handler workers pull transcoding-complete events from a queue. What do they update?",
+      "options": [
+        "The transcoded files in blob storage",
+        "The task queue in the resource manager",
+        "The DAG configuration files",
+        "The metadata database and cache"
+      ],
+      "answer": 3,
+      "explain": "When transcoding finishes, the files go to transcoded storage and an event goes into the completion queue. Completion handler workers pull the events and update the metadata DB and cache; the API servers then tell the client the video is ready."
+    },
+    {
+      "id": "c14-09",
+      "topic": "Video Streaming",
+      "q": "How does streaming a video differ from downloading it?",
+      "options": [
+        "Streaming plays while small pieces keep arriving",
+        "Streaming copies the whole file before playback starts",
+        "Streaming fetches the video through the API servers",
+        "Streaming always sends the original uploaded file"
+      ],
+      "answer": 0,
+      "explain": "Downloading copies the whole video to the device first. Streaming keeps receiving small pieces from the remote source, so you can watch immediately and continuously.",
+      "level": "easy"
+    },
+    {
+      "id": "c14-10",
+      "topic": "Video Streaming",
+      "q": "What is a streaming protocol such as MPEG-DASH or Apple HLS?",
+      "options": [
+        "A compression algorithm that shrinks video size",
+        "A file wrapper that holds video, audio and metadata",
+        "A rights system that blocks unauthorized playback",
+        "A standard way to control how video data is transferred"
+      ],
+      "answer": 3,
+      "explain": "A streaming protocol standardizes how video data is transferred to the player. Do not mix it up with a codec (compression), a container (file wrapper like .mp4) or DRM (copy protection)."
+    },
+    {
+      "id": "c14-11",
+      "topic": "Video Streaming",
+      "q": "Why must a video service choose its streaming protocol with care?",
+      "options": [
+        "Protocols set the price the CDN charges per GB",
+        "Protocols support different video encodings and players",
+        "Protocols decide which blob storage can hold the video files",
+        "Protocols set the largest file size users may upload"
+      ],
+      "answer": 1,
+      "explain": "Different streaming protocols support different video encodings and playback players. So you pick the protocol that fits the devices and use cases you must support; the exact protocol names matter less."
+    },
+    {
+      "id": "c14-12",
+      "topic": "Transcoding",
+      "q": "Which is NOT a reason to transcode uploaded videos?",
+      "options": [
+        "Raw video takes up far too much storage space",
+        "Devices and browsers support only certain formats",
+        "Uploads must come only from authorized users",
+        "Slow connections need lower-resolution versions"
+      ],
+      "answer": 2,
+      "explain": "Transcoding shrinks huge raw files, makes video playable on many devices, and creates versions for different bandwidths. Restricting who can upload is the job of pre-signed URLs, not transcoding."
+    },
+    {
+      "id": "c14-13",
+      "topic": "Transcoding",
+      "q": "In video encoding, what does a higher bitrate generally mean?",
+      "options": [
+        "Smaller files, but lower picture quality",
+        "Faster uploads, but a slower start to playback",
+        "Wider device support, but more storage used",
+        "Higher quality, but more processing power and bandwidth"
+      ],
+      "answer": 3,
+      "explain": "Bitrate is the rate at which bits are processed over time. A higher bitrate generally means better quality, but the stream needs more processing power and a faster internet connection."
+    },
+    {
+      "id": "c14-14",
+      "topic": "Transcoding",
+      "q": "In a video encoding format, what is the container?",
+      "options": [
+        "The wrapper for video, audio and metadata, like .mp4",
+        "The algorithm that compresses and decompresses video",
+        "The rate at which bits are processed over time",
+        "The few-second chunk of frames that plays on its own"
+      ],
+      "answer": 0,
+      "explain": "A container (.avi, .mov, .mp4) is like a basket holding the video, audio and metadata. Codecs such as H.264, VP9 and HEVC are the compression algorithms that shrink video while keeping quality."
+    },
+    {
+      "id": "c14-15",
+      "topic": "Transcoding",
+      "q": "Mid-video, a viewer's phone drops from fast Wi-Fi to a weak mobile signal. What keeps playback smooth?",
+      "options": [
+        "Requesting a new pre-signed URL from the API servers",
+        "Transcoding the original again on the phone",
+        "Switching to a lower-quality encoded version",
+        "Moving the stream from the CDN to the API servers"
+      ],
+      "answer": 2,
+      "explain": "Each video is encoded at several resolutions and bitrates. When the network gets worse, the player switches (automatically or manually) to a lower-quality version so the video keeps playing without stalls."
+    },
+    {
+      "id": "c14-16",
+      "topic": "DAG Pipeline",
+      "q": "Why model video processing as a DAG (directed acyclic graph) of tasks?",
+      "options": [
+        "It guarantees that tasks never fail or need retries",
+        "It allows flexible pipelines and running tasks in parallel",
+        "It forces every video through the same fixed steps",
+        "It lets a single worker run all tasks in order"
+      ],
+      "answer": 1,
+      "explain": "Creators need different processing (watermarks, custom thumbnails, HD or not). A DAG lets programmers define tasks in stages that run one after another or in parallel, giving flexibility and high parallelism."
+    },
+    {
+      "id": "c14-17",
+      "topic": "DAG Pipeline",
+      "q": "A creator wants a logo overlaid on every video they upload. Which task in the video processing DAG does this?",
+      "options": [
+        "Inspection",
+        "Thumbnail",
+        "Video encoding",
+        "Watermark"
+      ],
+      "answer": 3,
+      "explain": "A watermark is an image overlay with identifying info, such as a logo. Inspection checks the video is not malformed, thumbnail makes preview images, and encoding converts resolution, codec and bitrate.",
+      "level": "easy"
+    },
+    {
+      "id": "c14-18",
+      "topic": "DAG Pipeline",
+      "q": "In video processing, what is a GOP (Group of Pictures)?",
+      "options": [
+        "A set of thumbnails generated from one video",
+        "A chunk of ordered frames, playable on its own",
+        "A bundle of every encoded resolution of one video",
+        "A batch of videos uploaded by one creator"
+      ],
+      "answer": 1,
+      "explain": "A GOP is a group of frames arranged in a specific order. Each chunk is independently playable and usually a few seconds long, which is why videos are split along GOP boundaries for upload and processing.",
+      "level": "easy"
+    },
+    {
+      "id": "c14-19",
+      "topic": "DAG Pipeline",
+      "q": "In a video transcoding pipeline, which job belongs to the preprocessor?",
+      "options": [
+        "Splitting the video into GOPs and generating the DAG",
+        "Picking the best worker for each queued task",
+        "Running the encoding and thumbnail tasks",
+        "Updating the metadata database once encoding has ended"
+      ],
+      "answer": 0,
+      "explain": "The preprocessor splits video by GOP, builds the DAG from configuration files written by client programmers, and caches segments. Picking workers is the resource manager's job; running tasks is the task workers'."
+    },
+    {
+      "id": "c14-20",
+      "topic": "DAG Pipeline",
+      "q": "Why does a video transcoding preprocessor store GOPs (video chunks) and metadata in temporary storage?",
+      "options": [
+        "So viewers can stream chunks before encoding ends",
+        "So the CDN can pull the chunks directly",
+        "So a failed encoding can retry from saved data",
+        "So the original upload can be deleted at once"
+      ],
+      "answer": 2,
+      "explain": "Persisting the segmented video and metadata improves reliability: if encoding fails, the system retries from the persisted data instead of starting over. The temporary data is freed once processing completes."
+    },
+    {
+      "id": "c14-21",
+      "topic": "DAG Pipeline",
+      "q": "Which video transcoding component splits the task graph into stages of tasks and puts them in the task queue?",
+      "options": [
+        "Preprocessor",
+        "DAG scheduler",
+        "Task scheduler",
+        "Completion handler"
+      ],
+      "answer": 1,
+      "explain": "The DAG scheduler breaks the DAG (the task graph) into stages, e.g. stage 1 splits video, audio and metadata; stage 2 encodes video, makes thumbnails and encodes audio. It puts these tasks in the resource manager's task queue."
+    },
+    {
+      "id": "c14-22",
+      "topic": "DAG Pipeline",
+      "q": "In a video transcoding pipeline, what is the resource manager's job?",
+      "options": [
+        "Splitting each video into chunks and building the task graph",
+        "Breaking the task graph into stages of tasks",
+        "Running the encoding, thumbnail and watermark tasks",
+        "Giving the highest-priority task to the best-suited worker"
+      ],
+      "answer": 3,
+      "explain": "Its task scheduler takes the highest-priority task from the task queue and the optimal worker from the worker queue, then tracks the pair in a running queue until the job is done. The other options describe the preprocessor, DAG scheduler and task workers."
+    },
+    {
+      "id": "c14-23",
+      "topic": "DAG Pipeline",
+      "q": "In a video transcoding pipeline's temporary storage, why is metadata cached in memory?",
+      "options": [
+        "It must be kept long after processing ends",
+        "It is too large to fit in blob storage",
+        "It is small and workers read it very often",
+        "It must be visible to viewers during playback"
+      ],
+      "answer": 2,
+      "explain": "Pick storage by data type, size, access frequency and life span: metadata is small and read often by workers, so memory fits. Bulky video and audio chunks go to blob storage instead."
+    },
+    {
+      "id": "c14-24",
+      "topic": "Speed Optimization",
+      "q": "Why split a video into GOP-aligned chunks before uploading it?",
+      "options": [
+        "Chunks can upload in parallel and resume after a failure",
+        "Chunks skip transcoding and go straight to the CDN",
+        "Chunks need no authorization to be uploaded",
+        "Chunks are encrypted automatically by the client"
+      ],
+      "answer": 0,
+      "explain": "Uploading a video as one unit is inefficient. With GOP-aligned chunks (pieces that play on their own), a failed upload resumes quickly instead of restarting, and the client can send several chunks at once."
+    },
+    {
+      "id": "c14-25",
+      "topic": "Speed Optimization",
+      "q": "An old client app cannot split a video into GOP chunks before uploading. How does the upload still work?",
+      "options": [
+        "The upload is refused with an error code",
+        "The video is stored and served without transcoding",
+        "The CDN splits it when the first viewer plays it",
+        "The whole video is sent and the server splits it"
+      ],
+      "answer": 3,
+      "explain": "Client-side splitting is an optimization, not a requirement. If an older client cannot split by GOP, it passes the entire video to the server and the preprocessor does the splitting."
+    },
+    {
+      "id": "c14-26",
+      "topic": "Speed Optimization",
+      "q": "How can a global video platform speed up uploads for users far from its main data center?",
+      "options": [
+        "Route all uploads through one central region",
+        "Use CDN locations as upload centers close to users",
+        "Have API servers relay the video bytes to blob storage",
+        "Send uploads to the metadata cache first"
+      ],
+      "answer": 1,
+      "explain": "Multiple upload centers around the globe let users upload to a nearby one, such as a North America or an Asia center. The CDN is used as those upload centers."
+    },
+    {
+      "id": "c14-27",
+      "topic": "Speed Optimization",
+      "q": "In a video pipeline, the encoding module must wait for the download module's output. What removes this tight coupling?",
+      "options": [
+        "Message queues between the modules",
+        "A load balancer in front of each module",
+        "A larger cache in front of the metadata database",
+        "Sticky sessions between the modules"
+      ],
+      "answer": 0,
+      "explain": "With a message queue between stages, the encoding module no longer waits on the download module. It pulls whatever events are in the queue and runs those jobs in parallel, making the system loosely coupled."
+    },
+    {
+      "id": "c14-28",
+      "topic": "Safety",
+      "q": "What does a pre-signed URL ensure in a video upload flow?",
+      "options": [
+        "Only encrypted videos are accepted for upload",
+        "Only popular videos are copied to the CDN",
+        "Only authorized users upload, and to the right location",
+        "Only one resolution is transcoded per upload"
+      ],
+      "answer": 2,
+      "explain": "A pre-signed URL grants access to the one object named in the URL, so only an authorized user can upload, and only to that spot in blob storage. Azure calls the same idea a Shared Access Signature.",
+      "level": "easy"
+    },
+    {
+      "id": "c14-29",
+      "topic": "Safety",
+      "q": "With pre-signed upload URLs, what does the client do once the API servers return the URL?",
+      "options": [
+        "Sends the video and URL back to the API servers",
+        "Uploads the video directly to blob storage with it",
+        "Gives the URL to the CDN, which fetches the video",
+        "Waits for transcoding to finish, then uploads"
+      ],
+      "answer": 1,
+      "explain": "The client asks the API servers for a pre-signed URL, gets it back, then uploads the video directly to original storage using it. The heavy video bytes never pass through the API servers."
+    },
+    {
+      "id": "c14-30",
+      "topic": "Safety",
+      "q": "Which is NOT a way to protect copyrighted videos from being stolen?",
+      "options": [
+        "Digital rights management (DRM) systems",
+        "AES encryption with an authorization policy",
+        "Visual watermarking with identifying information",
+        "Splitting videos into GOP-aligned chunks"
+      ],
+      "answer": 3,
+      "explain": "The three options are DRM systems (Apple FairPlay, Google Widevine, Microsoft PlayReady), AES encryption that is decrypted only on authorized playback, and visual watermarks. GOP splitting only speeds up uploads."
+    },
+    {
+      "id": "c14-31",
+      "topic": "Cost Optimization",
+      "q": "Video views are long-tailed: a few videos get most views. How can a platform cut CDN cost yet keep most views fast?",
+      "options": [
+        "Unpopular videos via CDN; popular ones via its own servers",
+        "Every video via CDN, in every region",
+        "Popular videos via CDN; the rest via its own servers",
+        "Every video via the API servers, bypassing the CDN"
+      ],
+      "answer": 2,
+      "explain": "CDN delivery is fast but expensive. Since a few videos get most of the traffic, only those go on the CDN; the long tail of rarely watched videos is served from the platform's own high-capacity video servers."
+    },
+    {
+      "id": "c14-32",
+      "topic": "Cost Optimization",
+      "q": "A short video is rarely watched. How can a video platform save encoding and storage cost on it?",
+      "options": [
+        "Keep fewer encoded versions and encode on demand",
+        "Pre-encode it in every resolution and codec",
+        "Push all its versions to CDN edges worldwide",
+        "Replicate it to more regions than popular videos"
+      ],
+      "answer": 0,
+      "explain": "Less popular content does not need many stored encoded versions, and short videos can be encoded on demand when someone asks. Analyze historical viewing patterns before choosing such optimizations."
+    },
+    {
+      "id": "c14-33",
+      "topic": "Cost Optimization",
+      "q": "A video is popular in Brazil but barely watched elsewhere. To cut CDN cost, where should its copies be kept?",
+      "options": [
+        "In every region, in case it spreads later",
+        "In no region; API servers stream it instead",
+        "Only in the region with the cheapest CDN rate",
+        "Only in the regions where it is popular"
+      ],
+      "answer": 3,
+      "explain": "Some videos are popular only in certain regions, so there is no need to pay to distribute them elsewhere. Base such cost savings on content popularity and user access patterns."
+    },
+    {
+      "id": "c14-34",
+      "topic": "Cost Optimization",
+      "q": "Why might a very large streaming company build its own CDN and partner with internet providers (ISPs)?",
+      "options": [
+        "ISPs take over transcoding, so no workers are needed",
+        "ISPs are close to users: better viewing, lower bandwidth cost",
+        "ISPs store the original uploads, replacing blob storage",
+        "ISPs enforce DRM, so no encryption is needed"
+      ],
+      "answer": 1,
+      "explain": "Building a CDN is a giant project that can make sense only for very large streaming companies, such as Netflix. ISPs are all around the world and close to users, so partnering improves viewing and cuts bandwidth charges."
+    },
+    {
+      "id": "c14-35",
+      "topic": "Error Handling",
+      "q": "In a video pipeline, one segment fails to transcode. How is this recoverable error handled?",
+      "options": [
+        "Stop every task for the video at once",
+        "Skip the segment and publish the rest",
+        "Retry a few times before returning an error code",
+        "Ask the client to upload the whole video again"
+      ],
+      "answer": 2,
+      "explain": "Recoverable errors are retried a few times. Only if the task keeps failing and the system judges it not recoverable does it return a proper error code to the client.",
+      "level": "easy"
+    },
+    {
+      "id": "c14-36",
+      "topic": "Error Handling",
+      "q": "An uploaded file turns out to have a malformed video format. What should the video pipeline do?",
+      "options": [
+        "Stop the video's running tasks and return an error code",
+        "Retry the transcoding a few times on new workers",
+        "Regenerate the DAG and schedule the tasks again",
+        "Publish the original file without transcoding"
+      ],
+      "answer": 0,
+      "explain": "A malformed format is a non-recoverable error: retrying cannot fix it. The system stops the running tasks for that video and returns a proper error code to the client."
+    },
+    {
+      "id": "c14-37",
+      "topic": "Error Handling",
+      "q": "A task worker crashes in the middle of a video transcoding task. What is the standard recovery?",
+      "options": [
+        "Regenerate the whole DAG",
+        "Fail over to a queue replica",
+        "Return an error to the uploader",
+        "Retry the task on a new worker"
+      ],
+      "answer": 3,
+      "explain": "Each failure has a standard fix: a dead task worker means retrying the task on a new worker; a preprocessor error means regenerating the DAG; a resource manager queue failure means switching to a replica."
+    },
+    {
+      "id": "c14-38",
+      "topic": "Error Handling",
+      "q": "In a video platform, an API server goes down. Why is this easy to recover from?",
+      "options": [
+        "API servers copy their sessions to a standby server",
+        "API servers are stateless, so another one takes over",
+        "The CDN answers API requests until it returns",
+        "Clients keep cached API responses until it returns"
+      ],
+      "answer": 1,
+      "explain": "Stateless means a server keeps no user data between requests, so any other API server can handle the next one. The same property makes it easy to scale the API tier by adding servers."
+    },
+    {
+      "id": "c14-39",
+      "topic": "Video Streaming",
+      "q": "How does live streaming differ from streaming pre-uploaded videos?",
+      "options": [
+        "It needs no encoding, so viewers receive raw video",
+        "It needs more parallelism, since chunks are larger",
+        "It needs lower latency, since viewers watch in real time",
+        "It tolerates slow error handling, since viewers will wait"
+      ],
+      "answer": 2,
+      "explain": "Both need uploading, encoding and streaming. Live streaming has stricter latency needs (maybe a different streaming protocol), needs less parallelism because small chunks are processed in real time, and cannot afford slow error handling."
+    }
+  ]
+}

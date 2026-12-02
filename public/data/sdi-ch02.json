@@ -1,0 +1,467 @@
+{
+  "book": "sdi",
+  "chapter": 2,
+  "title": "Back-Of-The-Envelope Estimation",
+  "questions": [
+    {
+      "id": "c2-01",
+      "topic": "Estimation Method",
+      "q": "What is a back-of-the-envelope estimate mainly for in a system design interview?",
+      "options": [
+        "Producing an exact hardware purchase budget",
+        "Proving a design is optimal before it is built",
+        "Judging which designs can meet the requirements",
+        "Replacing load tests before the system launches"
+      ],
+      "answer": 2,
+      "explain": "It combines thought experiments with common performance numbers to get a rough feel for which designs can work. It is a quick sanity check, not an exact plan or a proof.",
+      "level": "easy"
+    },
+    {
+      "id": "c2-02",
+      "topic": "Power of Two",
+      "q": "Each step up from KB to MB to GB to TB multiplies data size by roughly how much?",
+      "options": [
+        "About 2×",
+        "About 10×",
+        "About 100×",
+        "About 1,000×"
+      ],
+      "answer": 3,
+      "explain": "Each step is 2^10 = 1,024, which is close to 1,000. So 1 KB is about a thousand bytes, 1 MB a million, 1 GB a billion and 1 TB a trillion.",
+      "level": "easy"
+    },
+    {
+      "id": "c2-03",
+      "topic": "Power of Two",
+      "q": "Which power of two is paired with the correct data size?",
+      "options": [
+        "2^20 bytes ≈ 1 KB",
+        "2^30 bytes ≈ 1 GB",
+        "2^40 bytes ≈ 1 PB",
+        "2^50 bytes ≈ 1 TB"
+      ],
+      "answer": 1,
+      "explain": "Every +10 in the exponent is about ×1,000: 2^10 ≈ 1 KB, 2^20 ≈ 1 MB, 2^30 ≈ 1 GB, 2^40 ≈ 1 TB and 2^50 ≈ 1 PB."
+    },
+    {
+      "id": "c2-04",
+      "topic": "Power of Two",
+      "q": "A system stores a 50-character ASCII name for each of 1 billion users. Roughly how much space is that?",
+      "options": [
+        "About 50 MB",
+        "About 400 GB",
+        "About 50 GB",
+        "About 50 TB"
+      ],
+      "answer": 2,
+      "explain": "One ASCII character takes 1 byte (8 bits), so 50 bytes × 1 billion = 50 billion bytes = 50 GB. The 400 GB answer counts bits as if they were bytes."
+    },
+    {
+      "id": "c2-05",
+      "topic": "Power of Two",
+      "q": "Roughly how many distinct values can a 32-bit ID hold?",
+      "options": [
+        "About 4 billion",
+        "About 4 million",
+        "About 32 billion",
+        "About 4 trillion"
+      ],
+      "answer": 0,
+      "explain": "2^32 = 2^2 × 2^30, and 2^30 is about 1 billion, so about 4 billion. At 300 million new IDs a day that lasts only about two weeks, which is why large systems use 64-bit IDs."
+    },
+    {
+      "id": "c2-06",
+      "topic": "Latency Numbers",
+      "q": "Roughly how long does one main memory reference take?",
+      "options": [
+        "About 1 ns",
+        "About 100 ns",
+        "About 10 µs",
+        "About 10 ms"
+      ],
+      "answer": 1,
+      "explain": "About 100 ns (a nanosecond is a billionth of a second). That is ~100× slower than a hit in the CPU's own L1 cache (~1 ns), but at least 20,000× faster than a disk seek (2–10 ms)."
+    },
+    {
+      "id": "c2-07",
+      "topic": "Latency Numbers",
+      "q": "In the classic 2010 latency numbers, roughly how long does one disk seek take?",
+      "options": [
+        "About 100 ns",
+        "About 10 µs",
+        "About 150 ms",
+        "About 10 ms"
+      ],
+      "answer": 3,
+      "explain": "About 10 ms (about 2 ms on 2020 hardware). That is ~100,000× a memory reference, which makes a seek one of the slowest single operations and the first thing to avoid."
+    },
+    {
+      "id": "c2-08",
+      "topic": "Latency Numbers",
+      "q": "Roughly how long is a network round trip between two servers in the same data center?",
+      "options": [
+        "About 500 µs",
+        "About 500 ns",
+        "About 50 ms",
+        "About 150 ms"
+      ],
+      "answer": 0,
+      "explain": "About 500 µs, or 0.5 ms (a µs is a millionth of a second). Cheap next to a 150 ms cross-continent trip, but ~5,000× a memory reference, so many small service calls add up."
+    },
+    {
+      "id": "c2-09",
+      "topic": "Latency Numbers",
+      "q": "Roughly how long does a packet take to go from California to the Netherlands and back?",
+      "options": [
+        "About 500 µs",
+        "About 15 ms",
+        "About 150 ms",
+        "About 1.5 s"
+      ],
+      "answer": 2,
+      "explain": "About 150 ms, and it did not improve between 2010 and 2020. That is ~300× a round trip inside one data center (0.5 ms), so cross-region calls can dominate a request."
+    },
+    {
+      "id": "c2-10",
+      "topic": "Latency Numbers",
+      "q": "Which list orders these computer operations from fastest to slowest?",
+      "options": [
+        "Main memory, L1 cache, disk seek, data center round trip",
+        "L1 cache, data center round trip, main memory, disk seek",
+        "Main memory, data center round trip, L1 cache, disk seek",
+        "L1 cache, main memory, data center round trip, disk seek"
+      ],
+      "answer": 3,
+      "explain": "Roughly 1 ns, 100 ns, 500 µs and 2–10 ms. The L1 cache (memory built into the CPU) beats main memory, memory beats a network hop inside the data center, and a disk seek is slower still.",
+      "level": "easy"
+    },
+    {
+      "id": "c2-11",
+      "topic": "Latency Numbers",
+      "q": "Where does an SSD random read fall among the common latency numbers?",
+      "options": [
+        "Faster than a main memory reference",
+        "Between a memory reference and a disk seek",
+        "Between a disk seek and a cross-continent round trip",
+        "Slower than a cross-continent round trip"
+      ],
+      "answer": 1,
+      "explain": "An SSD random read takes ~16 µs: about 100× faster than a ~2 ms disk seek, but still ~160× slower than a 100 ns memory reference. SSDs make random reads cheaper, not free."
+    },
+    {
+      "id": "c2-12",
+      "topic": "Latency Takeaways",
+      "q": "A read-heavy service reads from disk on every request. Which change speeds up reads the most?",
+      "options": [
+        "Serve hot data from memory instead of disk",
+        "Send reads to a replica in another region",
+        "Split each record into its own small file",
+        "Move all the data onto a single larger disk"
+      ],
+      "answer": 0,
+      "explain": "Memory is fast and disk is slow: reading 1 MB takes ~250 µs from memory but ~30 ms from disk, over 100× longer. That is why caches keep hot data in memory; a far-away replica would add ~150 ms per round trip."
+    },
+    {
+      "id": "c2-13",
+      "topic": "Latency Takeaways",
+      "q": "On a spinning disk, why are many small random reads far slower than one long sequential read?",
+      "options": [
+        "Random reads must be decompressed before use",
+        "Sequential reads are served from the CPU cache",
+        "Each random read pays for a slow disk seek first",
+        "Random reads cross the network on every access"
+      ],
+      "answer": 2,
+      "explain": "A seek (jumping to a new spot on the disk) costs ~10 ms, a third of the time needed to read a whole 1 MB in sequence (~30 ms). So avoid disk seeks: read and write data in order when you can."
+    },
+    {
+      "id": "c2-14",
+      "topic": "Latency Takeaways",
+      "q": "Why is it usually worth compressing data before sending it over the internet?",
+      "options": [
+        "Compressed data skips the round trip between data centers",
+        "Compressing is fast, and fewer bytes cross the slow network",
+        "Compressed data cannot be read by anyone in transit",
+        "Compressing is slow, but it frees memory on the sender"
+      ],
+      "answer": 1,
+      "explain": "Simple compression costs only a few microseconds of CPU per KB, far less than the time saved by pushing fewer bytes through a slow internet link. It shrinks the data but does not hide it: hiding is encryption's job."
+    },
+    {
+      "id": "c2-15",
+      "topic": "Latency Takeaways",
+      "q": "An app server in California runs 6 small queries, one after another, against a database in the Netherlands. What cuts latency most?",
+      "options": [
+        "Moving the database from spinning disks to SSDs",
+        "Adding more app servers in California",
+        "Giving the database server more memory",
+        "Adding a database replica in California"
+      ],
+      "answer": 3,
+      "explain": "Each California–Netherlands round trip is ~150 ms, so 6 calls wait ~900 ms on the network alone. Inside one data center they take ~3 ms in total: distance, not hardware, is the cost."
+    },
+    {
+      "id": "c2-16",
+      "topic": "Latency Takeaways",
+      "q": "The classic latency numbers date from 2010 and some are outdated. Why are they still worth memorizing?",
+      "options": [
+        "Hardware has not become faster since they were measured",
+        "Cloud SLAs guarantee them as upper limits",
+        "They still show which operations are fast or slow",
+        "Interviewers expect the exact 2010 values to be quoted"
+      ],
+      "answer": 2,
+      "explain": "Exact values shift (a disk seek fell from ~10 ms to ~2 ms), but the order holds: cache, memory, SSD, disk, then cross-region network. That order is what drives design choices."
+    },
+    {
+      "id": "c2-17",
+      "topic": "Availability",
+      "q": "What does high availability mean for a system?",
+      "options": [
+        "It stays operational for a long, continuous period",
+        "It answers every request within a set time limit",
+        "It keeps several copies of all stored data",
+        "It handles the highest possible peak traffic"
+      ],
+      "answer": 0,
+      "explain": "High availability is about uptime: the system keeps running with little or no downtime. It is measured as a percentage where 100% means zero downtime; most services sit between 99% and 100%.",
+      "level": "easy"
+    },
+    {
+      "id": "c2-18",
+      "topic": "Availability",
+      "q": "What does a service level agreement (SLA) formally define?",
+      "options": [
+        "The peak QPS a customer is allowed to send",
+        "The uptime a provider promises its customers",
+        "The hardware a provider runs in each region",
+        "The on-call schedule of the provider's engineers"
+      ],
+      "answer": 1,
+      "explain": "An SLA is an agreement between a service provider and its customer that formally states the uptime the service will deliver, usually in nines. Amazon, Google and Microsoft set theirs at 99.9% or higher.",
+      "level": "easy"
+    },
+    {
+      "id": "c2-19",
+      "topic": "Availability",
+      "q": "Roughly how much downtime per year does 99.9% availability allow?",
+      "options": [
+        "About 3.65 days",
+        "About 52.6 minutes",
+        "About 5.26 minutes",
+        "About 8.77 hours"
+      ],
+      "answer": 3,
+      "explain": "0.1% of a year (~8,766 hours) is ~8.77 hours, or ~1.44 minutes a day. The neighbours: 99% allows 3.65 days, 99.99% allows 52.6 minutes and 99.999% allows 5.26 minutes."
+    },
+    {
+      "id": "c2-20",
+      "topic": "Availability",
+      "q": "A service promises five nines (99.999%). About how long may it be down in a whole year?",
+      "options": [
+        "About 5.26 minutes",
+        "About 31.6 seconds",
+        "About 52.6 minutes",
+        "About 8.77 hours"
+      ],
+      "answer": 0,
+      "explain": "0.001% of a year (~526,000 minutes) is ~5.26 minutes, which is under 1 second a day. Four nines allows 52.6 minutes a year and six nines only ~31.6 seconds."
+    },
+    {
+      "id": "c2-21",
+      "topic": "Availability",
+      "q": "How does the allowed downtime change when availability goes from 99.9% to 99.99%?",
+      "options": [
+        "It is cut in half",
+        "It stays about the same",
+        "It drops to one-tenth",
+        "It drops to one-hundredth"
+      ],
+      "answer": 2,
+      "explain": "The allowed downtime falls from 0.1% to 0.01% of the time: ~8.77 hours a year becomes ~52.6 minutes. Every extra nine divides the downtime budget by 10."
+    },
+    {
+      "id": "c2-22",
+      "topic": "Availability",
+      "q": "A service is down for about 15 minutes every day. Which availability level is that closest to?",
+      "options": [
+        "90%",
+        "99%",
+        "99.9%",
+        "99.99%"
+      ],
+      "answer": 1,
+      "explain": "1% of a day (1,440 minutes) is 14.4 minutes, so this is two nines, or ~3.65 days a year. 99.9% would allow only ~1.44 minutes a day."
+    },
+    {
+      "id": "c2-23",
+      "topic": "Availability",
+      "q": "A service had one 30-minute outage in a whole year. What is the highest availability level it still met?",
+      "options": [
+        "Three nines (99.9%)",
+        "Five nines (99.999%)",
+        "Six nines (99.9999%)",
+        "Four nines (99.99%)"
+      ],
+      "answer": 3,
+      "explain": "Four nines (99.99%) allows ~52.6 minutes of downtime a year, so 30 minutes fits. Five nines (99.999%) allows only ~5.26 minutes, so that target was missed."
+    },
+    {
+      "id": "c2-24",
+      "topic": "QPS Estimation",
+      "q": "A QPS estimate needs daily active users (DAU), but you only know monthly active users (MAU). How do you get DAU?",
+      "options": [
+        "Divide MAU by the 30 days in a month",
+        "Use MAU unchanged as the daily count",
+        "Multiply MAU by an assumed daily-active share",
+        "Divide MAU by the 86,400 seconds in a day"
+      ],
+      "answer": 2,
+      "explain": "DAU = MAU × the share of users active each day, e.g. 300M × 50% = 150M; state that share as an assumption. Dividing by 30 is wrong: it assumes each user shows up only once a month."
+    },
+    {
+      "id": "c2-25",
+      "topic": "QPS Estimation",
+      "q": "150 million daily users each post twice a day. Roughly what is the average write QPS (queries per second)?",
+      "options": [
+        "About 350",
+        "About 3,500",
+        "About 7,000",
+        "About 35,000"
+      ],
+      "answer": 1,
+      "explain": "150M × 2 = 300M posts a day, and 300M ÷ 86,400 seconds (24 × 3,600) ≈ 3,500 per second. Rounding a day to 100,000 seconds gives ~3,000, which is close enough."
+    },
+    {
+      "id": "c2-26",
+      "topic": "QPS Estimation",
+      "q": "Why should servers be sized for peak QPS instead of average QPS?",
+      "options": [
+        "Traffic at busy hours rises well above the average",
+        "Average QPS leaves out users who are inactive",
+        "Peak QPS is what drives total storage growth",
+        "Average QPS can only be measured after launch"
+      ],
+      "answer": 0,
+      "explain": "Load is not flat through the day, so servers sized for the average get overloaded at the busiest times. A common starting assumption is peak QPS = 2 × average QPS."
+    },
+    {
+      "id": "c2-27",
+      "topic": "QPS Estimation",
+      "q": "Average load is 4,000 QPS, peak is 2× that, and one server handles 1,000 QPS. How many servers does peak need?",
+      "options": [
+        "4 servers",
+        "16 servers",
+        "80 servers",
+        "8 servers"
+      ],
+      "answer": 3,
+      "explain": "Peak = 2 × 4,000 = 8,000 QPS, and 8,000 ÷ 1,000 per server = 8 servers. Sizing for the average (4 servers) would overload them at peak."
+    },
+    {
+      "id": "c2-28",
+      "topic": "QPS Estimation",
+      "q": "Which input is needed for a storage estimate but NOT for a QPS estimate?",
+      "options": [
+        "How long the data is kept",
+        "Number of daily active users",
+        "Posts per user per day",
+        "Number of seconds in a day"
+      ],
+      "answer": 0,
+      "explain": "QPS = daily users × actions per user ÷ seconds in a day. How long data is kept (like the size of each item) only matters for storage: bytes added per day × days kept."
+    },
+    {
+      "id": "c2-29",
+      "topic": "Storage Estimation",
+      "q": "150 million users each post twice a day; 10% of posts carry a 1 MB media file. How much new media storage per day?",
+      "options": [
+        "3 TB",
+        "30 TB",
+        "300 TB",
+        "30 PB"
+      ],
+      "answer": 1,
+      "explain": "300M posts × 10% = 30M media files, and 30M × 1 MB = 30 million MB = 30 TB a day. Skipping the 10% step gives 300 TB."
+    },
+    {
+      "id": "c2-30",
+      "topic": "Storage Estimation",
+      "q": "A service adds 30 TB of media a day and keeps it for 5 years. Roughly how much total storage is that?",
+      "options": [
+        "About 150 TB",
+        "About 5.5 PB",
+        "About 55 PB",
+        "About 550 PB"
+      ],
+      "answer": 2,
+      "explain": "30 TB × 365 days × 5 years ≈ 55,000 TB = 55 PB (1 PB is about 1,000 TB). The 150 TB answer multiplies by the 5 years but forgets the 365 days in each."
+    },
+    {
+      "id": "c2-31",
+      "topic": "Storage Estimation",
+      "q": "Each post has about 200 bytes of text, and 10% of posts also carry a 1 MB image. What dominates storage?",
+      "options": [
+        "Text, because every post has it",
+        "Images, by roughly 10×",
+        "Neither; the two are about equal",
+        "Images, by roughly 500×"
+      ],
+      "answer": 3,
+      "explain": "Averaged over all posts, images add 10% × 1 MB = 100 KB per post, about 500 times the 200 bytes of text. So a rough storage estimate can size the media alone and ignore the text."
+    },
+    {
+      "id": "c2-32",
+      "topic": "Storage Estimation",
+      "q": "A service has 1 billion objects of 1 KB each and caches the hottest 20% in memory. Roughly how much RAM is that?",
+      "options": [
+        "About 200 GB",
+        "About 20 GB",
+        "About 1 TB",
+        "About 200 TB"
+      ],
+      "answer": 0,
+      "explain": "1 billion × 1 KB = 1 TB of data in total, and 20% of 1 TB = 200 GB of cache. The 1 TB answer forgets the 20%; 200 TB treats each object as 1 MB."
+    },
+    {
+      "id": "c2-33",
+      "topic": "Estimation Method",
+      "q": "What do interviewers mainly evaluate in a back-of-the-envelope estimate?",
+      "options": [
+        "The precision of the final number",
+        "Recall of real company traffic data",
+        "A clear problem-solving process",
+        "Fast and exact mental arithmetic"
+      ],
+      "answer": 2,
+      "explain": "The process matters more than the result, and precision is not expected. Show clear steps, write down your assumptions so you can refer back to them, round freely and label your units."
+    },
+    {
+      "id": "c2-34",
+      "topic": "Estimation Method",
+      "q": "In the middle of an interview estimate you need 99,987 / 9.1. What is the best way to handle it?",
+      "options": [
+        "Do the long division to get 10,987.58",
+        "Round to 100,000 / 10 = 10,000",
+        "Skip the step and guess the final result",
+        "Ask for a calculator to keep it exact"
+      ],
+      "answer": 1,
+      "explain": "Precision is not expected, so do not spend time on hard math: use round numbers. Being ~9% off changes no design decision; only the order of magnitude has to be right."
+    },
+    {
+      "id": "c2-35",
+      "topic": "Estimation Method",
+      "q": "During an estimate, why write \"5 MB\" instead of just \"5\"?",
+      "options": [
+        "Interviewers only accept answers in megabytes",
+        "Labeled numbers no longer need to be rounded",
+        "Units make every later conversion exact",
+        "A bare number could mean 5 KB or 5 MB"
+      ],
+      "answer": 3,
+      "explain": "A bare \"5\" could be 5 KB or 5 MB, and mixing them up throws the result off by 1,000×. Labeling units removes the ambiguity and makes slips easy to spot."
+    }
+  ]
+}

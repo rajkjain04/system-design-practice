@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>System Design Drill</title>
+  <meta name="description" content="Short multiple-choice rounds, repeated until the book sticks.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1115">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- Add to Home Screen (iOS) / install (others) -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SD Drill">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+
+  <link rel="stylesheet" href="/styles.css">
+
+  <!-- Every module, fetched in one go instead of one import level at a time.
+       tests/js/shell.test.mjs checks this list against the files in /js. -->
+  <link rel="modulepreload" href="/js/api.js">
+  <link rel="modulepreload" href="/js/data.js">
+  <link rel="modulepreload" href="/js/dom.js">
+  <link rel="modulepreload" href="/js/merge.js">
+  <link rel="modulepreload" href="/js/progress.js">
+  <link rel="modulepreload" href="/js/session.js">
+  <link rel="modulepreload" href="/js/srs.js">
+  <link rel="modulepreload" href="/js/stats.js">
+  <link rel="modulepreload" href="/js/store.js">
+  <link rel="modulepreload" href="/js/sync.js">
+  <link rel="modulepreload" href="/js/util.js">
+  <link rel="modulepreload" href="/js/views/chapter.js">
+  <link rel="modulepreload" href="/js/views/common.js">
+  <link rel="modulepreload" href="/js/views/home.js">
+  <link rel="modulepreload" href="/js/views/mistakes.js">
+  <link rel="modulepreload" href="/js/views/quiz.js">
+  <link rel="modulepreload" href="/js/views/results.js">
+  <link rel="modulepreload" href="/js/views/settings.js">
+  <link rel="modulepreload" href="/js/views/sheet.js">
+  <link rel="modulepreload" href="/js/views/signin.js">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <main id="app"><p class="muted center">Loading…</p></main>
+  <noscript><p class="center">This app needs JavaScript.</p></noscript>
+</body>
+</html>

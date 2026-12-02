@@ -1,0 +1,468 @@
+{
+  "book": "sdi",
+  "chapter": 10,
+  "title": "Design A Notification System",
+  "questions": [
+    {
+      "id": "c10-01",
+      "topic": "Delivery Guarantees",
+      "q": "A notification system is described as soft real-time. What does that mean?",
+      "options": [
+        "Every notification must arrive within a strict, fixed deadline",
+        "Notifications are sent in scheduled batches, never one by one",
+        "Notifications arrive quickly; a slight delay under load is OK",
+        "Notifications may be dropped whenever the system is overloaded"
+      ],
+      "answer": 2,
+      "explain": "Soft real-time: users should get notifications as soon as possible, but a slight delay is acceptable under high workload. A strict deadline would be hard real-time, and dropping is never acceptable."
+    },
+    {
+      "id": "c10-02",
+      "topic": "Notification Channels",
+      "q": "Which pairing of platform and push notification service is correct?",
+      "options": [
+        "iOS via APNs, Android via FCM",
+        "iOS via FCM, Android via APNs",
+        "iOS and Android both via APNs",
+        "iOS via APNs, Android via Twilio"
+      ],
+      "answer": 0,
+      "explain": "Apple Push Notification service (APNs) pushes to iOS devices; Firebase Cloud Messaging (FCM) is the common choice for Android. Twilio is a third-party SMS service, not a push service.",
+      "level": "easy"
+    },
+    {
+      "id": "c10-03",
+      "topic": "Notification Channels",
+      "q": "An iOS push involves three parts: a provider, APNs and the device. What does the provider do?",
+      "options": [
+        "Delivers the notification from APNs to the user's iPhone",
+        "Builds the notification request and sends it to APNs",
+        "Issues device tokens to newly installed apps",
+        "Shows the alert on the user's lock screen"
+      ],
+      "answer": 1,
+      "explain": "The provider is your own server: it builds the request (a device token plus a JSON payload) and sends it to APNs. APNs, Apple's push service, then delivers the push to the iOS device."
+    },
+    {
+      "id": "c10-04",
+      "topic": "Notification Channels",
+      "q": "What tells a push service such as APNs which device a push notification is for?",
+      "options": [
+        "The user's phone number",
+        "The user's email address",
+        "The device's IP address",
+        "The device token"
+      ],
+      "answer": 3,
+      "explain": "A device token uniquely identifies one device for push delivery. Phone numbers are for SMS and email addresses for email: each channel needs its own contact detail.",
+      "level": "easy"
+    },
+    {
+      "id": "c10-05",
+      "topic": "Notification Channels",
+      "q": "Why do many companies send email through a commercial service instead of their own mail servers?",
+      "options": [
+        "It guarantees each email is delivered exactly once",
+        "It offers a better delivery rate and data analytics",
+        "It removes the need to check users' opt-in settings",
+        "It is the only way to send HTML emails"
+      ],
+      "answer": 1,
+      "explain": "Companies can run their own email servers, but commercial services such as SendGrid or Mailchimp offer a better delivery rate plus analytics. SMS is likewise sent through third-party services such as Twilio."
+    },
+    {
+      "id": "c10-06",
+      "topic": "Contact Info",
+      "q": "When does a notification system collect a user's device token, phone number and email address?",
+      "options": [
+        "Each time a notification is about to be sent",
+        "When a worker pulls the event from the queue",
+        "When the user installs the app or signs up",
+        "The first time the user opens a notification"
+      ],
+      "answer": 2,
+      "explain": "Contact info is gathered up front: on app install or sign-up, API servers store it in the database. At send time the notification servers only look it up from the cache or database."
+    },
+    {
+      "id": "c10-07",
+      "topic": "Contact Info",
+      "q": "A user is logged in on an iPhone and an iPad. What data model lets a push notification reach both?",
+      "options": [
+        "A device table with many device tokens per user",
+        "A single device token column on the user table",
+        "One shared token that APNs copies to each device",
+        "A separate message queue for each user device"
+      ],
+      "answer": 0,
+      "explain": "Email and phone number live in the user table; device tokens live in a device table linked by user_id. One user can have many devices, so a push can be sent to all of them."
+    },
+    {
+      "id": "c10-08",
+      "topic": "Notification Channels",
+      "q": "A notification system expands to a market where FCM is unavailable. Which design property makes this easy to handle?",
+      "options": [
+        "Idempotency: resending an event causes no duplicates",
+        "Durability: notification data survives a server crash",
+        "Low latency: pushes arrive within milliseconds",
+        "Extensibility: third-party services are easy to swap"
+      ],
+      "answer": 3,
+      "explain": "Third-party services can be missing in some markets: FCM is unavailable in China, so services such as JPush are used there. An extensible design lets you plug in or remove a service without a rewrite."
+    },
+    {
+      "id": "c10-09",
+      "topic": "Single Server Limits",
+      "q": "One notification server holds the database, the cache and all sending logic. Why is this hard to scale?",
+      "options": [
+        "Notifications must be sent in strict order",
+        "The parts cannot be scaled independently",
+        "Device tokens are tied to a single server",
+        "Push services allow one connection per app"
+      ],
+      "answer": 1,
+      "explain": "When one server does everything, the database, cache and notification processing cannot grow separately. The fix is to move the database and cache out and add more notification servers."
+    },
+    {
+      "id": "c10-10",
+      "topic": "Single Server Limits",
+      "q": "One server handles all notification work. Which tasks make it a performance bottleneck at peak hours?",
+      "options": [
+        "Comparing event IDs to spot duplicate events",
+        "Looking up each user's opt-in flag",
+        "Building HTML content and waiting on third-party replies",
+        "Reading notification templates from the cache"
+      ],
+      "answer": 2,
+      "explain": "Rendering content such as HTML emails and waiting for third-party services to respond both take time. Doing it all in one system creates a performance bottleneck, so the work is spread across queues and workers."
+    },
+    {
+      "id": "c10-11",
+      "topic": "Single Server Limits",
+      "q": "A notification system runs on one notification server, a single point of failure. What is the fix?",
+      "options": [
+        "Run many notification servers that scale out automatically",
+        "Move to one larger server with more CPU and memory",
+        "Retry failed sends on the same server",
+        "Cache notification templates on the server"
+      ],
+      "answer": 0,
+      "explain": "With more notification servers and automatic horizontal scaling (adding machines), one failure no longer stops every notification. A bigger single server is still a single point of failure."
+    },
+    {
+      "id": "c10-12",
+      "topic": "Notification Servers",
+      "q": "A billing service must send payment reminder emails through a queue-based notification system. Which route keeps validation and rate limits in force?",
+      "options": [
+        "Call the email service directly",
+        "Write events straight to the email queue",
+        "Insert rows into the notification log",
+        "Call an API on the notification servers"
+      ],
+      "answer": 3,
+      "explain": "Services trigger notifications by calling the notification servers' APIs. Those servers authenticate, validate and rate-limit before queueing the event; writing to the queue or calling the email service directly skips those checks."
+    },
+    {
+      "id": "c10-13",
+      "topic": "Notification Servers",
+      "q": "In a queue-based notification system, which job does NOT belong to the notification servers?",
+      "options": [
+        "Validating emails and phone numbers",
+        "Fetching user and device data from cache or database",
+        "Pulling events off queues and calling APNs or FCM",
+        "Putting notification events on message queues"
+      ],
+      "answer": 2,
+      "explain": "Notification servers expose the send APIs, run basic validation, fetch the data needed to render a notification and enqueue events. Pulling events and calling third-party services is the workers' job."
+    },
+    {
+      "id": "c10-14",
+      "topic": "Notification Servers",
+      "q": "Which data does a notification system keep in its cache?",
+      "options": [
+        "Notification events still waiting for a free worker",
+        "User info, device info and notification templates",
+        "Click and open events for analytics",
+        "A record of every notification already sent"
+      ],
+      "answer": 1,
+      "explain": "User info, device info and notification templates are cached because notification servers fetch them to build each notification. Waiting events sit in message queues; sent notifications go to the notification log."
+    },
+    {
+      "id": "c10-15",
+      "topic": "Message Queues",
+      "q": "In a notification system, why put message queues between the notification servers and the workers?",
+      "options": [
+        "To decouple the system's components",
+        "To guarantee exactly-once delivery",
+        "To keep notifications in strict send order",
+        "To store user settings for fast lookup"
+      ],
+      "answer": 0,
+      "explain": "Decoupling means the parts stop depending on each other: notification servers hand off an event and move on, while workers send at their own pace. Queues here do not promise ordering or exactly-once delivery."
+    },
+    {
+      "id": "c10-16",
+      "topic": "Message Queues",
+      "q": "A third-party SMS service goes down for an hour. In a well-designed notification system, why do emails and pushes keep flowing?",
+      "options": [
+        "Workers reroute SMS events to the email service",
+        "The load balancer skips the failed service",
+        "Notification servers drop SMS events during an outage",
+        "Each notification type has its own message queue"
+      ],
+      "answer": 3,
+      "explain": "With a separate queue per type (iOS push, Android push, SMS, email), an outage in one third-party service only backs up that type's queue. With one shared queue, stuck SMS events would hold up everything."
+    },
+    {
+      "id": "c10-17",
+      "topic": "Message Queues",
+      "q": "A campaign creates ten times the usual notifications for a few minutes. What absorbs the spike without dropping any?",
+      "options": [
+        "A cache that holds the extra notifications in memory",
+        "Message queues that buffer events until workers catch up",
+        "A per-user rate limiter on the notification servers",
+        "A notification log that workers write after sending"
+      ],
+      "answer": 1,
+      "explain": "Message queues act as buffers when a high volume of notifications must go out: events wait in the queue while workers drain it. Delivery may be slightly delayed, which soft real-time allows, but nothing is lost."
+    },
+    {
+      "id": "c10-18",
+      "topic": "Message Queues",
+      "q": "Which path does a notification take through a queue-based notification system?",
+      "options": [
+        "Notification server → worker → queue → third-party service",
+        "Queue → notification server → worker → third-party service",
+        "Notification server → queue → worker → third-party service",
+        "Notification server → queue → third-party service → worker"
+      ],
+      "answer": 2,
+      "explain": "A service calls a notification server, which fetches the needed data and puts an event on the matching queue. Workers pull events and call the third-party service, which delivers to the user's device."
+    },
+    {
+      "id": "c10-19",
+      "topic": "Delivery Guarantees",
+      "q": "Which outcome must a notification system never allow?",
+      "options": [
+        "A notification arrives late",
+        "Notifications arrive out of order",
+        "A notification is retried after a failure",
+        "A notification is lost"
+      ],
+      "answer": 3,
+      "explain": "A notification may arrive late or out of order, but it must never be lost. That is why notification data is persisted and failed sends are retried.",
+      "level": "easy"
+    },
+    {
+      "id": "c10-20",
+      "topic": "Delivery Guarantees",
+      "q": "How does a notification system make sure notifications are not lost?",
+      "options": [
+        "It persists them in a notification log and retries failures",
+        "It keeps them in worker memory until the device confirms",
+        "It sends each one through two services at once",
+        "It caches them with a long expiry time"
+      ],
+      "answer": 0,
+      "explain": "Notification data is persisted in a notification log database and failed sends are retried. Persisted data survives a crash, so a notification may be delayed but is not silently dropped."
+    },
+    {
+      "id": "c10-21",
+      "topic": "Delivery Guarantees",
+      "q": "A notification system must never lose a notification. Can it also guarantee each one is delivered exactly once?",
+      "options": [
+        "Yes: message queues deliver every event exactly once",
+        "Yes: dedupe by event ID removes every duplicate",
+        "No: an occasional duplicate can still get through",
+        "No: some notifications are dropped to avoid duplicates"
+      ],
+      "answer": 2,
+      "explain": "Failures and retries can send a notification twice, so the guarantee is at-least-once: never lost, sometimes duplicated. Dedupe by event ID reduces duplicates but cannot remove them all."
+    },
+    {
+      "id": "c10-22",
+      "topic": "Delivery Guarantees",
+      "q": "A notification event arrives and the system has already seen its event ID. What should the dedupe logic do?",
+      "options": [
+        "Send it with a new event ID",
+        "Discard the event",
+        "Put it back on the queue for later",
+        "Alert developers and pause the queue"
+      ],
+      "answer": 1,
+      "explain": "Dedupe (removing duplicates) works by event ID: when an event arrives, check whether its ID was seen before. If so, discard it; otherwise send the notification.",
+      "level": "easy"
+    },
+    {
+      "id": "c10-23",
+      "topic": "Templates",
+      "q": "What is a notification template?",
+      "options": [
+        "A JSON schema used to validate send requests",
+        "A cached copy of the last notification a user received",
+        "A per-user list of channels the user has opted in to",
+        "A preformatted notification you customize with parameters"
+      ],
+      "answer": 3,
+      "explain": "A template is a preformatted notification with blanks, such as an item name and a date, that you fill in for each send. Many notifications share a format, so you avoid building each one from scratch.",
+      "level": "easy"
+    },
+    {
+      "id": "c10-24",
+      "topic": "Templates",
+      "q": "Which is NOT a benefit of using notification templates?",
+      "options": [
+        "Guaranteed delivery to the user's device",
+        "A consistent format across notifications",
+        "Fewer mistakes when writing notifications",
+        "Less time spent creating each notification"
+      ],
+      "answer": 0,
+      "explain": "Templates keep the format consistent, cut mistakes and save time. They only help create notifications; reliable delivery comes from persisting data and retrying."
+    },
+    {
+      "id": "c10-25",
+      "topic": "Settings & Limits",
+      "q": "When should a notification system check whether a user has opted in to a type of notification?",
+      "options": [
+        "After the third-party service confirms delivery",
+        "Only once, when the user first signs up",
+        "Before any notification of that type is sent",
+        "Only when the user taps the notification"
+      ],
+      "answer": 2,
+      "explain": "Settings are checked before sending, so a user who opts out stops receiving that type of notification. Users can change settings at any time, so a one-time check at sign-up is not enough."
+    },
+    {
+      "id": "c10-26",
+      "topic": "Settings & Limits",
+      "q": "A user wants push notifications but no emails. What must the notification settings table store to support this?",
+      "options": [
+        "A single on/off flag per user",
+        "An opt-in flag per user and channel",
+        "An opt-in flag per device token",
+        "A send limit per notification template"
+      ],
+      "answer": 1,
+      "explain": "The settings table holds user_id, channel (push, email or SMS) and an opt_in boolean, which gives fine-grained control per channel. One global flag could not turn email off while keeping push on."
+    },
+    {
+      "id": "c10-27",
+      "topic": "Settings & Limits",
+      "q": "Why does a notification system cap how many notifications a single user can receive?",
+      "options": [
+        "Users who get too many may turn notifications off entirely",
+        "Third-party services reject users with long histories",
+        "Message queues can hold only a fixed number of events",
+        "Sending more than a few per day causes duplicates"
+      ],
+      "answer": 0,
+      "explain": "This frequency cap protects the user's attention, not the servers. People who feel overwhelmed may switch notifications off completely, and then you cannot reach them at all."
+    },
+    {
+      "id": "c10-28",
+      "topic": "Delivery Guarantees",
+      "q": "A third-party service fails to send a notification. What does the notification system do with it?",
+      "options": [
+        "Drops it and records an error",
+        "Returns it to the calling service to resend",
+        "Marks the user as opted out of that channel",
+        "Puts it back on the message queue for a retry"
+      ],
+      "answer": 3,
+      "explain": "A failed notification goes back into the message queue and workers retry it a predefined number of times. Dropping it would break the rule that notifications are never lost."
+    },
+    {
+      "id": "c10-29",
+      "topic": "Delivery Guarantees",
+      "q": "A notification still fails after repeated retries. What should the notification system do next?",
+      "options": [
+        "Retry forever with no limit",
+        "Mark it as delivered in the log",
+        "Send an alert to developers",
+        "Drop it without telling anyone"
+      ],
+      "answer": 2,
+      "explain": "Workers retry only a predefined number of times. If the problem persists, an alert goes out to developers so a person can investigate, instead of retrying forever or failing silently."
+    },
+    {
+      "id": "c10-30",
+      "topic": "Notification Servers",
+      "q": "What ensures only verified clients can send push notifications through a notification system's APIs?",
+      "options": [
+        "An appKey and appSecret pair",
+        "A device token for each device",
+        "An event ID on each notification",
+        "An opt-in flag for each channel"
+      ],
+      "answer": 0,
+      "explain": "An appKey and appSecret work like a username and password for the calling app, so only authenticated or verified clients can send pushes. A device token says where a push goes, not who may send it."
+    },
+    {
+      "id": "c10-31",
+      "topic": "Monitoring & Tracking",
+      "q": "Which metric is key for spotting that notification workers cannot keep up?",
+      "options": [
+        "Click rate of delivered notifications",
+        "Total number of queued notifications",
+        "Cache hit ratio on notification servers",
+        "Number of users who have opted out"
+      ],
+      "answer": 1,
+      "explain": "A large queue means workers are not processing events fast enough, so delivery is delayed. Click rate and opt-outs describe user behaviour, not whether the system is keeping up."
+    },
+    {
+      "id": "c10-32",
+      "topic": "Monitoring & Tracking",
+      "q": "The number of queued notifications keeps growing and deliveries are delayed. What is the fix?",
+      "options": [
+        "Add more notification servers",
+        "Make the message queues larger",
+        "Add more cache servers",
+        "Add more workers"
+      ],
+      "answer": 3,
+      "explain": "A growing backlog means events arrive faster than workers drain them, so add workers. More notification servers would only enqueue events faster."
+    },
+    {
+      "id": "c10-33",
+      "topic": "Monitoring & Tracking",
+      "q": "Why is a notification system usually integrated with an analytics service?",
+      "options": [
+        "To track open rate, click rate and engagement",
+        "To remove duplicate notification events",
+        "To retry notifications that failed to send",
+        "To check users' opt-in settings before sending"
+      ],
+      "answer": 0,
+      "explain": "Open rate, click rate and engagement show how customers react to notifications. The analytics service implements event tracking, so the notification system reports events to it."
+    },
+    {
+      "id": "c10-34",
+      "topic": "Monitoring & Tracking",
+      "q": "Which sequence is the normal tracked lifecycle of a notification?",
+      "options": [
+        "Sent → pending → delivered → clicked",
+        "Pending → delivered → sent → clicked",
+        "Pending → sent → delivered → clicked",
+        "Delivered → pending → sent → clicked"
+      ],
+      "answer": 2,
+      "explain": "A notification is pending while queued, sent when handed to the third-party service, then delivered to the device, where the user may click or unsubscribe. Pending or sent can also end in an error."
+    },
+    {
+      "id": "c10-35",
+      "topic": "Notification Servers",
+      "q": "Which component of a notification system authenticates callers and applies rate limits?",
+      "options": [
+        "The workers",
+        "The notification servers",
+        "The message queues",
+        "The third-party services"
+      ],
+      "answer": 1,
+      "explain": "Notification servers are the entry point, so they authenticate callers and apply rate limiting before an event is queued. Workers only pull queued events and send them to third-party services.",
+      "level": "easy"
+    }
+  ]
+}

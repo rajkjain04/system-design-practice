@@ -1,0 +1,428 @@
+{
+  "book": "sdi",
+  "chapter": 5,
+  "title": "Design Consistent Hashing",
+  "questions": [
+    {
+      "id": "c5-01",
+      "topic": "Rehashing Problem",
+      "q": "A cache picks servers with hash(key) % N. One server dies, so N drops by one. What happens?",
+      "options": [
+        "Only the dead server's keys start to miss",
+        "Writes fail until the pool size is restored",
+        "Clients read stale data from the other servers",
+        "Most keys remap, causing a storm of cache misses"
+      ],
+      "answer": 3,
+      "explain": "Most keys now point at a different server and miss. The surprise: keys on healthy servers move too, not just the dead server's keys.",
+      "level": "easy"
+    },
+    {
+      "id": "c5-02",
+      "topic": "Rehashing Problem",
+      "q": "With hash(key) % N, why do keys on healthy servers move when one server is removed?",
+      "options": [
+        "N changes, so most keys get a new server index",
+        "The hash function is changed after a failure",
+        "Healthy servers shed keys to absorb lost capacity",
+        "Keys are rebalanced to equalize per-server counts"
+      ],
+      "answer": 0,
+      "explain": "A key's hash stays the same, but hash % 3 differs from hash % 4 for most keys. The index depends on the pool size, so any resize reshuffles nearly everything."
+    },
+    {
+      "id": "c5-03",
+      "topic": "Rehashing Problem",
+      "q": "Four cache servers use hash(key) % N. A fifth is added. What happens to a key whose hash is 10?",
+      "options": [
+        "It stays on server 2",
+        "It moves from server 2 to server 4, the new one",
+        "It moves from server 2 to server 0",
+        "It moves from server 0 to server 2"
+      ],
+      "answer": 2,
+      "explain": "10 % 4 = 2, but 10 % 5 = 0. The key hops between two servers that never changed. On a hash ring, keys would only ever move onto the new server."
+    },
+    {
+      "id": "c5-04",
+      "topic": "Rehashing Problem",
+      "q": "When is plain hash(key) % N a good way to spread keys over servers?",
+      "options": [
+        "When servers are added or removed all the time",
+        "When the pool size is fixed and keys spread evenly",
+        "When N is larger than the total number of keys",
+        "When keys must stay put after the pool is resized"
+      ],
+      "answer": 1,
+      "explain": "Modulo is simple and balances well while N never changes. Its weakness is resizing: change N and most keys map to a different server."
+    },
+    {
+      "id": "c5-05",
+      "topic": "Rehashing Problem",
+      "q": "A cache using hash(key) % N is resized often, and each resize causes a flood of cache misses. What is the fix?",
+      "options": [
+        "Use a stronger hash function such as SHA-256",
+        "Place keys with consistent hashing instead",
+        "Give cached keys a longer time to live",
+        "Add servers so that each one holds fewer keys"
+      ],
+      "answer": 1,
+      "explain": "Each resize changes N, so most keys remap and miss. With consistent hashing a resize moves only about one server's share of keys (k/n), so most cached data stays where clients look for it."
+    },
+    {
+      "id": "c5-06",
+      "topic": "Adding & Removing",
+      "q": "Consistent hashing holds k keys on n servers. On average, how many keys are remapped when one server is added or removed?",
+      "options": [
+        "n/k keys",
+        "k/2 keys",
+        "Nearly all k keys",
+        "k/n keys"
+      ],
+      "answer": 3,
+      "explain": "Only about one server's share of keys moves. With a traditional hash table (hash % N), changing the number of slots remaps nearly all keys."
+    },
+    {
+      "id": "c5-07",
+      "topic": "Hash Ring",
+      "q": "In consistent hashing, what is the hash ring?",
+      "options": [
+        "A circular list of servers ordered by load",
+        "The hash space with its two ends joined",
+        "A ring buffer of keys waiting to be rehashed",
+        "A cluster where every server holds every key"
+      ],
+      "answer": 1,
+      "explain": "Take the hash function's full output range (for SHA-1, 0 to 2^160 - 1) and join its two ends into a circle. Servers and keys are both hashed onto it.",
+      "level": "easy"
+    },
+    {
+      "id": "c5-08",
+      "topic": "Hash Ring",
+      "q": "In basic consistent hashing, how does a server get its position on the ring?",
+      "options": [
+        "By hashing its IP address or name",
+        "By spacing all servers evenly around the ring",
+        "By the order in which it joined the cluster",
+        "By taking its server index modulo N"
+      ],
+      "answer": 0,
+      "explain": "The same hash function used for keys maps each server onto the ring. Positions are effectively random, so even spacing is not guaranteed: the root of the basic ring's imbalance."
+    },
+    {
+      "id": "c5-09",
+      "topic": "Hash Ring",
+      "q": "On a hash ring, why does a key's position stay the same when servers are added or removed?",
+      "options": [
+        "Keys are pinned to a position when first written",
+        "Servers are always kept evenly spaced on the ring",
+        "It depends only on its hash, not on the server count",
+        "The ring rehashes keys only during quiet hours"
+      ],
+      "answer": 2,
+      "explain": "There is no modulo by N, so the server count never enters a key's position. A change matters only for keys whose next server clockwise is now different."
+    },
+    {
+      "id": "c5-10",
+      "topic": "Hash Ring",
+      "q": "Why should consistent hashing use a uniformly distributed hash function?",
+      "options": [
+        "So the same key always maps to the same position",
+        "So servers and keys spread evenly on the ring",
+        "So ring positions can be turned back into keys",
+        "So that no two keys ever share a position"
+      ],
+      "answer": 1,
+      "explain": "Load depends on how evenly positions fall around the ring. Any hash function is repeatable; a uniform one is what spreads keys and servers out."
+    },
+    {
+      "id": "c5-11",
+      "topic": "Server Lookup",
+      "q": "On a hash ring, how do you find the server that stores a key?",
+      "options": [
+        "Go anticlockwise from the key to the first server",
+        "Pick the server whose position is nearest the key",
+        "Go clockwise from the key to the first server",
+        "Compute hash(key) % N to get a server index"
+      ],
+      "answer": 2,
+      "explain": "From the key's position, move clockwise until you meet a server: that server stores the key. Every client using the same rule finds the same server.",
+      "level": "easy"
+    },
+    {
+      "id": "c5-12",
+      "topic": "Server Lookup",
+      "q": "On a 0–99 hash ring numbered clockwise, servers sit at 25, 50 and 75. Which server stores a key at 80?",
+      "options": [
+        "The server at 25",
+        "The server at 75",
+        "The server at 50",
+        "No server: 80 is past the last one"
+      ],
+      "answer": 0,
+      "explain": "Clockwise from 80 the walk passes 99, wraps to 0 and meets the server at 25 first. The server at 75 is nearer, but it lies anticlockwise, and lookups never go backwards."
+    },
+    {
+      "id": "c5-13",
+      "topic": "Adding & Removing",
+      "q": "1 million keys sit on 100 servers using consistent hashing. One more server joins. On average, about how many keys move?",
+      "options": [
+        "About 1,000",
+        "About 500,000",
+        "About 10,000",
+        "About 990,000"
+      ],
+      "answer": 2,
+      "explain": "About k/n keys move: 1,000,000 / 100 = 10,000, one server's fair share. With hash % N, about 99% of keys (990,000) would move."
+    },
+    {
+      "id": "c5-14",
+      "topic": "Adding & Removing",
+      "q": "On a basic hash ring, where do a removed server's keys go?",
+      "options": [
+        "To the next server anticlockwise",
+        "To the next server clockwise",
+        "Evenly across all remaining servers",
+        "To the server holding the fewest keys"
+      ],
+      "answer": 1,
+      "explain": "Each of its keys now walks clockwise past the empty spot and stops at the next server. Keys on every other server are untouched.",
+      "level": "easy"
+    },
+    {
+      "id": "c5-15",
+      "topic": "Adding & Removing",
+      "q": "A cache spreads keys and traffic evenly over 8 servers on a hash ring. One fails. About what share of lookups now miss?",
+      "options": [
+        "About 1/2",
+        "About 7/8",
+        "About 1/8",
+        "Nearly all of them"
+      ],
+      "answer": 2,
+      "explain": "Only the failed server's keys moved, to a neighbor that does not hold them yet, so about 1/8 of lookups miss. With hash % N about 7/8 of keys would remap and miss."
+    },
+    {
+      "id": "c5-16",
+      "topic": "Ring Imbalance",
+      "q": "In consistent hashing, what is a partition?",
+      "options": [
+        "A full copy of one server's data",
+        "The set of keys that share one hash value",
+        "A group of servers sharing one hash function",
+        "The hash space between two adjacent servers"
+      ],
+      "answer": 3,
+      "explain": "A server owns the stretch of ring between its anticlockwise neighbor and itself. The bigger that partition, the more keys and load the server gets."
+    },
+    {
+      "id": "c5-17",
+      "topic": "Ring Imbalance",
+      "q": "Four servers are evenly spaced on a basic hash ring. One is removed. How much of the ring does its clockwise neighbor own now?",
+      "options": [
+        "A quarter",
+        "Half",
+        "A third",
+        "Three quarters"
+      ],
+      "answer": 1,
+      "explain": "It keeps its own quarter and inherits the removed server's quarter: twice what each of the other two owns. A basic ring does not rebalance, so one neighbor takes the whole hit."
+    },
+    {
+      "id": "c5-18",
+      "topic": "Ring Imbalance",
+      "q": "On a 0–99 hash ring numbered clockwise, servers sit at 10, 15, 20 and 90. Keys hash uniformly. Which server holds the most keys?",
+      "options": [
+        "The server at 90",
+        "The server at 20",
+        "The server at 10",
+        "None: each holds about 25%"
+      ],
+      "answer": 0,
+      "explain": "A server owns the stretch back to its anticlockwise neighbor. 90 owns 21–90 (70%), 10 owns 91–99 plus 0–10 (20%), 15 and 20 own 5% each. Uniform keys cannot fix bunched-up servers."
+    },
+    {
+      "id": "c5-19",
+      "topic": "Ring Imbalance",
+      "q": "Which two problems of the basic hash ring do virtual nodes fix?",
+      "options": [
+        "Slow clockwise lookups and frequent collisions",
+        "Cache-miss storms and stale reads after a resize",
+        "Unequal partition sizes and uneven key distribution",
+        "Lost keys on removal and duplicates on addition"
+      ],
+      "answer": 2,
+      "explain": "Servers land at random spots, so partitions differ in size and keys can pile onto a few servers. Giving each server many ring positions evens out both."
+    },
+    {
+      "id": "c5-20",
+      "topic": "Virtual Nodes",
+      "q": "In consistent hashing, what is a virtual node?",
+      "options": [
+        "A standby server that takes over when one fails",
+        "A second copy of a key kept on another server",
+        "A placeholder slot for a server not yet added",
+        "One of many ring positions for one real server"
+      ],
+      "answer": 3,
+      "explain": "Each real server is placed on the ring many times (s0_0, s0_1, s0_2 ...). A key goes to the first virtual node clockwise and is stored on that node's real server.",
+      "level": "easy"
+    },
+    {
+      "id": "c5-21",
+      "topic": "Virtual Nodes",
+      "q": "Going clockwise, a hash ring has virtual nodes A1, B1, A2, B2 for servers A and B. A key lands between A2 and B2. Which server stores it?",
+      "options": [
+        "Server A",
+        "Server B",
+        "Both servers, one copy each",
+        "Whichever server holds fewer keys"
+      ],
+      "answer": 1,
+      "explain": "The first virtual node clockwise from the key is B2, which belongs to server B. The rule is unchanged: walk clockwise, then map the virtual node to its real server."
+    },
+    {
+      "id": "c5-22",
+      "topic": "Virtual Nodes",
+      "q": "Why do virtual nodes make the key distribution on a hash ring more balanced?",
+      "options": [
+        "Each server owns many partitions that average out",
+        "Every key is stored on several servers at once",
+        "Each lookup is routed to the least-loaded server",
+        "A full server passes new keys on to its neighbor"
+      ],
+      "answer": 0,
+      "explain": "One position per server can land badly. With many positions, each server owns many partitions spread around the ring, so the lucky and unlucky ones cancel out."
+    },
+    {
+      "id": "c5-23",
+      "topic": "Virtual Nodes",
+      "q": "With consistent hashing, roughly what is the standard deviation of keys per server when each server has 100 or 200 virtual nodes?",
+      "options": [
+        "About 5% of the mean at 100; about 10% at 200",
+        "About 1% of the mean at 100; about 0.5% at 200",
+        "About 30% of the mean at 100; about 15% at 200",
+        "About 10% of the mean at 100; about 5% at 200"
+      ],
+      "answer": 3,
+      "explain": "Standard deviation shows how far servers stray from the average load. One experiment measured about 10% of the mean with 100 virtual nodes and 5% with 200: more virtual nodes, more even load."
+    },
+    {
+      "id": "c5-24",
+      "topic": "Virtual Nodes",
+      "q": "A team raises the virtual nodes per server on its hash ring from 100 to 1,000. What does it gain, and at what cost?",
+      "options": [
+        "Fewer keys moved per resize; slower hashing of keys",
+        "More even load; more space to store ring data",
+        "More copies of each key; more disk space used",
+        "Faster server lookups; a less even key spread"
+      ],
+      "answer": 1,
+      "explain": "More virtual nodes make the load more even (a smaller standard deviation), but the ring must store data about every one of them. Tune the count: balance versus space."
+    },
+    {
+      "id": "c5-25",
+      "topic": "Virtual Nodes",
+      "q": "In a large cluster, a server with many virtual nodes is removed from the hash ring. Where do its keys go?",
+      "options": [
+        "All to the one next server clockwise",
+        "To a standby virtual node of the same server",
+        "Across many servers, one slice per virtual node",
+        "Nowhere, until the server is replaced"
+      ],
+      "answer": 2,
+      "explain": "Each of its virtual nodes hands its partition to the next virtual node clockwise, and those belong to many different servers. The load spreads out instead of hitting one neighbor."
+    },
+    {
+      "id": "c5-26",
+      "topic": "Virtual Nodes",
+      "q": "A server is given 100 virtual nodes on the hash ring. How many extra copies of its keys does that create?",
+      "options": [
+        "None: each key is still stored once",
+        "99: one more per virtual node",
+        "One: on the next real server clockwise",
+        "Two: on both neighboring servers"
+      ],
+      "answer": 0,
+      "explain": "Virtual nodes (also called replicas) are just extra ring positions that point to the same real server. Copying data onto several servers is replication, a separate idea."
+    },
+    {
+      "id": "c5-27",
+      "topic": "Affected Keys",
+      "q": "A new server joins a basic hash ring (one position per server). Which keys move to it?",
+      "options": [
+        "Keys between itself and its clockwise neighbor",
+        "An equal share of keys from every server",
+        "All keys of its anticlockwise neighbor",
+        "Keys between its anticlockwise neighbor and itself"
+      ],
+      "answer": 3,
+      "explain": "Walk anticlockwise from the new server to the first server you meet. Keys in that stretch now reach the new server first; they used to belong to its clockwise neighbor."
+    },
+    {
+      "id": "c5-28",
+      "topic": "Affected Keys",
+      "q": "Servers sit at 10, 40 and 70 on a 0–99 hash ring numbered clockwise. A server is added at 55. Which keys move?",
+      "options": [
+        "Keys 41–55, taken from the server at 70",
+        "Keys 56–70, taken from the server at 70",
+        "Keys 41–55, taken from the server at 40",
+        "Keys 11–55, taken from servers 40 and 70"
+      ],
+      "answer": 0,
+      "explain": "Walk anticlockwise from 55 to the server at 40: keys 41–55 now reach 55 first. They used to walk on to 70, so 70 gives them up. Keys 56–70 stay on 70."
+    },
+    {
+      "id": "c5-29",
+      "topic": "Affected Keys",
+      "q": "Servers sit at 20, 50 and 80 on a 0–99 hash ring numbered clockwise. The server at 50 is removed. What happens?",
+      "options": [
+        "Keys 21–50 move to the server at 20",
+        "Keys 51–80 move to the server at 20",
+        "Keys 21–80 are split between both servers",
+        "Keys 21–50 move to the server at 80"
+      ],
+      "answer": 3,
+      "explain": "The server at 50 owned the stretch back to its anticlockwise neighbor: keys 21–50. With it gone they walk clockwise to 80. Keys 51–80 were already on 80 and do not move."
+    },
+    {
+      "id": "c5-31",
+      "topic": "Benefits & Uses",
+      "q": "What is the hotspot key problem that consistent hashing helps to mitigate?",
+      "options": [
+        "Two keys hash to the same position on the ring",
+        "Heavy traffic to one shard overloads its server",
+        "A key moves every time a new server is added",
+        "A new server lands right beside an existing server"
+      ],
+      "answer": 1,
+      "explain": "A shard is one server's slice of the data. If several very popular keys (say, three celebrities' data) land on one shard, that server is overloaded; spreading data more evenly makes such pile-ups less likely."
+    },
+    {
+      "id": "c5-32",
+      "topic": "Benefits & Uses",
+      "q": "Which is NOT a benefit of consistent hashing?",
+      "options": [
+        "Fewer keys moved when servers are added or removed",
+        "Easier horizontal scaling as data spreads evenly",
+        "Strong consistency between copies of data",
+        "Lower risk of one shard becoming a hotspot"
+      ],
+      "answer": 2,
+      "explain": "\"Consistent\" means keys keep a stable server as the pool changes; it says nothing about copies of data agreeing. The real benefits: few keys move, easy scaling, fewer hotspots."
+    },
+    {
+      "id": "c5-33",
+      "topic": "Benefits & Uses",
+      "q": "What do Amazon's Dynamo and Apache Cassandra use consistent hashing for?",
+      "options": [
+        "Partitioning data across nodes",
+        "Electing a leader among nodes",
+        "Detecting which nodes have failed",
+        "Ordering concurrent writes"
+      ],
+      "answer": 0,
+      "explain": "Both place keys on a ring to decide which node stores what, so nodes can join or leave while moving little data. CDNs and load balancers use the same trick to route requests."
+    }
+  ]
+}

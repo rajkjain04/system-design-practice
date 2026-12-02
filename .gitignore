@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local Postgres data and other machine-local files
+.local/
+
+# Secrets: only the example file is committed
+.env
+.env.*
+!.env.example
+
+# Node (test tooling)
+node_modules/
+
+# Vercel CLI link
+.vercel
+
+# Playwright output
+e2e/test-results/
+e2e/playwright-report/
+
+# macOS
+.DS_Store

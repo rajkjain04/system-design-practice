@@ -1,0 +1,441 @@
+{
+  "book": "sdi",
+  "chapter": 8,
+  "title": "Design A URL Shortener",
+  "questions": [
+    {
+      "id": "c8-01",
+      "topic": "Scope & Estimation",
+      "q": "A URL shortener creates 100 million URLs a day, and reads are 10x writes. About how many reads per second is that?",
+      "options": [
+        "About 1,160",
+        "About 11,600",
+        "About 116,000",
+        "About 694,000"
+      ],
+      "answer": 1,
+      "explain": "A day has 86,400 seconds, so 100 million a day is about 1,160 writes per second. Ten reads per write gives about 11,600 reads per second."
+    },
+    {
+      "id": "c8-02",
+      "topic": "Scope & Estimation",
+      "q": "A URL shortener adds 100 million URLs a day for 10 years, each with its own code. How many codes does it need in total?",
+      "options": [
+        "3.65 billion",
+        "36.5 billion",
+        "365 billion",
+        "3.65 trillion"
+      ],
+      "answer": 2,
+      "explain": "100 million x 365 days x 10 years = 365 billion. This total sets the code length: there must be enough different codes to give every stored URL its own."
+    },
+    {
+      "id": "c8-03",
+      "topic": "API & Redirects",
+      "q": "In a REST-style URL shortener API, which request creates a new short URL?",
+      "options": [
+        "POST carrying the long URL",
+        "GET carrying the long URL",
+        "GET carrying the short URL",
+        "POST carrying the short URL"
+      ],
+      "answer": 0,
+      "explain": "Creating a resource is a POST, and the client sends the long URL to be shortened. A GET on the short URL is the second endpoint: it returns the long URL for redirection.",
+      "level": "easy"
+    },
+    {
+      "id": "c8-04",
+      "topic": "API & Redirects",
+      "q": "A browser requests a short URL. What does the URL shortener's server send back?",
+      "options": [
+        "The destination page, fetched on the browser's behalf",
+        "A 200 response with the long URL as plain text",
+        "A DNS record that points at the destination server",
+        "A redirect status with the long URL in the Location header"
+      ],
+      "answer": 3,
+      "explain": "The server replies with a 301 or 302 status and puts the long URL in the Location header. The browser then requests the long URL itself; the shortener never serves the page."
+    },
+    {
+      "id": "c8-05",
+      "topic": "API & Redirects",
+      "q": "How do HTTP 301 and 302 redirects differ?",
+      "options": [
+        "301 is permanent; 302 is temporary",
+        "301 is temporary; 302 is permanent",
+        "301 is for GET; 302 is for POST",
+        "301 is for HTTP; 302 is for HTTPS"
+      ],
+      "answer": 0,
+      "explain": "301 means the URL moved permanently, so the browser caches the redirect. 302 means it moved temporarily, so the browser asks the shortener again on every visit.",
+      "level": "easy"
+    },
+    {
+      "id": "c8-06",
+      "topic": "API & Redirects",
+      "q": "Why does a 301 redirect reduce load on a URL shortener's servers?",
+      "options": [
+        "Load balancers answer it without reaching web servers",
+        "It keeps the mapping in the server cache for longer",
+        "Browsers cache it, so repeat clicks skip the service",
+        "It makes database lookups by short URL faster"
+      ],
+      "answer": 2,
+      "explain": "A 301 is permanent, so the browser remembers it and sends later requests for that short URL straight to the long URL. Only the first request reaches the shortener."
+    },
+    {
+      "id": "c8-07",
+      "topic": "API & Redirects",
+      "q": "A URL shortener must count every click on a link and record where it came from. Which redirect fits?",
+      "options": [
+        "301, so every click passes through the shortener",
+        "302, so every click passes through the shortener",
+        "301, so the browser caches the redirect",
+        "302, so the browser caches the redirect"
+      ],
+      "answer": 1,
+      "explain": "With 302 the browser returns to the shortener on every click, so each click and its source can be logged, at the price of more server load. A 301 is cached, which hides repeat clicks."
+    },
+    {
+      "id": "c8-08",
+      "topic": "Data Model",
+      "q": "A URL shortener maps each long URL to a short code. Which property must this mapping have?",
+      "options": [
+        "The long URL can be computed from the code with no lookup",
+        "Similar long URLs receive similar short codes",
+        "Longer long URLs receive longer short codes",
+        "Each short code leads back to exactly one long URL"
+      ],
+      "answer": 3,
+      "explain": "A redirect must land on one definite page, so a code can never stand for two long URLs. The code is not decoded by math: the long URL is found by looking the code up in storage."
+    },
+    {
+      "id": "c8-09",
+      "topic": "Data Model",
+      "q": "Why is an in-memory hash table alone a poor store for all of a URL shortener's mappings?",
+      "options": [
+        "Memory is limited and expensive for billions of records",
+        "Hash tables cannot use strings such as URLs as keys",
+        "Hash table lookups slow to O(n) as the table grows",
+        "Hash tables map long URLs to short ones but not back"
+      ],
+      "answer": 0,
+      "explain": "A hash table of short URL to long URL pairs is a fine first sketch, but RAM is scarce and costly at this size. The mapping goes into a database table instead, with columns id, shortURL and longURL."
+    },
+    {
+      "id": "c8-10",
+      "topic": "Short URL Length",
+      "q": "Short URL codes use the characters 0-9, a-z and A-Z. How many possible characters is that?",
+      "options": [
+        "36",
+        "52",
+        "62",
+        "64"
+      ],
+      "answer": 2,
+      "explain": "10 digits + 26 lowercase letters + 26 uppercase letters = 62, which is why the encoding is called base 62. 36 would ignore letter case.",
+      "level": "easy"
+    },
+    {
+      "id": "c8-11",
+      "topic": "Short URL Length",
+      "q": "About how many different short URLs can a 7-character base 62 code represent?",
+      "options": [
+        "About 916 million",
+        "About 57 billion",
+        "About 3.5 trillion",
+        "About 218 trillion"
+      ],
+      "answer": 2,
+      "explain": "62^7 is about 3.5 trillion. Six characters give only about 57 billion, so 7 is the usual pick for a service that expects hundreds of billions of URLs."
+    },
+    {
+      "id": "c8-12",
+      "topic": "Short URL Length",
+      "q": "A URL shortener must fit N URLs using codes built from 62 possible characters. How should it pick the code length n?",
+      "options": [
+        "The smallest n where 62 x n is at least N",
+        "The smallest n where 62^n is at least N",
+        "The largest n where 62^n is still below N",
+        "The number of decimal digits in N"
+      ],
+      "answer": 1,
+      "explain": "n characters give 62^n different codes, so take the shortest length that covers every URL the service will ever store. For 365 billion URLs that is 7, because 62^6 is only about 57 billion."
+    },
+    {
+      "id": "c8-13",
+      "topic": "Hash Approach",
+      "q": "A URL shortener wants 7-character codes. Why can't it use the full hex output of CRC32, MD5 or SHA-1 as the code?",
+      "options": [
+        "They give a different result each time for one URL",
+        "They only accept inputs shorter than a typical URL",
+        "They are too slow to compute for every new URL",
+        "They all produce more than 7 characters"
+      ],
+      "answer": 3,
+      "explain": "In hex, CRC32 gives 8 characters, MD5 gives 32 and SHA-1 gives 40: all longer than 7. So the hash has to be cut down, and that is where collisions come from."
+    },
+    {
+      "id": "c8-14",
+      "topic": "Hash Approach",
+      "q": "A URL shortener keeps only the first 7 characters of each long URL's hash. What problem does this cause?",
+      "options": [
+        "Different long URLs can end up with the same code",
+        "The same long URL gets a new code on every request",
+        "Codes get longer as more URLs are stored",
+        "The next code to be issued becomes easy to guess"
+      ],
+      "answer": 0,
+      "explain": "Cutting a hash throws away bits, so two different long URLs can share the same first 7 characters. That is a hash collision, and it must be detected and resolved."
+    },
+    {
+      "id": "c8-15",
+      "topic": "Hash Approach",
+      "q": "In hash-based URL shortening, a new long URL's 7-character code already belongs to another URL. How is this resolved?",
+      "options": [
+        "Overwrite the stored row with the new long URL",
+        "Append a predefined string to the long URL and hash again",
+        "Return the existing code for the new long URL too",
+        "Store the first 6 characters of the hash instead"
+      ],
+      "answer": 1,
+      "explain": "The long URL plus a predefined string is hashed again, and this repeats until the code is free. Overwriting or sharing the code would send someone's link to the wrong page."
+    },
+    {
+      "id": "c8-16",
+      "topic": "Hash Approach",
+      "q": "What makes the hash + collision resolution approach to URL shortening expensive on every write?",
+      "options": [
+        "A call to the unique ID generator for a fresh ID",
+        "A base 62 conversion of the full long URL",
+        "A database query to see if the code is taken",
+        "A cache refresh for every stored short URL"
+      ],
+      "answer": 2,
+      "explain": "Each new code must be looked up in the database to see if it is taken, and again after every re-hash. A bloom filter in front of the database can avoid most of these lookups."
+    },
+    {
+      "id": "c8-17",
+      "topic": "Hash Approach",
+      "q": "What is a bloom filter?",
+      "options": [
+        "An exact in-memory index of every key in a database",
+        "A cache that keeps only the most recently used keys",
+        "A hash function designed to never produce collisions",
+        "A space-efficient, probabilistic test of set membership"
+      ],
+      "answer": 3,
+      "explain": "It answers 'is this item in the set?' using very little memory; 'probabilistic' means it can sometimes say yes for an absent item. A URL shortener can use it to skip most database checks for whether a code is taken."
+    },
+    {
+      "id": "c8-33",
+      "topic": "Hash Approach",
+      "q": "In hash-based URL shortening, what does a bloom filter in front of the database save?",
+      "options": [
+        "Most hash computations for long URLs it has seen before",
+        "Most database checks for whether a code is taken",
+        "Most of the disk space used by the URL table",
+        "Most redirect lookups for popular short URLs"
+      ],
+      "answer": 1,
+      "explain": "Every new code must be checked against the codes already stored, and asking the database each time is slow. A bloom filter answers 'is this code already used?' from memory, so the database is queried far less often."
+    },
+    {
+      "id": "c8-18",
+      "topic": "Base 62 Conversion",
+      "q": "Why does a URL shortener write a numeric ID in base 62 instead of base 10?",
+      "options": [
+        "More values per character means shorter codes",
+        "Base 62 conversion removes the need for unique IDs",
+        "Base 62 codes hide the order of IDs from attackers",
+        "Base 10 digits are not allowed in a URL path"
+      ],
+      "answer": 0,
+      "explain": "With 62 symbols per position instead of 10, the same number needs far fewer characters: the 13-digit ID 2009215674938 becomes the 7-character code zn9edcu. It adds no secrecy."
+    },
+    {
+      "id": "c8-19",
+      "topic": "Base 62 Conversion",
+      "q": "Base 62 digits are 0-9, then a-z (10-35), then A-Z (36-61). What is decimal 200 in base 62?",
+      "options": [
+        "e3",
+        "3e",
+        "314",
+        "c8"
+      ],
+      "answer": 1,
+      "explain": "200 = 3 x 62 + 14, and digit 14 is 'e' (a = 10), so the code is '3e'. The remainder is the last digit, so writing it first gives the wrong answer 'e3'."
+    },
+    {
+      "id": "c8-20",
+      "topic": "Base 62 Conversion",
+      "q": "Why can base 62 conversion never produce a collision in a URL shortener?",
+      "options": [
+        "Every code is checked against the database before saving",
+        "Every code is passed through a bloom filter first",
+        "Every code has the same fixed length of 7 characters",
+        "Every ID is unique, and each ID converts to a distinct code"
+      ],
+      "answer": 3,
+      "explain": "Base conversion only rewrites a number in another notation, so two different IDs can never give the same code. Uniqueness is the ID generator's job, which is why no collision check is needed."
+    },
+    {
+      "id": "c8-21",
+      "topic": "Approach Trade-offs",
+      "q": "Compared with hashing the long URL, what extra component does base 62 URL shortening depend on?",
+      "options": [
+        "A bloom filter",
+        "A collision resolver",
+        "A unique ID generator",
+        "A cryptographic hash function"
+      ],
+      "answer": 2,
+      "explain": "Base 62 needs a number to convert, so something must hand out IDs that are unique across all servers. Hash + collision resolution derives the code from the URL itself and needs no ID generator."
+    },
+    {
+      "id": "c8-22",
+      "topic": "Approach Trade-offs",
+      "q": "A base 62 URL shortener's new codes were 6 characters last year and are 7 now. What explains this?",
+      "options": [
+        "Bigger IDs need more base 62 characters",
+        "A hash collision forced a longer code",
+        "Longer long URLs now produce longer codes",
+        "The bloom filter filled up and was resized"
+      ],
+      "answer": 0,
+      "explain": "A base 62 code is just the ID in another notation, so its length goes up with the ID. Hash + collision resolution is the approach that gives a fixed short URL length."
+    },
+    {
+      "id": "c8-23",
+      "topic": "Approach Trade-offs",
+      "q": "A URL shortener base 62 encodes IDs that go up by 1 for each new URL. What is the security concern?",
+      "options": [
+        "Two long URLs can receive the same short URL",
+        "Anyone can work out the next short URLs",
+        "The long URL can be decoded from the code alone",
+        "The IDs run out sooner than random IDs would"
+      ],
+      "answer": 1,
+      "explain": "Consecutive IDs give consecutive codes, so an outsider can guess neighbouring short URLs and walk through other people's links. With hashing, the next code cannot be predicted."
+    },
+    {
+      "id": "c8-24",
+      "topic": "Approach Trade-offs",
+      "q": "A team wants fixed-length short URLs and has no unique ID generator. Which approach fits, and why?",
+      "options": [
+        "Base 62 conversion: its codes always have the same length",
+        "Base 62 conversion: it works without an ID generator",
+        "Hash + collision resolution: it can never produce a collision",
+        "Hash + collision resolution: it truncates a hash of the URL"
+      ],
+      "answer": 3,
+      "explain": "A truncated hash always has the same length and is computed from the long URL itself, so no ID generator is needed; the price is collisions. Base 62 codes grow with the ID and need an ID generator."
+    },
+    {
+      "id": "c8-25",
+      "topic": "Request Flows",
+      "q": "When a base 62 URL shortener gets a shortening request, why does it first check if the long URL is already stored?",
+      "options": [
+        "To detect a hash collision with a different long URL",
+        "To confirm that the long URL's website is reachable",
+        "To return the existing short URL instead of a new one",
+        "To move the mapping from the database into the cache"
+      ],
+      "answer": 2,
+      "explain": "If the long URL was shortened before, the stored short URL is fetched and returned. Only a new long URL gets a fresh ID and a new row, so the same link is not stored twice."
+    },
+    {
+      "id": "c8-26",
+      "topic": "Request Flows",
+      "q": "In a base 62 URL shortener, what happens, in order, when a brand-new long URL arrives?",
+      "options": [
+        "Get a unique ID, convert it to base 62, save the row",
+        "Hash the long URL, keep 7 characters, check for collisions",
+        "Convert the long URL's text to base 62, save the row",
+        "Save the long URL, then hash the row to get the code"
+      ],
+      "answer": 0,
+      "explain": "The ID generator issues a new unique ID, base 62 conversion turns that number into the short code, and one row (id, shortURL, longURL) is saved. The long URL's own text is never encoded.",
+      "level": "easy"
+    },
+    {
+      "id": "c8-27",
+      "topic": "Request Flows",
+      "q": "Why does a URL shortener keep short-to-long URL mappings in a cache?",
+      "options": [
+        "Writes far outnumber reads, so the cache absorbs write bursts",
+        "The database cannot look rows up by short URL",
+        "Cached mappings let browsers skip the shortener",
+        "Reads far outnumber writes, so the cache speeds redirects"
+      ],
+      "answer": 3,
+      "explain": "Redirects (reads) far outnumber new short URLs (writes), so answering most lookups from the cache spares the database. Browsers skipping the shortener is the effect of a 301 redirect, not of this cache.",
+      "level": "easy"
+    },
+    {
+      "id": "c8-28",
+      "topic": "Request Flows",
+      "q": "During a redirect, a URL shortener's web server does not find the short URL in the cache. What happens next?",
+      "options": [
+        "It returns an error to the user right away",
+        "It fetches the long URL from the database",
+        "It asks the ID generator for a new unique ID",
+        "It tells the browser to retry with a 302"
+      ],
+      "answer": 1,
+      "explain": "The cache holds only some of the mappings; the database holds them all. So when the cache has no entry (a cache miss), the server reads the long URL from the database and returns it."
+    },
+    {
+      "id": "c8-29",
+      "topic": "Request Flows",
+      "q": "A URL shortener finds a requested short URL in neither its cache nor its database. What most likely happened?",
+      "options": [
+        "The cache evicted the entry too early",
+        "Two long URLs collided on that short URL",
+        "The user entered an invalid short URL",
+        "The browser cached an earlier 301 redirect"
+      ],
+      "answer": 2,
+      "explain": "The database holds every mapping ever created, so a code missing from it was most likely never issued: the user entered an invalid short URL. Cache eviction cannot remove a row from the database."
+    },
+    {
+      "id": "c8-30",
+      "topic": "Scaling & Security",
+      "q": "Malicious users flood a URL shortener with shortening requests. Which component deals with this?",
+      "options": [
+        "A rate limiter that filters by IP address or other rules",
+        "A bloom filter placed in front of the database",
+        "A bigger cache for short-to-long URL mappings",
+        "A 301 redirect that browsers can cache"
+      ],
+      "answer": 0,
+      "explain": "A rate limiter caps how many requests one client can send, filtering by IP address or other rules. A cache and 301 redirects only help the read path; they do nothing for a flood of writes."
+    },
+    {
+      "id": "c8-31",
+      "topic": "Scaling & Security",
+      "q": "Why is the web tier of a URL shortener easy to scale?",
+      "options": [
+        "Each web server keeps its own copy of every mapping",
+        "Sticky sessions pin each user to a single web server",
+        "All web servers share a single in-memory hash table",
+        "It is stateless, so servers can be added or removed"
+      ],
+      "answer": 3,
+      "explain": "Web servers hold no data of their own: mappings live in the cache and the database. So any server can handle any request, and servers can be added or removed as traffic changes."
+    },
+    {
+      "id": "c8-32",
+      "topic": "Scaling & Security",
+      "q": "A URL shortener's table has outgrown a single database server. Which technique splits the rows across servers?",
+      "options": [
+        "Replication",
+        "Sharding",
+        "Caching",
+        "Rate limiting"
+      ],
+      "answer": 1,
+      "explain": "Sharding splits the rows across several database servers, so no single one holds everything. Replication only makes extra copies of the same data, which helps reads and availability but not size."
+    }
+  ]
+}

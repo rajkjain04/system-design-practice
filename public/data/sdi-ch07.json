@@ -1,0 +1,482 @@
+{
+  "book": "sdi",
+  "chapter": 7,
+  "title": "Design A Unique ID Generator In Distributed Systems",
+  "questions": [
+    {
+      "id": "c7-01",
+      "topic": "ID Requirements",
+      "q": "Why does database auto_increment fall short as the ID generator for a large distributed system?",
+      "options": [
+        "One database is too small; syncing several is slow",
+        "A 64-bit counter would overflow within a few months",
+        "A single counter's IDs do not go up with time",
+        "Counter-based IDs mix letters in with the digits"
+      ],
+      "answer": 0,
+      "explain": "One database cannot keep up at large scale, and several counters would repeat each other's IDs unless they coordinate, which adds delay. The IDs themselves are fine: numeric and in order.",
+      "level": "easy"
+    },
+    {
+      "id": "c7-02",
+      "topic": "ID Requirements",
+      "q": "A distributed ID generator may skip numbers as long as IDs grow with time. Why does allowing gaps help?",
+      "options": [
+        "Two machines can then safely issue the same ID",
+        "Later IDs can then be smaller than earlier ones",
+        "Each machine can then make IDs on its own",
+        "IDs can then use letters to encode the date"
+      ],
+      "answer": 2,
+      "explain": "A gap-free +1 sequence needs one shared counter that every machine waits on. If IDs only have to grow with time, each machine can build them from a timestamp plus its own bits, leaving gaps."
+    },
+    {
+      "id": "c7-03",
+      "topic": "Multi-Master",
+      "q": "In multi-master replication used for ID generation, how does each database pick its next ID?",
+      "options": [
+        "Previous ID plus 1, shared through replication",
+        "Its own previous ID plus k, the number of servers",
+        "A random value checked against the other masters",
+        "The current timestamp plus its own server number"
+      ],
+      "answer": 1,
+      "explain": "Each database runs auto_increment with a step of k, the number of database servers. With 2 servers, one issues 1, 3, 5... and the other 2, 4, 6..., so they never collide and capacity grows with servers."
+    },
+    {
+      "id": "c7-04",
+      "topic": "Multi-Master",
+      "q": "Multi-master ID generation: quiet server A (odd IDs) is at 7, busy server B (even IDs) is at 100. A now issues 9. What breaks?",
+      "options": [
+        "IDs are no longer unique",
+        "IDs no longer fit in 64 bits",
+        "IDs no longer increase with time",
+        "IDs are no longer purely numeric"
+      ],
+      "answer": 2,
+      "explain": "ID 9 is created after ID 100 but is smaller, so IDs do not go up with time across servers. They are still unique (odd vs even) and numeric."
+    },
+    {
+      "id": "c7-05",
+      "topic": "Multi-Master",
+      "q": "With multi-master ID generation, why is adding a third database to a two-database setup painful?",
+      "options": [
+        "Every issued ID would need renumbering",
+        "Databases support at most two masters",
+        "The new server's IDs would exceed 64 bits",
+        "Every server's step must change from 2 to 3"
+      ],
+      "answer": 3,
+      "explain": "The step k equals the number of servers, so adding or removing one means changing the step on every server (old IDs stay as they are). This approach is also hard to run across data centers."
+    },
+    {
+      "id": "c7-06",
+      "topic": "UUID",
+      "q": "How many bits long is a UUID?",
+      "options": [
+        "32 bits",
+        "64 bits",
+        "128 bits",
+        "256 bits"
+      ],
+      "answer": 2,
+      "explain": "A UUID is a 128-bit number. That is twice the size of a 64-bit ID, so UUIDs cannot be used where IDs must fit in 64 bits.",
+      "level": "easy"
+    },
+    {
+      "id": "c7-07",
+      "topic": "UUID",
+      "q": "What is the main advantage of using UUIDs as IDs in a distributed system?",
+      "options": [
+        "No coordination between servers",
+        "Built-in ordering by creation time",
+        "A compact 64-bit numeric format",
+        "Short, human-readable values"
+      ],
+      "answer": 0,
+      "explain": "Each server creates UUIDs on its own, so there is nothing to sync and ID generation scales with the web servers. The other three options are things UUIDs lack."
+    },
+    {
+      "id": "c7-08",
+      "topic": "UUID",
+      "q": "Servers create random UUIDs without talking to each other. Why are duplicate IDs not a practical worry?",
+      "options": [
+        "Each server is assigned its own UUID range",
+        "The timestamp in every UUID never repeats",
+        "Each UUID starts with a unique server number",
+        "128 bits make a clash extremely unlikely"
+      ],
+      "answer": 3,
+      "explain": "The UUID space is so large that collisions almost never happen: making 1 billion UUIDs per second for about 100 years gives only a 50% chance of a single duplicate."
+    },
+    {
+      "id": "c7-09",
+      "topic": "UUID",
+      "q": "A system needs 64-bit, numeric, time-sortable IDs. Which is NOT a reason to reject random UUIDs for it?",
+      "options": [
+        "UUIDs are 128 bits long, not 64",
+        "UUIDs are hard to generate at scale",
+        "UUIDs do not go up with time",
+        "UUIDs can contain letters (a to f)"
+      ],
+      "answer": 1,
+      "explain": "UUIDs scale easily because every web server makes its own. They are rejected here for three other reasons: they are 128 bits, they are not time-ordered, and they can contain letters."
+    },
+    {
+      "id": "c7-10",
+      "topic": "Ticket Server",
+      "q": "How does a ticket server generate unique IDs?",
+      "options": [
+        "Each web server creates its own random IDs",
+        "One central database hands out auto_increment IDs",
+        "Several databases each step auto_increment by k",
+        "Each ID packs timestamp, machine and sequence bits"
+      ],
+      "answer": 1,
+      "explain": "A ticket server is one database whose auto_increment hands IDs to every web server (Flickr made it well known). It is simple and gives numeric IDs, but everything depends on that one server.",
+      "level": "easy"
+    },
+    {
+      "id": "c7-11",
+      "topic": "Ticket Server",
+      "q": "An ID-generating ticket server is a single point of failure, so you add a second one. What new problem appears?",
+      "options": [
+        "Keeping the two servers' data in sync",
+        "IDs growing to 128 bits in length",
+        "IDs starting to contain letters",
+        "Web servers having to make their own IDs"
+      ],
+      "answer": 0,
+      "explain": "Two ticket servers must never hand out the same ID, so their data has to be synchronized. Fixing the single point of failure brings back the coordination problem."
+    },
+    {
+      "id": "c7-12",
+      "topic": "Ticket Server",
+      "q": "Which workload suits a single ticket server as the ID generator?",
+      "options": [
+        "A service spread across many data centers",
+        "A system where ID creation must never stop",
+        "A workload of millions of new IDs per second",
+        "A small app that can accept rare downtime"
+      ],
+      "answer": 3,
+      "explain": "A ticket server is easy to build and gives numeric IDs, which suits small to medium apps. But if that one server fails, all ID creation stops (a single point of failure), so it cannot serve huge or always-on workloads."
+    },
+    {
+      "id": "c7-13",
+      "topic": "Comparing Approaches",
+      "q": "UUIDs and snowflake IDs can both be made without a central server. What does snowflake add?",
+      "options": [
+        "IDs that go up by exactly 1 each time",
+        "IDs that need no per-machine setup",
+        "IDs that are 64-bit, numeric and time-sortable",
+        "IDs that stay ordered when clocks disagree"
+      ],
+      "answer": 2,
+      "explain": "Snowflake packs a timestamp, machine bits and a sequence number into 64 bits, so IDs are numeric and sort by time; UUIDs are 128 bits and unordered. The price: each machine needs its own ID and a synced clock."
+    },
+    {
+      "id": "c7-14",
+      "topic": "ID Requirements",
+      "q": "An ID generator uses the current time in milliseconds as the whole ID. At 10,000 IDs per second, which requirement fails?",
+      "options": [
+        "IDs are unique",
+        "IDs are numeric",
+        "IDs fit in 64 bits",
+        "IDs sort by time"
+      ],
+      "answer": 0,
+      "explain": "About 10 IDs land in each millisecond and would all get the same value. Snowflake keeps the timestamp but adds machine bits and a per-millisecond sequence number to tell them apart."
+    },
+    {
+      "id": "c7-15",
+      "topic": "Snowflake Layout",
+      "q": "What are the sections of a snowflake ID, from the highest bit to the lowest?",
+      "options": [
+        "Sign, sequence, machine ID, datacenter ID, timestamp",
+        "Timestamp, sign, datacenter ID, machine ID, sequence",
+        "Sign, timestamp, datacenter ID, machine ID, sequence",
+        "Sign, datacenter ID, machine ID, timestamp, sequence"
+      ],
+      "answer": 2,
+      "explain": "Sign bit, then timestamp, datacenter ID, machine ID and sequence number. The timestamp sits just below the sign bit so that IDs sort by time.",
+      "level": "easy"
+    },
+    {
+      "id": "c7-16",
+      "topic": "Snowflake Layout",
+      "q": "After the 1-bit sign, how many bits does a snowflake ID give to timestamp, datacenter ID, machine ID and sequence?",
+      "options": [
+        "42, 5, 5, 12",
+        "41, 5, 5, 12",
+        "32, 10, 10, 11",
+        "41, 6, 6, 10"
+      ],
+      "answer": 1,
+      "explain": "1 sign bit + 41 + 5 + 5 + 12 = 64 bits. The timestamp gets the most bits because it carries the time ordering; 42 would push the total to 65."
+    },
+    {
+      "id": "c7-17",
+      "topic": "Snowflake Layout",
+      "q": "Why does the timestamp sit in the highest bits of a snowflake ID, right after the sign bit?",
+      "options": [
+        "So the ID can be read as a calendar date",
+        "So the sequence number can overflow into it",
+        "So IDs stay unique even when clocks drift",
+        "So sorting IDs as numbers sorts them by time"
+      ],
+      "answer": 3,
+      "explain": "High bits dominate when two numbers are compared, so an ID with a later timestamp is always larger. That gives time-sorted IDs without any central counter."
+    },
+    {
+      "id": "c7-18",
+      "topic": "Snowflake Layout",
+      "q": "To read the timestamp out of a standard snowflake ID, how many bits do you shift it right?",
+      "options": [
+        "12 bits",
+        "22 bits",
+        "17 bits",
+        "23 bits"
+      ],
+      "answer": 1,
+      "explain": "Below the timestamp sit datacenter (5) + machine (5) + sequence (12) = 22 bits, and shifting right drops them. 12 drops only the sequence, 17 misses one 5-bit field, and 23 wrongly counts the sign bit, which sits above."
+    },
+    {
+      "id": "c7-19",
+      "topic": "Snowflake Layout",
+      "q": "How many ID generators in total can snowflake's 5-bit datacenter ID and 5-bit machine ID tell apart?",
+      "options": [
+        "32",
+        "64",
+        "1,024",
+        "4,096"
+      ],
+      "answer": 2,
+      "explain": "32 datacenters × 32 machines in each = 2^10 = 1,024 generators. Adding instead of multiplying gives 64; 4,096 is the size of the 12-bit sequence number."
+    },
+    {
+      "id": "c7-20",
+      "topic": "Snowflake Layout",
+      "q": "A new snowflake generator starts with the same datacenter ID and machine ID as a running one. What can happen?",
+      "options": [
+        "The two generators issue duplicate IDs",
+        "The sequence number overflows at once",
+        "The timestamp field resets to the epoch",
+        "IDs from both lose their time ordering"
+      ],
+      "answer": 0,
+      "explain": "A generator's datacenter + machine bits are what keep its IDs apart from everyone else's. They are set at startup and should stay fixed; two generators sharing them can make the same ID in the same millisecond."
+    },
+    {
+      "id": "c7-21",
+      "topic": "Timestamp",
+      "q": "What does the timestamp section of a snowflake ID count?",
+      "options": [
+        "Seconds since the Unix epoch in 1970",
+        "Milliseconds since a chosen epoch",
+        "Microseconds since the server started",
+        "Days since the generator was deployed"
+      ],
+      "answer": 1,
+      "explain": "It holds milliseconds since an epoch (a fixed starting moment), usually a custom one such as Twitter's Nov 4, 2010. Millisecond steps are why the sequence number resets every millisecond.",
+      "level": "easy"
+    },
+    {
+      "id": "c7-22",
+      "topic": "Timestamp",
+      "q": "Roughly how long can a 41-bit millisecond timestamp, as in a snowflake ID, run before it overflows?",
+      "options": [
+        "About 35 years",
+        "About 139 years",
+        "About 69 years",
+        "About 69,700 years"
+      ],
+      "answer": 2,
+      "explain": "2^41 ms is about 2.2 trillion ms, or roughly 69.7 years; one bit fewer or more gives about 35 or 139 years. After that you need a new epoch or an ID migration."
+    },
+    {
+      "id": "c7-23",
+      "topic": "Timestamp",
+      "q": "Why does snowflake count time from a custom epoch close to today instead of from 1970?",
+      "options": [
+        "It delays overflow of the 41-bit timestamp",
+        "It makes IDs readable as calendar dates",
+        "It stops the sequence number overflowing",
+        "It removes the need for clock synchronization"
+      ],
+      "answer": 0,
+      "explain": "The timestamp stores milliseconds since the epoch, so a recent epoch spends the roughly 69-year range on the future. Counting from 1970 would waste decades and overflow around 2039."
+    },
+    {
+      "id": "c7-24",
+      "topic": "Timestamp",
+      "q": "A snowflake ID's timestamp section counts from a custom epoch. How do you turn it into a real UTC time?",
+      "options": [
+        "Subtract the custom epoch, then convert ms to UTC",
+        "Shift it left 22 bits, then convert ms to UTC",
+        "Treat it as ms since 1970, then convert to UTC",
+        "Add the custom epoch, then convert ms to UTC"
+      ],
+      "answer": 3,
+      "explain": "The section stores milliseconds since the custom epoch, so adding the epoch back gives milliseconds since 1970, which converts to a UTC time. Anyone holding an ID can therefore tell when it was created."
+    },
+    {
+      "id": "c7-25",
+      "topic": "Sequence Number",
+      "q": "What does the 12-bit sequence number in a snowflake ID count?",
+      "options": [
+        "All IDs a machine has made since it started",
+        "Processes running in the same datacenter",
+        "Milliseconds since the machine's last restart",
+        "IDs a machine made in the current millisecond"
+      ],
+      "answer": 3,
+      "explain": "It goes up by 1 for each ID a machine makes and resets to 0 every millisecond. That lets one machine issue many different IDs inside the same millisecond."
+    },
+    {
+      "id": "c7-26",
+      "topic": "Sequence Number",
+      "q": "At most, how many IDs can one snowflake machine generate in a single millisecond?",
+      "options": [
+        "1,024",
+        "2,048",
+        "4,096",
+        "4,096,000"
+      ],
+      "answer": 2,
+      "explain": "The 12-bit sequence number has 2^12 = 4,096 values per millisecond. 1,024 and 2,048 come from 10 or 11 bits; 4,096,000 is the per-second figure."
+    },
+    {
+      "id": "c7-27",
+      "topic": "Sequence Number",
+      "q": "Why can snowflake's sequence number reset to 0 every millisecond without causing duplicate IDs?",
+      "options": [
+        "The machine ID changes every millisecond",
+        "The new timestamp keeps each ID distinct",
+        "The sign bit flips to mark each new window",
+        "Old IDs are deleted before new ones are issued"
+      ],
+      "answer": 1,
+      "explain": "An ID is unique as long as its mix of timestamp, datacenter, machine and sequence is new. When the millisecond ticks over the timestamp changes, so the sequence only has to count within one millisecond."
+    },
+    {
+      "id": "c7-28",
+      "topic": "Sequence Number",
+      "q": "One snowflake machine can issue 4,096 IDs per millisecond. How does that compare with a need for 10,000 IDs per second?",
+      "options": [
+        "About 400 times what is needed",
+        "About 40 times what is needed",
+        "About 4 times what is needed",
+        "About 40% of what is needed"
+      ],
+      "answer": 0,
+      "explain": "4,096 per ms × 1,000 ms = about 4.1 million IDs per second, roughly 400 times the need, so one machine has speed to spare. Reading 4,096 as a per-second limit gives the wrong 40% answer."
+    },
+    {
+      "id": "c7-29",
+      "topic": "Clock Sync",
+      "q": "What is the most common way to keep the clocks of ID generator servers in sync?",
+      "options": [
+        "A central ticket server",
+        "A custom epoch on every server",
+        "Multi-master replication",
+        "Network Time Protocol (NTP)"
+      ],
+      "answer": 3,
+      "explain": "Snowflake IDs sort by time only if the generators' clocks agree. With Network Time Protocol (NTP), each machine keeps correcting its clock against time servers, so the clocks stay close.",
+      "level": "easy"
+    },
+    {
+      "id": "c7-30",
+      "topic": "Clock Sync",
+      "q": "One snowflake server's clock runs 5 seconds behind the others. What happens to the IDs it issues?",
+      "options": [
+        "They collide with other servers' IDs",
+        "They sort before older IDs from other servers",
+        "Their sequence numbers overflow every millisecond",
+        "They no longer fit inside 64 bits"
+      ],
+      "answer": 1,
+      "explain": "The timestamp leads the ID, so a slow clock stamps new IDs with old times and they sort too early. They stay unique because the machine bits differ; it is time ordering that depends on synced clocks."
+    },
+    {
+      "id": "c7-31",
+      "topic": "Clock Sync",
+      "q": "A snowflake generator's clock jumps back by 2 milliseconds and it keeps issuing IDs. What is the risk?",
+      "options": [
+        "It can repeat IDs it already issued",
+        "It can clash with other machines' IDs",
+        "It can overflow the 41-bit timestamp",
+        "It can lose its datacenter and machine ID"
+      ],
+      "answer": 0,
+      "explain": "It relives milliseconds it already used: same timestamp, same machine bits, and the sequence starts again at 0, so old IDs can come back. Other machines have different machine bits, so they cannot clash with it."
+    },
+    {
+      "id": "c7-32",
+      "topic": "Bit Tuning",
+      "q": "Which change to snowflake's bit layout suits an app that makes few IDs per millisecond but must run for centuries?",
+      "options": [
+        "More sequence bits, fewer timestamp bits",
+        "More machine ID bits, fewer timestamp bits",
+        "Fewer sequence bits, more timestamp bits",
+        "Fewer timestamp bits, more datacenter bits"
+      ],
+      "answer": 2,
+      "explain": "With low concurrency most sequence values go unused, so those bits are better spent on the timestamp, which stretches the lifetime past 69 years. The 64-bit total is fixed, so every bit gained is taken from another field."
+    },
+    {
+      "id": "c7-33",
+      "topic": "Bit Tuning",
+      "q": "You move 2 bits from snowflake's sequence to its timestamp (43 timestamp bits, 10 sequence bits). What do you get?",
+      "options": [
+        "About 139 years of range; 2,048 IDs per ms",
+        "About 71 years of range; 1,024 IDs per ms",
+        "About 279 years of range; 4,096 IDs per ms",
+        "About 279 years of range; 1,024 IDs per ms"
+      ],
+      "answer": 3,
+      "explain": "Each extra timestamp bit doubles the range (69.7 × 4 is about 279 years) and each sequence bit removed halves the per-millisecond capacity (2^10 = 1,024). Bits trade in powers of two, not one step at a time."
+    },
+    {
+      "id": "c7-34",
+      "topic": "Comparing Approaches",
+      "q": "Why does a snowflake-style ID generator stay available more easily than a single ticket server?",
+      "options": [
+        "A quorum of servers confirms every ID",
+        "A standby ticket server takes over on failure",
+        "IDs are generated ahead of time and cached",
+        "Each machine makes IDs with no shared server"
+      ],
+      "answer": 3,
+      "explain": "Every generator builds IDs locally from its own machine bits, so losing one does not stop the others. An ID generator is mission-critical: when it is down, nothing new can be saved, so it must be highly available."
+    },
+    {
+      "id": "c7-35",
+      "topic": "Snowflake Layout",
+      "q": "In a snowflake ID, what is the first bit (the sign bit)?",
+      "options": [
+        "A fixed 0 that is reserved for future use",
+        "A flag set to 1 for backup datacenters",
+        "A parity bit that catches corrupted IDs",
+        "The top bit of a 42-bit timestamp field"
+      ],
+      "answer": 0,
+      "explain": "The sign bit is always 0 and kept in reserve; a 0 there also keeps the ID positive when stored as a signed 64-bit number. The other 63 bits hold the timestamp, datacenter ID, machine ID and sequence number."
+    },
+    {
+      "id": "c7-36",
+      "topic": "Snowflake Layout",
+      "q": "Which sections of a snowflake ID are chosen once at startup instead of being generated for each ID?",
+      "options": [
+        "Timestamp and sequence number",
+        "Datacenter ID and machine ID",
+        "Timestamp and datacenter ID",
+        "Machine ID and sequence number"
+      ],
+      "answer": 1,
+      "explain": "Datacenter ID and machine ID are set when the generator starts and then stay fixed, because changing them by accident can cause ID conflicts. Timestamp and sequence number are produced fresh for every ID.",
+      "level": "easy"
+    }
+  ]
+}

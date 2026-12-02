@@ -1,0 +1,28 @@
+# Files that must not be uploaded to Vercel. The deployment needs only:
+# main.py, backend/, public/, requirements.txt, .python-version, vercel.json
+
+# Tests and tooling (root-level folders only)
+/tests
+/e2e
+/tools
+/scripts
+/requirements-dev.txt
+/pytest.ini
+
+# A root package.json would make Vercel run a Node install and build.
+# This project has no build step: Node is only used for tests.
+/package.json
+/package-lock.json
+
+# Local data, dependencies and caches
+/.local
+.venv
+node_modules
+__pycache__
+*.pyc
+.pytest_cache
+.DS_Store
+
+# Secrets
+.env
+.env.*

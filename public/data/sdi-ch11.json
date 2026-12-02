@@ -1,0 +1,468 @@
+{
+  "book": "sdi",
+  "chapter": 11,
+  "title": "Design A News Feed System",
+  "questions": [
+    {
+      "id": "c11-01",
+      "topic": "Scope & APIs",
+      "q": "Which way of ordering a news feed is simplest to build?",
+      "options": [
+        "By topic score",
+        "By closeness of the friend",
+        "By time, newest first",
+        "By predicted engagement"
+      ],
+      "answer": 2,
+      "explain": "Newest first is called reverse chronological order: just sort by timestamp. A ranked feed must score every post, for example rating close friends' posts higher, which is much more to build.",
+      "level": "easy"
+    },
+    {
+      "id": "c11-02",
+      "topic": "Scope & APIs",
+      "q": "In a news feed system, what does the 'news feed building' flow do?",
+      "options": [
+        "Gathers friends' posts into one feed for a reader",
+        "Saves a new post and spreads it to friends",
+        "Suggests new friends from the social graph",
+        "Uploads a post's media files to the CDN"
+      ],
+      "answer": 0,
+      "explain": "Building (or retrieval) is the read path: friends' posts are combined into the reader's feed, newest first. Saving a post and spreading it to friends is the other flow, feed publishing.",
+      "level": "easy"
+    },
+    {
+      "id": "c11-03",
+      "topic": "Scope & APIs",
+      "q": "A news feed API has POST /v1/me/feed to publish and GET /v1/me/feed to read. Which parameter does only the POST need?",
+      "options": [
+        "auth_token: proves who is calling",
+        "content: the text of the post",
+        "user_id: whose feed to load",
+        "friend_ids: who receives the post"
+      ],
+      "answer": 1,
+      "explain": "Only publishing carries the post's content; both calls send auth_token. 'me' means the server works out the user from the token, and the fanout service looks up the friends itself."
+    },
+    {
+      "id": "c11-04",
+      "topic": "Publishing Flow",
+      "q": "When a user publishes to a news feed, what is the post service's job?",
+      "options": [
+        "Push the post into friends' feeds",
+        "Send push notifications to the poster's friends",
+        "Check the auth token and rate limit",
+        "Save the post in the database and cache"
+      ],
+      "answer": 3,
+      "explain": "The post service saves the post in the post database and post cache. The fanout service spreads it to friends' feeds, the notification service alerts friends, and web servers run the auth and rate-limit checks.",
+      "level": "easy"
+    },
+    {
+      "id": "c11-06",
+      "topic": "Publishing Flow",
+      "q": "In a news feed publishing flow, what does the notification service do?",
+      "options": [
+        "Writes the post ID into friends' feed caches",
+        "Tells friends that new content is available",
+        "Saves the post in the post database",
+        "Blocks users who post too often"
+      ],
+      "answer": 1,
+      "explain": "It informs friends about new content and sends push notifications. It does not build feeds: writing the post into friends' feeds is the fanout service's job."
+    },
+    {
+      "id": "c11-07",
+      "topic": "Publishing Flow",
+      "q": "In a news feed system, which two checks do the web servers enforce on incoming requests?",
+      "options": [
+        "Authentication and rate limiting",
+        "Friend lookup and privacy filtering",
+        "Feed hydration and feed sorting",
+        "Media upload and CDN caching"
+      ],
+      "answer": 0,
+      "explain": "Authentication: only users signed in with a valid auth_token may post. Rate limiting: each user may post only so many times in a period, which stops spam and abuse."
+    },
+    {
+      "id": "c11-08",
+      "topic": "Publishing Flow",
+      "q": "A signed-in bot publishes hundreds of posts a minute to flood its friends' news feeds. Which web-server check stops it?",
+      "options": [
+        "Authentication",
+        "Load balancing",
+        "Rate limiting",
+        "Friend filtering"
+      ],
+      "answer": 2,
+      "explain": "The bot is signed in, so authentication passes. Rate limiting caps how many posts one user can make in a period, which is what prevents spam and abusive content."
+    },
+    {
+      "id": "c11-09",
+      "topic": "Push vs Pull",
+      "q": "In a news feed system, what is fanout?",
+      "options": [
+        "Copying the post database to read replicas",
+        "Splitting one feed request across many servers",
+        "Delivering a post to all of the poster's friends",
+        "Sending a media file to CDN edge servers"
+      ],
+      "answer": 2,
+      "explain": "Fanout spreads one new post to every friend's feed. Doing it at write time (push) or at read time (pull) is the central design choice of a news feed.",
+      "level": "easy"
+    },
+    {
+      "id": "c11-10",
+      "topic": "Push vs Pull",
+      "q": "With fanout on write (the push model), when is a user's news feed computed?",
+      "options": [
+        "When the user opens the home page",
+        "When a friend publishes a post",
+        "When a nightly batch job runs",
+        "When the feed's cache entry expires"
+      ],
+      "answer": 1,
+      "explain": "Fanout on write pre-computes feeds at write time: a new post is delivered to friends' feed caches right after it is published. Building the feed when the user opens the page is fanout on read."
+    },
+    {
+      "id": "c11-11",
+      "topic": "Push vs Pull",
+      "q": "What is the main benefit of fanout on write for a news feed?",
+      "options": [
+        "No work is wasted on users who rarely log in",
+        "Users with millions of followers add no extra load",
+        "Published posts need no cache or message queue",
+        "Feeds are pre-computed, so reads are fast"
+      ],
+      "answer": 3,
+      "explain": "The work is done at write time, so a read is a quick lookup and friends get posts in real time. No wasted work and no celebrity overload are benefits of fanout on read instead."
+    },
+    {
+      "id": "c11-12",
+      "topic": "Push vs Pull",
+      "q": "Fanout on write has a 'hotkey problem' when a user has very many friends. What goes wrong?",
+      "options": [
+        "Fetching the friend list and updating every feed is slow",
+        "Friends' feed caches run out of room for the post",
+        "Friends see the post out of time order",
+        "Friends who rarely log in never get the post"
+      ],
+      "answer": 0,
+      "explain": "One post must be written into every friend's feed, so one very popular ('hot') user sets off a huge burst of work. Fetching that long friend list and updating all those feeds is slow."
+    },
+    {
+      "id": "c11-13",
+      "topic": "Push vs Pull",
+      "q": "Why does fanout on write waste resources on news feed users who rarely log in?",
+      "options": [
+        "Their posts must reach far more friends",
+        "Their feeds take longer to load on login",
+        "Their feeds are pre-computed but rarely read",
+        "Their friend lists change too often to cache"
+      ],
+      "answer": 2,
+      "explain": "Push does the work for every friend at write time, whether or not that friend ever opens the app. Fanout on read computes nothing until the user loads the feed, so nothing is wasted."
+    },
+    {
+      "id": "c11-14",
+      "topic": "Push vs Pull",
+      "q": "A news feed uses pure fanout on read (the pull model). What happens when a user publishes a post?",
+      "options": [
+        "The post ID is written to every friend's feed cache",
+        "The post waits in a queue until friends log in",
+        "A batch job rebuilds every friend's feed",
+        "The post is saved; no friend's feed is updated yet"
+      ],
+      "answer": 3,
+      "explain": "Pull is on-demand: nothing is pushed at write time. Recent posts are gathered only when a friend loads the home page, which is why there is no hotkey problem but reads are slower."
+    },
+    {
+      "id": "c11-15",
+      "topic": "Push vs Pull",
+      "q": "What is the main drawback of fanout on read for a news feed?",
+      "options": [
+        "Feeds are built on demand, so reads are slow",
+        "Celebrity posts can overload the fanout workers",
+        "Feeds are built for users who never log in",
+        "The feed cache uses far more memory"
+      ],
+      "answer": 0,
+      "explain": "Pull builds the feed at read time, gathering recent posts when the user loads the home page, so each read is slow. In return it wastes no work on inactive users and has no hotkey problem."
+    },
+    {
+      "id": "c11-16",
+      "topic": "Hybrid Fanout",
+      "q": "In a hybrid news feed fanout, whose posts are pulled at read time instead of pushed at write time?",
+      "options": [
+        "Users who rarely log in",
+        "Celebrities and users with very many followers",
+        "Users who post many times a day",
+        "Users whose posts contain images or video"
+      ],
+      "answer": 1,
+      "explain": "Pushing one celebrity post means writes to millions of feeds, which can overload the system, so followers pull those posts on demand. The split is by how many followers the poster has, not by how active anyone is."
+    },
+    {
+      "id": "c11-17",
+      "topic": "Hybrid Fanout",
+      "q": "In a hybrid news feed fanout, why is the push model used for the majority of users?",
+      "options": [
+        "Push wastes no work on inactive users",
+        "Fast feed reads are crucial, and push gives them",
+        "Push needs no message queue or workers",
+        "Pull cannot return posts in time order"
+      ],
+      "answer": 1,
+      "explain": "Push makes a feed read a simple lookup of pre-computed post IDs. Ordinary users have a modest number of friends, so the write-time cost of each post stays small."
+    },
+    {
+      "id": "c11-18",
+      "topic": "Hybrid Fanout",
+      "q": "With fanout on write, a celebrity with 20 million followers posts 5 times a day. How many feed-cache writes per day?",
+      "options": [
+        "4 million",
+        "20 million",
+        "25 million",
+        "100 million"
+      ],
+      "answer": 3,
+      "explain": "Each post is written once into every follower's feed: 20 million x 5 = 100 million writes a day from one account. That flood of writes is why celebrity posts are pulled on read instead."
+    },
+    {
+      "id": "c11-19",
+      "topic": "Hybrid Fanout",
+      "q": "In a hybrid news feed, a user follows 200 friends and 3 celebrities. How is their feed put together on read?",
+      "options": [
+        "Every post is pulled on demand from all 203 accounts",
+        "Every post comes from the pre-computed feed cache",
+        "Cached friend posts, plus celebrity posts pulled on demand",
+        "Pulled friend posts, plus pre-computed celebrity posts"
+      ],
+      "answer": 2,
+      "explain": "Friends' posts were pushed into the user's feed cache at write time. Celebrity posts were never fanned out, so they are pulled when the feed loads and combined with the cached ones."
+    },
+    {
+      "id": "c11-20",
+      "topic": "Hybrid Fanout",
+      "q": "How does consistent hashing help with the hotkey problem in a news feed system?",
+      "options": [
+        "It spreads requests and data more evenly across servers",
+        "It pre-computes celebrity feeds before followers ask for them",
+        "It caps how many followers one user can have",
+        "It keeps all of a user's followers on one server"
+      ],
+      "answer": 0,
+      "explain": "Consistent hashing places keys around a ring of servers, so load is spread more evenly and no single server takes all the hot traffic. It only eases the problem; pulling celebrity posts on read avoids it."
+    },
+    {
+      "id": "c11-21",
+      "topic": "Fanout Service",
+      "q": "What is a graph database well suited to store in a news feed system?",
+      "options": [
+        "Friend relationships",
+        "Post text and media files",
+        "Pre-computed feeds of post IDs",
+        "Like and reply counters"
+      ],
+      "answer": 0,
+      "explain": "Friendships form a graph of users, so a graph database suits friend relationships and friend recommendations. The fanout service starts there: it fetches the poster's friend IDs.",
+      "level": "easy"
+    },
+    {
+      "id": "c11-22",
+      "topic": "Fanout Service",
+      "q": "You mute a friend but stay friends. In a push-model news feed, what keeps their new posts out of your feed?",
+      "options": [
+        "The web servers reject the friend's post",
+        "The post service skips saving the post",
+        "The notification service hides the post on your device",
+        "The fanout service drops you from the recipient list"
+      ],
+      "answer": 3,
+      "explain": "After fetching friend IDs, the fanout service reads friends' info from the user cache and filters recipients by user settings, such as mute, or a post shared with only some friends."
+    },
+    {
+      "id": "c11-23",
+      "topic": "Fanout Service",
+      "q": "In a news feed fanout service, what is sent to the message queue for the fanout workers?",
+      "options": [
+        "The full post object, once per friend",
+        "The friend list and the new post ID",
+        "Each friend's fully hydrated feed",
+        "The poster's auth token and post count"
+      ],
+      "answer": 1,
+      "explain": "Only the recipients and the post ID are queued. Workers then store <post_id, user_id> pairs in the news feed cache; the post content itself stays in the post cache and database."
+    },
+    {
+      "id": "c11-24",
+      "topic": "Fanout Service",
+      "q": "Why does a news feed fanout service pass work to fanout workers through a message queue?",
+      "options": [
+        "To guarantee friends get posts in publish order",
+        "To replace the news feed cache with durable storage",
+        "To decouple publishing from the many feed-cache writes",
+        "To skip the friend lookup for popular users"
+      ],
+      "answer": 2,
+      "explain": "The fanout service just drops a job on the queue and moves on, so publishing stays fast. Workers do the many feed writes in the background and can be scaled on their own: that is what decoupling means."
+    },
+    {
+      "id": "c11-36",
+      "topic": "Fanout Service",
+      "q": "A push-model news feed's fanout workers all crash, but everything else is healthy. What do users notice?",
+      "options": [
+        "Feeds fail to load for every user",
+        "New posts are rejected and never saved",
+        "Images and videos in feeds stop loading",
+        "New posts stop reaching friends' feeds"
+      ],
+      "answer": 3,
+      "explain": "Only fanout workers write new post IDs into friends' feed caches, so jobs pile up in the message queue until workers return. Posts are still saved by the post service, and existing feeds still load from the cache."
+    },
+    {
+      "id": "c11-25",
+      "topic": "Feed Cache",
+      "q": "Why does a news feed cache hold only <post_id, user_id> pairs rather than full posts?",
+      "options": [
+        "Full objects cannot be shared across cache servers",
+        "IDs let feed reads skip the post cache entirely",
+        "Full objects would use far too much memory",
+        "Post content is only ever stored in the CDN"
+      ],
+      "answer": 2,
+      "explain": "Storing whole user and post objects in every feed would make memory use very large. The feed cache keeps just IDs; the full objects are fetched from the user and post caches at read time."
+    },
+    {
+      "id": "c11-26",
+      "topic": "Feed Cache",
+      "q": "A news feed cache keeps only each user's most recent post IDs. Why does the cache miss rate stay low?",
+      "options": [
+        "Most users only look at the latest posts",
+        "Older posts are deleted from the database",
+        "The CDN serves the older posts instead",
+        "Fanout workers refill old entries on demand"
+      ],
+      "answer": 0,
+      "explain": "Hardly anyone scrolls through thousands of posts, so a read rarely asks for an ID the cache has dropped (a cache miss). A configurable cap on IDs per feed keeps memory small."
+    },
+    {
+      "id": "c11-35",
+      "topic": "Feed Cache",
+      "q": "A friend changes their profile picture. Why does your pre-computed news feed show the new one without being rewritten?",
+      "options": [
+        "The feed service looks up user data on every read",
+        "The CDN writes the new picture into your feed cache",
+        "The notification service pushes the picture to your app",
+        "The graph database stores each friend's profile picture"
+      ],
+      "answer": 0,
+      "explain": "The news feed cache holds just post and user IDs. On each read the feed service looks up the current user and post objects in their caches, so edits show up without touching anyone's feed."
+    },
+    {
+      "id": "c11-27",
+      "topic": "Feed Retrieval",
+      "q": "Which path does a request to load a user's news feed follow?",
+      "options": [
+        "Load balancer, web servers, fanout service, message queue",
+        "Web servers, load balancer, news feed service, feed cache",
+        "Load balancer, news feed service, web servers, post database",
+        "Load balancer, web servers, news feed service, feed cache"
+      ],
+      "answer": 3,
+      "explain": "The load balancer spreads requests over web servers, which call the news feed service; it reads the user's post IDs from the news feed cache. The fanout service and message queue belong to publishing."
+    },
+    {
+      "id": "c11-28",
+      "topic": "Feed Retrieval",
+      "q": "A news feed service reads a list of post IDs from the feed cache. How does it 'hydrate' them before replying?",
+      "options": [
+        "It sends the IDs to fanout workers via the queue",
+        "It fetches full user and post objects from their caches",
+        "It asks the graph database for each poster's friends",
+        "It re-sorts the IDs by each post's like counter"
+      ],
+      "answer": 1,
+      "explain": "A feed needs usernames, profile pictures, post text and images, not just IDs. The service fills these in from the user cache and post cache, then returns the fully hydrated feed as JSON."
+    },
+    {
+      "id": "c11-29",
+      "topic": "Feed Retrieval",
+      "q": "In a news feed system, where are images and videos kept for fast retrieval?",
+      "options": [
+        "In the news feed cache",
+        "In the post cache",
+        "In the graph database",
+        "In a CDN"
+      ],
+      "answer": 3,
+      "explain": "Media files are large and rarely change, so they are served from a CDN: servers placed close to users. The feed API returns JSON, and the client then loads the media from the CDN.",
+      "level": "easy"
+    },
+    {
+      "id": "c11-30",
+      "topic": "Cache Tiers",
+      "q": "A news feed's content cache is split into a hot cache and a normal cache. What goes in the hot cache?",
+      "options": [
+        "Posts not yet fanned out to friends",
+        "Popular, often-read posts",
+        "Follower and following lists",
+        "Like and reply counters"
+      ],
+      "answer": 1,
+      "explain": "The content tier stores post data. Popular posts are read far more often than the rest, so they get their own hot cache; everything else sits in the normal one."
+    },
+    {
+      "id": "c11-31",
+      "topic": "Cache Tiers",
+      "q": "A news feed cache has tiers for news feed, content, social graph, action and counters. Which records whether you liked a post?",
+      "options": [
+        "Action",
+        "Counters",
+        "Content",
+        "Social graph"
+      ],
+      "answer": 0,
+      "explain": "Action stores what a user did to a post: liked it, replied to it and so on. Counters holds totals, so 'did I like it?' is an action and 'how many likes?' is a counter."
+    },
+    {
+      "id": "c11-32",
+      "topic": "Cache Tiers",
+      "q": "A profile page shows '1,204 followers'. In a news feed's tiered cache, which tier holds that number (not the list)?",
+      "options": [
+        "Social graph",
+        "Action",
+        "Counters",
+        "Content"
+      ],
+      "answer": 2,
+      "explain": "Counters stores numbers: likes, replies, followers, following. Social graph stores the relationships themselves (who follows whom), so it answers 'who', not 'how many'."
+    },
+    {
+      "id": "c11-33",
+      "topic": "Scaling",
+      "q": "A news feed's database serves far more reads than writes. Which step adds read capacity most directly?",
+      "options": [
+        "Add more fanout workers",
+        "Add read replicas",
+        "Switch from push to pull fanout",
+        "Raise the per-user post rate limit"
+      ],
+      "answer": 1,
+      "explain": "Read replicas are copies of the database that serve reads, so read load is spread across them while writes go to the main (master) database. Fanout workers and rate limits affect the write path, not database reads."
+    },
+    {
+      "id": "c11-34",
+      "topic": "Scaling",
+      "q": "Which is NOT a sound way to scale a news feed system?",
+      "options": [
+        "Keep the web tier stateless",
+        "Spread traffic across multiple data centers",
+        "Keep each user's session on one web server",
+        "Decouple components with message queues"
+      ],
+      "answer": 2,
+      "explain": "Session state on a web server ties a user to that machine, so servers cannot be added or removed freely. Stateless web servers, heavy caching, multiple data centers and message queues all help a feed scale."
+    }
+  ]
+}

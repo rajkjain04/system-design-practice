@@ -1,0 +1,520 @@
+{
+  "book": "sdi",
+  "chapter": 4,
+  "title": "Design A Rate Limiter",
+  "questions": [
+    {
+      "id": "c4-01",
+      "topic": "Purpose & Placement",
+      "q": "Which is NOT a benefit of API rate limiting?",
+      "options": [
+        "Blocks request floods from a DoS attack",
+        "Cuts cost: fewer servers, fewer paid API calls",
+        "Keeps bots from overloading the servers",
+        "Keeps attackers from reading requests in transit"
+      ],
+      "answer": 3,
+      "explain": "Rate limiting blocks excess calls: it stops DoS (denial-of-service) floods, lowers cost (fewer servers, fewer paid third-party calls) and prevents overload. Hiding data in transit is encryption's job."
+    },
+    {
+      "id": "c4-02",
+      "topic": "Purpose & Placement",
+      "q": "A rate limiter's cache server goes offline. What does a fault-tolerant design require?",
+      "options": [
+        "The rest of the system keeps working",
+        "Every request is rejected with HTTP 429",
+        "Clients take over enforcing the limits",
+        "API servers pause while counters are rebuilt"
+      ],
+      "answer": 0,
+      "explain": "High fault tolerance means a problem inside the limiter, like a lost cache server, must not take down the whole system. The limiter protects the service; it must not become its single point of failure."
+    },
+    {
+      "id": "c4-03",
+      "topic": "Purpose & Placement",
+      "q": "Why is the client a poor place to enforce rate limiting?",
+      "options": [
+        "Clients lack the memory to store request counters",
+        "Clients cannot read the HTTP 429 status code",
+        "Client requests can easily be forged",
+        "Client clocks are too imprecise to track windows"
+      ],
+      "answer": 2,
+      "explain": "A malicious actor can forge requests and skip any client-side check, and you may not even control the client code. So limits are enforced on the server side or in middleware in front of it."
+    },
+    {
+      "id": "c4-04",
+      "topic": "Purpose & Placement",
+      "q": "In a microservice architecture, which component usually handles rate limiting?",
+      "options": [
+        "Message queue",
+        "API gateway",
+        "Service registry",
+        "Database proxy"
+      ],
+      "answer": 1,
+      "explain": "An API gateway is middleware: a layer that sits between clients and the API servers. It handles shared jobs like rate limiting and authentication in one place, so throttled calls never reach the servers.",
+      "level": "easy"
+    },
+    {
+      "id": "c4-05",
+      "topic": "Purpose & Placement",
+      "q": "What do you give up by using a third-party API gateway for rate limiting instead of building your own?",
+      "options": [
+        "The ability to return HTTP 429 to clients",
+        "Full control over the rate limiting algorithm",
+        "Support for traffic across many servers",
+        "The option to keep counters in memory"
+      ],
+      "answer": 1,
+      "explain": "Building it yourself gives full control of the algorithm; a third-party gateway may limit the choice. In return the gateway saves the time and engineers a custom limiter needs, so it suits small teams."
+    },
+    {
+      "id": "c4-06",
+      "topic": "Token Bucket",
+      "q": "In the basic token bucket algorithm, what happens to a request that arrives when the bucket is empty?",
+      "options": [
+        "It is dropped right away",
+        "It waits in a queue for the next token",
+        "It borrows a token from the next refill",
+        "It passes and the token count goes negative"
+      ],
+      "answer": 0,
+      "explain": "Each request spends one token; with none left, the request is dropped. Waiting in a queue is how a leaking bucket works, not a token bucket.",
+      "level": "easy"
+    },
+    {
+      "id": "c4-07",
+      "topic": "Token Bucket",
+      "q": "Which two parameters define a token bucket rate limiter?",
+      "options": [
+        "Queue size and outflow rate",
+        "Window size and request threshold",
+        "Bucket size and refill rate",
+        "Log size and timestamp lifetime"
+      ],
+      "answer": 2,
+      "explain": "Bucket size caps saved-up tokens (the largest burst); refill rate sets the long-run rate, and tuning the two well is the hard part. Queue size and outflow rate belong to the leaking bucket."
+    },
+    {
+      "id": "c4-08",
+      "topic": "Token Bucket",
+      "q": "A client behind a token bucket rate limiter stays idle for hours. How big a burst can it then get through at once?",
+      "options": [
+        "Refill rate times the idle time",
+        "At most the bucket size",
+        "At most what one refill adds",
+        "Just one; the rest wait in a queue"
+      ],
+      "answer": 1,
+      "explain": "Tokens pile up only until the bucket is full; extra tokens overflow and are lost. So the biggest burst equals the bucket size, however long the client was idle."
+    },
+    {
+      "id": "c4-09",
+      "topic": "Token Bucket",
+      "q": "Token bucket: size 4, refill 2 per second, starts full. Six requests arrive at once, then three more one second later. Outcome?",
+      "options": [
+        "4 pass, 5 are dropped",
+        "7 pass, 2 are dropped",
+        "6 pass, 3 wait for the next refill",
+        "6 pass, 3 are dropped"
+      ],
+      "answer": 3,
+      "explain": "The 4 tokens serve 4 of the first 6 and 2 are dropped; a second later only 2 new tokens exist, so 2 of the next 3 pass. An empty bucket refills at the refill rate; it does not jump back to full."
+    },
+    {
+      "id": "c4-10",
+      "topic": "Token Bucket",
+      "q": "With token buckets, a user may post 1/sec, add 150 friends/day and like 5 posts/sec. How many buckets does each user need?",
+      "options": [
+        "One, shared by all three actions",
+        "Two: one per-second and one per-day",
+        "Three: one for each rule",
+        "Four: one for each rule plus a global one"
+      ],
+      "answer": 2,
+      "explain": "Each rule has its own limit and time unit, so each needs its own bucket: 3 per user. In the same way, throttling by IP address needs one bucket per IP, and a system-wide cap needs one global bucket."
+    },
+    {
+      "id": "c4-11",
+      "topic": "Leaking Bucket",
+      "q": "How is a leaking bucket rate limiter usually implemented?",
+      "options": [
+        "A FIFO queue processed at a fixed rate",
+        "A counter reset at each window boundary",
+        "A sorted set of request timestamps",
+        "A pool of tokens refilled at a set rate"
+      ],
+      "answer": 0,
+      "explain": "Requests join a first-in-first-out queue if it has room (otherwise they are dropped) and are processed at a fixed rate. Its two parameters are bucket size (the queue size) and outflow rate.",
+      "level": "easy"
+    },
+    {
+      "id": "c4-12",
+      "topic": "Leaking Bucket",
+      "q": "Leaking bucket: queue size 3, outflow 1 request per second, queue empty. Five requests arrive at the same instant. What happens?",
+      "options": [
+        "All 5 queue up and leave one per second",
+        "All 5 pass at once, since the queue was empty",
+        "3 pass at once; 2 are dropped",
+        "3 queue up and leave one per second; 2 are dropped"
+      ],
+      "answer": 3,
+      "explain": "Only 3 fit in the queue, so 2 are dropped on arrival; the 3 queued requests then leave at the fixed rate, one per second. A leaking bucket smooths bursts; it never passes them straight through."
+    },
+    {
+      "id": "c4-13",
+      "topic": "Leaking Bucket",
+      "q": "What is a key drawback of a leaking bucket rate limiter during a traffic burst?",
+      "options": [
+        "Twice the quota can pass at window edges",
+        "Old queued requests crowd out recent ones",
+        "Rejected requests still take up memory",
+        "Saved-up tokens let the whole burst through"
+      ],
+      "answer": 1,
+      "explain": "A burst fills the queue with older requests; if they are not processed in time, newer requests get dropped. Edge doubling is the fixed window's flaw, and stored timestamps are the sliding window log's."
+    },
+    {
+      "id": "c4-14",
+      "topic": "Leaking Bucket",
+      "q": "Downstream workers can only handle a steady, constant flow of requests. Which rate limiting algorithm fits best?",
+      "options": [
+        "Token bucket",
+        "Fixed window counter",
+        "Leaking bucket",
+        "Sliding window log"
+      ],
+      "answer": 2,
+      "explain": "A leaking bucket processes its queue at a fixed outflow rate, so the flow stays stable. A token bucket would pass a burst straight through, which these workers cannot absorb."
+    },
+    {
+      "id": "c4-15",
+      "topic": "Fixed Window",
+      "q": "When does a fixed window counter rate limiter drop a new request?",
+      "options": [
+        "The count for the current period has hit the limit",
+        "The bucket has no tokens left to spend",
+        "The queue of waiting requests is full",
+        "The log holds more timestamps than the limit"
+      ],
+      "answer": 0,
+      "explain": "Each request adds one to the current window's counter; at the threshold, new requests are dropped until the next window starts. No tokens, a full queue and an oversized log are the drop rules of token bucket, leaking bucket and sliding window log.",
+      "level": "easy"
+    },
+    {
+      "id": "c4-16",
+      "topic": "Fixed Window",
+      "q": "Fixed window counter: 5 requests per minute, reset on the minute. A client sends 5 requests at 2:00:50 and 5 more at 2:01:10. How many pass?",
+      "options": [
+        "5, exactly the quota",
+        "10, twice the quota",
+        "6, one over the quota",
+        "7, by weighting the two windows"
+      ],
+      "answer": 1,
+      "explain": "Each window counts only 5, so all 10 pass, although they arrive within 20 seconds: twice the quota. Bursts around window edges are the fixed window counter's major flaw."
+    },
+    {
+      "id": "c4-17",
+      "topic": "Fixed Window",
+      "q": "An API gives each user 1,000 calls per day, with the quota resetting at midnight. Which rate limiting algorithm fits most simply?",
+      "options": [
+        "Sliding window log",
+        "Fixed window counter",
+        "Sliding window counter",
+        "Leaking bucket"
+      ],
+      "answer": 1,
+      "explain": "A fixed window counter keeps one counter per window, so it is simple and memory efficient, and a reset at a clock boundary is exactly what it does. The cost: a burst around midnight can pass up to twice the quota."
+    },
+    {
+      "id": "c4-18",
+      "topic": "Sliding Window Log",
+      "q": "What does a sliding window log rate limiter store for each client?",
+      "options": [
+        "One counter that expires with the window",
+        "A queue of requests waiting to be processed",
+        "The number of tokens left in its bucket",
+        "The timestamp of every request"
+      ],
+      "answer": 3,
+      "explain": "It logs each request's timestamp, often in a Redis sorted set. On a new request it removes timestamps older than the window, adds the new one, and accepts the request only if the log size is within the limit.",
+      "level": "easy"
+    },
+    {
+      "id": "c4-19",
+      "topic": "Sliding Window Log",
+      "q": "Sliding window log, limit 2 per minute. The log holds 1:00:01, 1:00:30 and 1:00:50 (that one was rejected). A request arrives at 1:01:40. Result?",
+      "options": [
+        "Rejected: the log would hold 4 timestamps",
+        "Accepted: with old entries removed, log size is 2",
+        "Rejected: 1:00:30 is still inside the window",
+        "Accepted: the log was cleared at 1:01:00"
+      ],
+      "answer": 1,
+      "explain": "The window starts at 1:00:40, so 1:00:01 and 1:00:30 are removed. The rejected 1:00:50 stays in the log; adding 1:01:40 makes the size 2, within the limit, so the request is accepted."
+    },
+    {
+      "id": "c4-20",
+      "topic": "Sliding Window Log",
+      "q": "What is the main trade-off of the sliding window log rate limiting algorithm?",
+      "options": [
+        "Exact limits, but high memory use",
+        "Low memory use, but double quota at window edges",
+        "Low memory use, but only an estimated count",
+        "Steady outflow, but recent requests get dropped"
+      ],
+      "answer": 0,
+      "explain": "It checks real timestamps, so no rolling window ever exceeds the limit. But it stores a timestamp for every request, even rejected ones, so memory grows with traffic."
+    },
+    {
+      "id": "c4-21",
+      "topic": "Sliding Window Counter",
+      "q": "What state does a sliding window counter rate limiter keep for each client?",
+      "options": [
+        "A timestamp for every request in the window",
+        "Request counts for the current and previous windows",
+        "A queue of requests capped at the limit",
+        "A token count and the time of the last refill"
+      ],
+      "answer": 1,
+      "explain": "It is a hybrid of the fixed window counter and the sliding window log: it keeps two counters and weights the previous one by how much it overlaps the rolling window. Memory stays small however busy the client is."
+    },
+    {
+      "id": "c4-22",
+      "topic": "Sliding Window Counter",
+      "q": "Sliding window counter: 5 requests last minute, 3 so far this minute. A request arrives 30% into this minute. What is the estimated rolling count?",
+      "options": [
+        "3 + 5 = 8",
+        "3 + 5 × 0.3 = 4.5",
+        "3 + 5 × 0.7 = 6.5",
+        "(3 + 5) × 0.7 = 5.6"
+      ],
+      "answer": 2,
+      "explain": "Estimate = current count + previous count × overlap: 30% into this minute, the rolling minute still covers 70% of the previous one, so 3 + 5 × 0.7 = 6.5. Using the elapsed 30% instead is the classic mistake."
+    },
+    {
+      "id": "c4-23",
+      "topic": "Sliding Window Counter",
+      "q": "What is the main weakness of the sliding window counter rate limiting algorithm?",
+      "options": [
+        "It must store a timestamp for every request",
+        "Its bucket size and refill rate are hard to tune",
+        "It lets double the quota through at window edges",
+        "It assumes the last window's requests were evenly spread"
+      ],
+      "answer": 3,
+      "explain": "It weights the last window's count as if its requests were evenly spread, so the rolling count is only an estimate. In practice the error is tiny: Cloudflare saw 0.003% of 400 million requests wrongly allowed or limited."
+    },
+    {
+      "id": "c4-24",
+      "topic": "Sliding Window Counter",
+      "q": "You need a rolling-window rate limit that uses very little memory, and small errors are fine. Which algorithm fits?",
+      "options": [
+        "Sliding window log",
+        "Fixed window counter",
+        "Leaking bucket",
+        "Sliding window counter"
+      ],
+      "answer": 3,
+      "explain": "A sliding window counter keeps just two counts and weights them, giving a cheap estimate of the rolling window. A sliding window log is exact but stores every timestamp; a fixed window is not rolling at all."
+    },
+    {
+      "id": "c4-25",
+      "topic": "Architecture",
+      "q": "Why does a rate limiter keep its counters in an in-memory cache like Redis instead of a database?",
+      "options": [
+        "It is fast and can expire counters by time",
+        "It guarantees counters survive a server crash",
+        "It keeps counters strongly consistent worldwide",
+        "It lets clients read and update their own counters"
+      ],
+      "answer": 0,
+      "explain": "Every request reads and updates a counter, so slow disk access in a database would add latency to each call. An in-memory cache is fast and supports time-based expiry, so old counters clean themselves up."
+    },
+    {
+      "id": "c4-26",
+      "topic": "Architecture",
+      "q": "A Redis-based rate limiter relies on the INCR and EXPIRE commands. What do they do?",
+      "options": [
+        "INCR adds a token; EXPIRE removes the oldest timestamp",
+        "INCR reads the counter; EXPIRE rejects requests over the limit",
+        "INCR starts a new window; EXPIRE resets all counters to zero",
+        "INCR adds 1 to the counter; EXPIRE deletes it after a timeout"
+      ],
+      "answer": 3,
+      "explain": "INCR increases the stored counter by 1; EXPIRE sets a timeout after which the counter is deleted automatically. Together they give a per-window counter that needs no cleanup job."
+    },
+    {
+      "id": "c4-27",
+      "topic": "Architecture",
+      "q": "Rate limiting rules are written in config files on disk. How does the rate limiter middleware get them quickly?",
+      "options": [
+        "It reads the files from disk on every request",
+        "Clients send the matching rule with each request",
+        "Workers regularly pull them from disk into a cache",
+        "API servers return them with every response"
+      ],
+      "answer": 2,
+      "explain": "Rules change rarely, so workers pull them from disk into a cache and the middleware reads the cache, avoiding a slow disk read on every request. Counters, which change constantly, live in Redis."
+    },
+    {
+      "id": "c4-28",
+      "topic": "Architecture",
+      "q": "Which HTTP status code does a rate limiter return when a client sends too many requests?",
+      "options": [
+        "HTTP 429",
+        "HTTP 503",
+        "HTTP 403",
+        "HTTP 408"
+      ],
+      "answer": 0,
+      "explain": "429 means Too Many Requests. 503 means the service is unavailable, 403 means forbidden, and 408 means the request timed out.",
+      "level": "easy"
+    },
+    {
+      "id": "c4-29",
+      "topic": "Architecture",
+      "q": "A rate limiter's response carries X-Ratelimit-Limit: 100 and X-Ratelimit-Remaining: 40. What does the client know?",
+      "options": [
+        "It has used 40 calls; 60 are left in this window",
+        "It must wait 40 seconds before sending again",
+        "It has used 60 calls; 40 are left in this window",
+        "40 of its calls were rejected in this window"
+      ],
+      "answer": 2,
+      "explain": "Limit is how many calls are allowed per window; Remaining is how many are left, so 100 − 40 = 60 used. The seconds to wait come in X-Ratelimit-Retry-After, sent with a 429 when the client is throttled."
+    },
+    {
+      "id": "c4-30",
+      "topic": "Architecture",
+      "q": "During an overload, a rate limiter throttles some customer orders. How can the system keep them without adding to the load?",
+      "options": [
+        "Retry them right away in a server-side loop",
+        "Forward them to the API servers anyway",
+        "Put them in a message queue to process later",
+        "Raise the limit until every order passes"
+      ],
+      "answer": 2,
+      "explain": "A rate-limited request is either dropped or sent to a message queue. The client still gets a 429, but valuable work like orders is kept and processed once the load eases."
+    },
+    {
+      "id": "c4-31",
+      "topic": "Distributed Design",
+      "q": "A rate limiter counter in Redis is 3. Two requests read it at the same time, then each writes back its value plus 1. What is stored?",
+      "options": [
+        "4, although it should be 5",
+        "5, counting both requests",
+        "3, because both writes are rejected",
+        "6, because each write is applied twice"
+      ],
+      "answer": 0,
+      "explain": "Both read 3 and both write 4, so one increment is lost and the counter reads low, letting extra requests slip past the limit. This is a race condition: read, check and increment must run as one step that nothing can interrupt."
+    },
+    {
+      "id": "c4-32",
+      "topic": "Distributed Design",
+      "q": "Locks fix a rate limiter's counter race condition but slow the system a lot. What is a common faster fix?",
+      "options": [
+        "Pin each client to one limiter with sticky sessions",
+        "Read the counter again just before writing it",
+        "Sync the counters with eventual consistency",
+        "Do the check and increment in one Redis Lua script"
+      ],
+      "answer": 3,
+      "explain": "Redis runs a Lua script as one atomic step (nothing can interrupt it), so no other request can slip in between the read and the write. Redis sorted sets are the other common fix; re-reading only narrows the gap."
+    },
+    {
+      "id": "c4-33",
+      "topic": "Distributed Design",
+      "q": "Two rate limiter servers keep separate local counters. A client limited to 10 requests per minute alternates between them. How many can pass per minute?",
+      "options": [
+        "Up to 20, since each limiter allows 10",
+        "Exactly 10, since the limit is per client",
+        "Only 5, since each limiter gets half",
+        "Up to 11, since two requests can race"
+      ],
+      "answer": 0,
+      "explain": "Each limiter sees only half of the client's traffic and lets 10 through: twice the limit. This is the synchronization problem: with several limiter servers, any of them may get a client's next request."
+    },
+    {
+      "id": "c4-34",
+      "topic": "Distributed Design",
+      "q": "Several rate limiter servers must all see each client's request counts. What is the recommended way to share them?",
+      "options": [
+        "Pin each client to one limiter with sticky sessions",
+        "Keep the counters in a central store like Redis",
+        "Let each limiter keep its own local counters",
+        "Have clients send their own counts with each request"
+      ],
+      "answer": 1,
+      "explain": "With a central data store, any limiter can serve any client and still see the full count. Sticky sessions (always sending a client to the same limiter) also work, but they are neither scalable nor flexible."
+    },
+    {
+      "id": "c4-35",
+      "topic": "Distributed Design",
+      "q": "A rate limiter runs in many edge data centers so each user reaches a nearby one. How should the sites synchronize their counters?",
+      "options": [
+        "With strong consistency through a global lock",
+        "By sending every check to one primary site",
+        "With an eventual consistency model",
+        "By pinning each user to one site for good"
+      ],
+      "answer": 2,
+      "explain": "Edge sites cut latency for far-away users. Eventual consistency lets each site answer from local data and sync soon after, which keeps checks fast; the cost is that counts can be briefly out of date."
+    },
+    {
+      "id": "c4-36",
+      "topic": "Monitoring & Extras",
+      "q": "Monitoring shows a rate limiter rejects valid requests in short flash-sale bursts. Which algorithm would let such bursts pass right away?",
+      "options": [
+        "Leaking bucket",
+        "Sliding window counter",
+        "Token bucket",
+        "Sliding window log"
+      ],
+      "answer": 2,
+      "explain": "A token bucket lets a burst spend saved-up tokens at once, so short spikes get through. Monitoring should confirm that both the algorithm and the rules work; rules that are too strict drop valid requests."
+    },
+    {
+      "id": "c4-37",
+      "topic": "Monitoring & Extras",
+      "q": "What distinguishes soft rate limiting from hard rate limiting?",
+      "options": [
+        "Requests may exceed the threshold for a short time",
+        "Limits apply per IP address instead of per user",
+        "Throttled requests are queued instead of dropped",
+        "Limits are enforced at layer 3 instead of layer 7"
+      ],
+      "answer": 0,
+      "explain": "Hard rate limiting: the number of requests can never exceed the threshold. Soft rate limiting: it may exceed it for a short period, trading strictness for tolerance of brief spikes."
+    },
+    {
+      "id": "c4-38",
+      "topic": "Monitoring & Extras",
+      "q": "HTTP rate limiting works at OSI layer 7. At which layer does a firewall like iptables rate limit by IP address?",
+      "options": [
+        "Layer 2, the data link layer",
+        "Layer 3, the network layer",
+        "Layer 4, the transport layer",
+        "Layer 5, the session layer"
+      ],
+      "answer": 1,
+      "explain": "IP is the network layer, layer 3, so a firewall tool like iptables can throttle by IP address there. Limiting at layer 7 (HTTP, the application layer) is what lets rules look at users and API endpoints."
+    },
+    {
+      "id": "c4-39",
+      "topic": "Monitoring & Extras",
+      "q": "Your client keeps getting HTTP 429 from an API. Which change follows best practice?",
+      "options": [
+        "Retry at once in a tight loop until it works",
+        "Spread the calls across many IP addresses",
+        "Ignore the errors and drop the failed calls",
+        "Cache responses and back off before retrying"
+      ],
+      "answer": 3,
+      "explain": "Good clients cache results to make fewer calls, stay under the known limit, catch errors so they recover gracefully, and wait long enough (back off) before retrying. Tight retry loops just burn more quota."
+    }
+  ]
+}

@@ -1,0 +1,534 @@
+{
+  "book": "sdi",
+  "chapter": 1,
+  "title": "Scale From Zero To Millions Of Users",
+  "questions": [
+    {
+      "id": "c1-01",
+      "topic": "Scaling Basics",
+      "q": "A user opens www.mysite.com in a browser. What does DNS return?",
+      "options": [
+        "The IP address of the server",
+        "The HTML page to display",
+        "A JSON response with user data",
+        "A session cookie for the user"
+      ],
+      "answer": 0,
+      "explain": "DNS only turns a domain name into an IP address. The browser then sends its HTTP requests straight to that IP, and the web server replies with HTML or JSON.",
+      "level": "easy"
+    },
+    {
+      "id": "c1-02",
+      "topic": "Scaling Basics",
+      "q": "One server runs both the web app and the database. Why move the database to its own server?",
+      "options": [
+        "So SQL joins can run across tables",
+        "So the web and data tiers can scale independently",
+        "So clients can query the database directly",
+        "So static files load from servers near users"
+      ],
+      "answer": 1,
+      "explain": "With separate web and data tiers you can add capacity to whichever one is the bottleneck. On one shared server, the app and the database compete for the same CPU and memory."
+    },
+    {
+      "id": "c1-03",
+      "topic": "SQL Vs NoSQL",
+      "q": "Which is NOT a good reason to choose a NoSQL database over a relational one?",
+      "options": [
+        "The app needs super-low latency",
+        "The data is unstructured",
+        "The app must store a massive amount of data",
+        "Queries must join many related tables"
+      ],
+      "answer": 3,
+      "explain": "NoSQL databases generally do not support joins, so data with many relations fits a relational database, the proven default. NoSQL fits when you need super-low latency, have unstructured data, or must store a massive amount of data."
+    },
+    {
+      "id": "c1-04",
+      "topic": "SQL Vs NoSQL",
+      "q": "Key-value, document and column stores are three of the four NoSQL categories. What is the fourth?",
+      "options": [
+        "Row stores",
+        "Block stores",
+        "Graph stores",
+        "Relational stores"
+      ],
+      "answer": 2,
+      "explain": "The four NoSQL categories are key-value, document, column and graph stores. A graph store (such as Neo4j) keeps data as nodes and the links between them; row-based tables are the relational model."
+    },
+    {
+      "id": "c1-05",
+      "topic": "Scaling Basics",
+      "q": "A low-traffic site runs on one server that is short on memory. What is the simplest fix?",
+      "options": [
+        "Shard the database by user ID",
+        "Add a second data center with geoDNS",
+        "Put a message queue in front of the server",
+        "Upgrade that server with more RAM"
+      ],
+      "answer": 3,
+      "explain": "This is vertical scaling (scale up): adding CPU or RAM to one server. Its main advantage is simplicity, so it is a great option while traffic is low; the other choices add complexity and solve different problems.",
+      "level": "easy"
+    },
+    {
+      "id": "c1-06",
+      "topic": "Scaling Basics",
+      "q": "Why do large-scale apps prefer horizontal scaling (adding servers) over vertical scaling?",
+      "options": [
+        "One server has a hard limit and no failover",
+        "A pool of servers is simpler to run than one",
+        "Adding servers removes the need for a load balancer",
+        "Bigger servers handle each request more slowly"
+      ],
+      "answer": 0,
+      "explain": "You cannot add unlimited CPU and RAM to one machine, and with no failover (no second server to take over) the site goes down when that server dies. Very powerful servers also cost much more."
+    },
+    {
+      "id": "c1-07",
+      "topic": "Load Balancer",
+      "q": "Web servers sit behind a load balancer. Why do they use private IP addresses?",
+      "options": [
+        "Private IPs make HTTP requests faster",
+        "One domain cannot point to several public IPs",
+        "The internet cannot reach them directly, which is safer",
+        "Each server can then keep its own session data"
+      ],
+      "answer": 2,
+      "explain": "A private IP is reachable only inside the same network. Users connect to the load balancer's public IP, and it passes requests to the web servers over private IPs, so the servers are never exposed to the internet."
+    },
+    {
+      "id": "c1-08",
+      "topic": "Load Balancer",
+      "q": "Two web servers sit behind a load balancer and one goes offline. What happens?",
+      "options": [
+        "The site is down until that server restarts",
+        "All traffic goes to the healthy server",
+        "DNS must be pointed at the other server by hand",
+        "Requests wait in a queue until the server returns"
+      ],
+      "answer": 1,
+      "explain": "A load balancer spreads traffic across the healthy web servers, so the site stays up when one fails. To handle growth, add servers to the pool and it starts sending them requests."
+    },
+    {
+      "id": "c1-09",
+      "topic": "Database Replication",
+      "q": "In master-slave database replication, how are reads and writes split?",
+      "options": [
+        "Reads go to the master; writes go to the slaves",
+        "Any database takes writes; the master takes reads",
+        "Every database takes both reads and writes",
+        "Writes go to the master; reads go to the slaves"
+      ],
+      "answer": 3,
+      "explain": "Only the master accepts inserts, updates and deletes; slaves copy its data and serve reads. Most apps read far more than they write, so a system usually has more slaves than masters.",
+      "level": "easy"
+    },
+    {
+      "id": "c1-10",
+      "topic": "Database Replication",
+      "q": "Which benefit does master-slave database replication provide?",
+      "options": [
+        "Data survives if one database server is destroyed",
+        "Write load is spread across all the databases",
+        "Each server stores a different slice of the data",
+        "Repeated queries are answered from memory"
+      ],
+      "answer": 0,
+      "explain": "Copies in several locations mean no data loss in a disaster, and the site stays up if one database is offline. Reads also run in parallel across slaves, but every write still goes to the master."
+    },
+    {
+      "id": "c1-11",
+      "topic": "Database Replication",
+      "q": "A master database has a single slave, and that slave goes offline. Where do reads go?",
+      "options": [
+        "To the master, until a new slave is added",
+        "To the cache only, until the slave returns",
+        "Nowhere: reads fail until the slave returns",
+        "To a slave that belongs to another shard"
+      ],
+      "answer": 0,
+      "explain": "With no healthy slave left, the master serves reads for a while and a new slave replaces the old one. When several slaves exist, reads simply move to the healthy ones."
+    },
+    {
+      "id": "c1-12",
+      "topic": "Database Replication",
+      "q": "A master database fails and a slave is promoted to master. What problem can this cause in production?",
+      "options": [
+        "Rejected writes: a promoted slave is read-only",
+        "Stopped reads: slaves wait for the old master",
+        "Missing data: the slave was behind the master",
+        "Schema clash: the slave's tables are different"
+      ],
+      "answer": 2,
+      "explain": "A slave may not have copied the master's latest writes yet, so after promotion some data is missing and must be restored with data recovery scripts. That is why failover is harder in production than on paper."
+    },
+    {
+      "id": "c1-13",
+      "topic": "Cache",
+      "q": "On a cache miss, a web server queries the database and saves the result in the cache. What is this strategy called?",
+      "options": [
+        "Write-through cache",
+        "Read-through cache",
+        "Write-behind cache",
+        "Refresh-ahead cache"
+      ],
+      "answer": 1,
+      "explain": "A read-through cache is filled only when a lookup misses, so later requests for the same data come from memory. Many engineers call this cache-aside when the app code does the loading."
+    },
+    {
+      "id": "c1-14",
+      "topic": "Cache",
+      "q": "For which kind of data is a cache most useful?",
+      "options": [
+        "Data that is written often but rarely read",
+        "Data that must survive a server restart",
+        "Data that is read often but rarely changed",
+        "Data that must never be out of date"
+      ],
+      "answer": 2,
+      "explain": "A cache pays off when the same data is read again and again. It lives in volatile memory, so a restart wipes it: important data must also be saved in a persistent data store.",
+      "level": "easy"
+    },
+    {
+      "id": "c1-15",
+      "topic": "Cache",
+      "q": "What is the trade-off when setting a cache expiration time (TTL)?",
+      "options": [
+        "Too short: stale data. Too long: constant database reloads",
+        "Too short: constant database reloads. Too long: stale data",
+        "Too short: wasted memory. Too long: more cache evictions",
+        "Too short: lost writes. Too long: slower cache reads"
+      ],
+      "answer": 1,
+      "explain": "Expired data is removed and must be loaded from the database again, so a very short TTL (time to live) hammers the database. A very long TTL keeps serving old values after the real data has changed."
+    },
+    {
+      "id": "c1-16",
+      "topic": "Cache",
+      "q": "Why can a cache end up holding data that no longer matches the database?",
+      "options": [
+        "Database and cache updates are not one transaction",
+        "LRU eviction removes the newest entries first",
+        "A read-through cache skips the database on a miss",
+        "Expired entries stay in memory until a restart"
+      ],
+      "answer": 0,
+      "explain": "Changing the database and changing the cache are two separate steps, so one can succeed while the other fails or lags. Keeping them in sync is even harder when the system spans several regions."
+    },
+    {
+      "id": "c1-17",
+      "topic": "Cache",
+      "q": "Every request depends on one cache server. What is the risk, and the usual fix?",
+      "options": [
+        "Stale data; set a shorter expiration time",
+        "Cache eviction; switch from LRU to FIFO",
+        "Hotspot key; move the hot key to its own shard",
+        "Single point of failure; run several cache servers"
+      ],
+      "answer": 3,
+      "explain": "A single point of failure (SPOF) is a part that stops the whole system if it fails. Run multiple cache servers across data centers, and give them some spare memory as a buffer for growth."
+    },
+    {
+      "id": "c1-18",
+      "topic": "Cache",
+      "q": "A cache is full and uses LRU eviction. Which item is removed to make room?",
+      "options": [
+        "The item that was added to the cache first",
+        "The item that was used the fewest times",
+        "The item that takes up the most memory",
+        "The item unused for the longest time"
+      ],
+      "answer": 3,
+      "explain": "LRU (least recently used) evicts whatever has gone longest without being used, and it is the most popular policy. Removing the first-added item is FIFO; removing the least-often-used item is LFU."
+    },
+    {
+      "id": "c1-19",
+      "topic": "CDN",
+      "q": "Images and CSS load slowly for users far from your servers. What helps most?",
+      "options": [
+        "Serving static files from a CDN",
+        "Adding more slave databases",
+        "Sharding the database by user ID",
+        "Using sticky sessions on the load balancer"
+      ],
+      "answer": 0,
+      "explain": "A CDN is a network of servers spread around the world that cache static files such as images, videos, CSS and JavaScript. Each user is served by the closest one, so the files arrive faster.",
+      "level": "easy"
+    },
+    {
+      "id": "c1-20",
+      "topic": "CDN",
+      "q": "A user requests an image that the CDN has not cached yet. What does the CDN do?",
+      "options": [
+        "Redirects the user's browser to the origin server",
+        "Returns an error until someone uploads the file",
+        "Fetches it from the origin, caches and returns it",
+        "Serves a placeholder image until the TTL expires"
+      ],
+      "answer": 2,
+      "explain": "On a miss the CDN pulls the file from the origin (a web server or storage such as Amazon S3) and keeps a copy. The origin's reply can set a TTL (how long to keep it); later users get the cached copy until it expires."
+    },
+    {
+      "id": "c1-21",
+      "topic": "CDN",
+      "q": "You replace logo.png, but CDN copies will not expire for days. How do users get the new file right away?",
+      "options": [
+        "Shorten the TTL for future uploads",
+        "Serve it under a new versioned URL",
+        "Restart the origin web servers",
+        "Wait for LRU eviction to drop the old copy"
+      ],
+      "answer": 1,
+      "explain": "A versioned URL such as logo.png?v=2 is new to the CDN, so it fetches the fresh file from the origin. The other way to remove a file before it expires is to call the CDN vendor's invalidation API."
+    },
+    {
+      "id": "c1-22",
+      "topic": "CDN",
+      "q": "Why should rarely requested files be kept out of a CDN?",
+      "options": [
+        "CDNs refuse to cache files with few requests",
+        "They slow down delivery of the popular files",
+        "They stop the fallback to origin from working",
+        "You pay for transfer but gain little speed"
+      ],
+      "answer": 3,
+      "explain": "CDNs are run by third parties that charge for data moved in and out. A file almost nobody requests gains nothing real from being cached there, so it only adds cost."
+    },
+    {
+      "id": "c1-23",
+      "topic": "CDN",
+      "q": "A CDN has a temporary outage. How should a well-built site cope?",
+      "options": [
+        "Clients detect it and fetch from the origin",
+        "Clients wait for the TTL to expire, then retry",
+        "Web servers push the files into the cache tier",
+        "geoDNS sends users to a different data center"
+      ],
+      "answer": 0,
+      "explain": "Plan a CDN fallback: when the CDN is unreachable, clients should notice and load the files straight from the origin. The site is slower for a while but keeps working."
+    },
+    {
+      "id": "c1-24",
+      "topic": "Stateless Web Tier",
+      "q": "A user's session lives on one web server, so requests that reach another server fail. How does a stateless web tier avoid this?",
+      "options": [
+        "The load balancer pins each user to one server",
+        "Sessions live in a shared store all servers can read",
+        "Users log in again whenever they reach a new server",
+        "DNS returns the same server's IP for every request"
+      ],
+      "answer": 1,
+      "explain": "A stateless server keeps no client data between requests. Session data sits in shared storage (a relational database, NoSQL, or Memcached/Redis), so any web server can handle any user's request."
+    },
+    {
+      "id": "c1-25",
+      "topic": "Stateless Web Tier",
+      "q": "Sticky sessions send each user to the same web server every time. What is the main downside?",
+      "options": [
+        "Every request needs an extra shared-store lookup",
+        "Session data becomes visible on the public internet",
+        "Adding, removing or losing servers gets harder",
+        "Static files can no longer be served from a CDN"
+      ],
+      "answer": 2,
+      "explain": "Each server holds sessions that only it knows, so removing or losing it drops those users, and new servers are hard to bring in. Keeping sessions in a shared store removes the problem."
+    },
+    {
+      "id": "c1-26",
+      "topic": "Stateless Web Tier",
+      "q": "Why does a stateless web tier make auto-scaling easy?",
+      "options": [
+        "Session data no longer has to be stored anywhere",
+        "A shared store answers faster than local memory",
+        "The load balancer can then pin users to one server",
+        "Servers are interchangeable and can come and go"
+      ],
+      "answer": 3,
+      "explain": "Auto-scaling adds or removes web servers as traffic changes. With state moved out, every server is the same, so removing one loses nothing and a new one can take requests at once."
+    },
+    {
+      "id": "c1-27",
+      "topic": "Data Centers",
+      "q": "What does geoDNS do?",
+      "options": [
+        "Copies data between data centers",
+        "Spreads requests evenly across web servers",
+        "Returns an IP based on the user's location",
+        "Caches static files on servers near users"
+      ],
+      "answer": 2,
+      "explain": "geoDNS is a DNS service that resolves a domain name to a different IP address depending on where the user is, so users reach the closest data center. If one data center fails, all traffic goes to a healthy one.",
+      "level": "easy"
+    },
+    {
+      "id": "c1-28",
+      "topic": "Data Centers",
+      "q": "One data center fails and its users are sent to another. What must already be in place so they still see their data?",
+      "options": [
+        "Data replicated across the data centers",
+        "Sticky sessions on every load balancer",
+        "A longer TTL on files in the CDN",
+        "A separate sharding key for each data center"
+      ],
+      "answer": 0,
+      "explain": "Users in different regions may use different local databases and caches. Without replication across data centers, failover would send them to a site that does not hold their data."
+    },
+    {
+      "id": "c1-29",
+      "topic": "Message Queue",
+      "q": "What is the main benefit of putting a message queue between two services?",
+      "options": [
+        "Work is finished inside the request, before replying",
+        "Each service can keep working while the other is down",
+        "The consumer can read the producer's database",
+        "Web servers no longer need a load balancer"
+      ],
+      "answer": 1,
+      "explain": "The queue is a buffer that decouples the two sides: they no longer depend on each other directly. A producer can publish while consumers are down, and consumers can read while the producer is down."
+    },
+    {
+      "id": "c1-30",
+      "topic": "Message Queue",
+      "q": "Photo-processing jobs pile up in a message queue faster than workers handle them. What should you do?",
+      "options": [
+        "Add more producers to publish jobs",
+        "Remove some workers to save cost",
+        "Add more workers to consume jobs",
+        "Move the waiting jobs to a CDN"
+      ],
+      "answer": 2,
+      "explain": "A growing queue means the consumers (workers) are slower than the producers, and the two sides scale independently, so add workers. If the queue is empty most of the time, you can remove some."
+    },
+    {
+      "id": "c1-31",
+      "topic": "Message Queue",
+      "q": "Which task is the best fit for a message queue and background workers?",
+      "options": [
+        "Loading a user profile to show a page",
+        "Checking a password during login",
+        "Sending the site logo to distant users",
+        "Cropping and blurring uploaded photos"
+      ],
+      "answer": 3,
+      "explain": "Slow work that need not finish inside the request suits asynchronous processing: the web server publishes a job and a worker does it later. The other tasks need an answer right away or belong on a CDN."
+    },
+    {
+      "id": "c1-32",
+      "topic": "Scaling Basics",
+      "q": "Every server shows normal CPU, memory and disk I/O, yet daily active users fell by half. Which kind of metric reveals this?",
+      "options": [
+        "Host-level metrics",
+        "Key business metrics",
+        "Aggregated cache-tier metrics",
+        "Aggregated database-tier metrics"
+      ],
+      "answer": 1,
+      "explain": "Daily active users, retention and revenue are key business metrics. Track them next to host-level metrics (CPU, memory, disk I/O) and aggregated metrics for a whole tier (database, cache): healthy servers do not prove a healthy product.",
+      "level": "easy"
+    },
+    {
+      "id": "c1-33",
+      "topic": "Sharding",
+      "q": "In a sharded database, what is true of every shard?",
+      "options": [
+        "It holds a full copy of the whole dataset",
+        "It has its own schema designed for its data",
+        "It holds read-only data copied from a master",
+        "It has the same schema but its own unique data"
+      ],
+      "answer": 3,
+      "explain": "Sharding splits one large database into smaller parts on separate servers: same tables, different rows. Replication is the opposite idea, where every copy holds the same data."
+    },
+    {
+      "id": "c1-35",
+      "topic": "Sharding",
+      "q": "Which is one of the most important criteria for a good sharding key?",
+      "options": [
+        "It is the column that is updated most often",
+        "It spreads data evenly across the shards",
+        "It keeps the most active users on one shard",
+        "It puts the newest rows together on one shard"
+      ],
+      "answer": 1,
+      "explain": "The sharding key (partition key) is the column, or columns, that decides which shard a row lives on. An uneven key overloads some shards and fills them early, which forces resharding."
+    },
+    {
+      "id": "c1-36",
+      "topic": "Sharding",
+      "q": "A shard is full, so data must be moved to new shards. Which technique is commonly used to ease this?",
+      "options": [
+        "Denormalization",
+        "Sticky sessions",
+        "Consistent hashing",
+        "Read-through caching"
+      ],
+      "answer": 2,
+      "explain": "Resharding means changing the sharding function and moving data around. Consistent hashing is the common fix: when a shard is added, only a small share of the data has to move."
+    },
+    {
+      "id": "c1-37",
+      "topic": "Sharding",
+      "q": "In a sharded social app, a few hugely popular accounts overload one shard with reads. What is a common fix?",
+      "options": [
+        "Give each such account its own shard",
+        "Denormalize the tables on that shard",
+        "Promote a slave on that shard to master",
+        "Turn on sticky sessions for those accounts"
+      ],
+      "answer": 0,
+      "explain": "This is the celebrity (hotspot key) problem: too much traffic for a few keys lands on one shard. Giving each celebrity a dedicated shard spreads the load, and such a shard may even need further partitioning."
+    },
+    {
+      "id": "c1-38",
+      "topic": "Sharding",
+      "q": "After a database is sharded, joins across shards become hard. What is the common workaround?",
+      "options": [
+        "Send every join query to the master",
+        "Cache every join result with a long TTL",
+        "Use geoDNS to keep related rows together",
+        "Denormalize so a query reads a single table"
+      ],
+      "answer": 3,
+      "explain": "Denormalizing stores related data together, with some duplication, so a query needs just one table on one shard. The price is extra storage and more work on every write to keep the copies in step."
+    },
+    {
+      "id": "c1-39",
+      "topic": "Scaling Basics",
+      "q": "Which is NOT part of the usual playbook for scaling a site to millions of users?",
+      "options": [
+        "Caching data as much as you can",
+        "Hosting static assets on a CDN",
+        "Keeping sessions on the web servers",
+        "Building redundancy at every tier"
+      ],
+      "answer": 2,
+      "explain": "Sessions stored on web servers make them stateful; the playbook keeps the web tier stateless. The rest: redundancy at every tier, heavy caching, multiple data centers, static assets on a CDN, a sharded data tier, tiers split into services, monitoring and automation."
+    },
+    {
+      "id": "c1-40",
+      "topic": "Database Replication",
+      "q": "A master-slave database setup is overloaded by reads, while writes are light. Which change adds read capacity?",
+      "options": [
+        "Send all reads to the master",
+        "Add more slave databases",
+        "Shorten the cache expiration time",
+        "Give the web servers more RAM"
+      ],
+      "answer": 1,
+      "explain": "Slaves serve reads, so each extra slave lets more queries run in parallel; that is why read-heavy systems have more slaves than masters. A shorter cache expiry would send the database even more reads."
+    },
+    {
+      "id": "c1-41",
+      "topic": "Sharding",
+      "q": "A user table is sharded by user_id % 4. A fifth shard is added, so the function becomes user_id % 5. What happens?",
+      "options": [
+        "Most users map to a different shard and must move",
+        "Only about one fifth of users move; the rest stay put",
+        "Only users on the fullest shard have to move",
+        "No data moves; only new users use the new shard"
+      ],
+      "answer": 0,
+      "explain": "Changing the function remaps almost everyone: user 14 goes from shard 2 (14 % 4) to shard 4 (14 % 5). About 4 in 5 users move, so resharding is costly; consistent hashing exists to keep that share small."
+    }
+  ]
+}

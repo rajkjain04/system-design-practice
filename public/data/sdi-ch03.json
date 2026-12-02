@@ -1,0 +1,455 @@
+{
+  "book": "sdi",
+  "chapter": 3,
+  "title": "A Framework For System Design Interviews",
+  "questions": [
+    {
+      "id": "c3-01",
+      "topic": "Interview Goals",
+      "q": "What does a system design interview mainly simulate?",
+      "options": [
+        "A quiz on distributed systems facts",
+        "Two co-workers solving a vague problem together",
+        "A solo exam graded on the final diagram",
+        "A rebuild of a real product's architecture"
+      ],
+      "answer": 1,
+      "explain": "It mirrors real work: two colleagues tackle an open-ended problem and reach a solution that meets their goals. There is no perfect answer, so it is not a trivia test.",
+      "level": "easy"
+    },
+    {
+      "id": "c3-02",
+      "topic": "Interview Goals",
+      "q": "In a system design interview, what matters more than the final design?",
+      "options": [
+        "How closely it matches the real product",
+        "How many components the diagram shows",
+        "How new the chosen technologies are",
+        "How you reason your way to a solution"
+      ],
+      "answer": 3,
+      "explain": "Nobody can design a real product in an hour. The process is where you show design skill, defend your choices and respond well to feedback."
+    },
+    {
+      "id": "c3-03",
+      "topic": "Interview Goals",
+      "q": "Besides technical skill, what does a system design interview reveal about a candidate?",
+      "options": [
+        "Teamwork, calm under pressure, handling ambiguity",
+        "Coding speed, syntax recall, puzzle-solving tricks",
+        "Memory of how famous companies built their systems",
+        "Ability to finish a full design in ten minutes"
+      ],
+      "answer": 0,
+      "explain": "Interviewers look for how you collaborate, work under pressure and resolve ambiguity. Asking good questions is another skill many of them look for."
+    },
+    {
+      "id": "c3-04",
+      "topic": "Interview Goals",
+      "q": "Why is over-engineering a red flag in a system design interview?",
+      "options": [
+        "It shows a lack of technical depth",
+        "It makes the design impossible to scale later",
+        "It ignores trade-offs and piles up cost",
+        "It means capacity estimation was skipped"
+      ],
+      "answer": 2,
+      "explain": "Over-engineering chases a 'perfect' design and ignores trade-offs. The extra complexity keeps adding cost over time, so build for the stated requirements, not beyond."
+    },
+    {
+      "id": "c3-05",
+      "topic": "Interview Goals",
+      "q": "In a system design interview, one of your design choices is challenged. What is the best response?",
+      "options": [
+        "Weigh the point and discuss the trade-offs",
+        "Keep defending your choice until it is accepted",
+        "Drop your choice at once without discussion",
+        "Move on to another component to save time"
+      ],
+      "answer": 0,
+      "explain": "You are judged on defending choices and also on taking feedback well. Refusing to budge is stubbornness, a red flag; giving in instantly shows no reasoning."
+    },
+    {
+      "id": "c3-06",
+      "topic": "Steps and Timing",
+      "q": "What is the usual order of stages in a system design interview?",
+      "options": [
+        "High-level design, scope, deep dive, wrap-up",
+        "Scope, deep dive, high-level design, wrap-up",
+        "Scope, high-level design, deep dive, wrap-up",
+        "Scope, estimates, deep dive, high-level design"
+      ],
+      "answer": 2,
+      "explain": "Understand the problem and set scope, agree on a high-level design, dive deep on the key parts, then wrap up. Breadth comes before depth.",
+      "level": "easy"
+    },
+    {
+      "id": "c3-07",
+      "topic": "Clarify Scope",
+      "q": "In a system design interview, why is jumping straight to a solution a mistake?",
+      "options": [
+        "Interviewers deduct points for finishing early",
+        "You can easily design the wrong system",
+        "It leaves nothing to cover in the deep dive",
+        "It proves you have memorized the answer"
+      ],
+      "answer": 1,
+      "explain": "Without clear requirements you may solve a problem nobody asked about. Speed earns no bonus points, so slow down, ask questions and state your assumptions first."
+    },
+    {
+      "id": "c3-08",
+      "topic": "Clarify Scope",
+      "q": "In a system design interview you ask about scale and are told to make your own assumption. What next?",
+      "options": [
+        "Ask again until you get a real number",
+        "Assume the largest scale, to be safe",
+        "Leave scale out of the design",
+        "State an assumption and write it down"
+      ],
+      "answer": 3,
+      "explain": "Write assumptions on the whiteboard or paper so both of you can see them; you may need them later. A silent guess can be wrong without anyone noticing."
+    },
+    {
+      "id": "c3-09",
+      "topic": "Clarify Scope",
+      "q": "Which set of topics should scoping questions cover in a system design interview?",
+      "options": [
+        "Features, user count, growth rate, tech stack",
+        "Schemas, index choice, query plans, field names",
+        "Bottlenecks, monitoring, rollout, failure cases",
+        "Hash functions, eviction policy, retries, timeouts"
+      ],
+      "answer": 0,
+      "explain": "Scoping pins down what to build and at what scale: which features, how many users, how fast it will grow, and which existing stack or services you can reuse."
+    },
+    {
+      "id": "c3-10",
+      "topic": "Clarify Scope",
+      "q": "When scoping a news feed design, why ask whether posts are shown newest-first or ranked?",
+      "options": [
+        "A ranked feed cannot be kept in a cache",
+        "A ranked feed needs extra scoring logic",
+        "A newest-first feed cannot include video",
+        "A newest-first feed needs no post database"
+      ],
+      "answer": 1,
+      "explain": "A ranked feed gives each post a weight (close friends above groups), so it needs scoring logic. Newest-first is far simpler and keeps the scope small; caching and media work the same either way."
+    },
+    {
+      "id": "c3-11",
+      "topic": "High-Level Design",
+      "q": "Why get your interviewer's buy-in on the high-level design before diving deep?",
+      "options": [
+        "So the diagram is graded before details are added",
+        "So no more feedback is needed afterwards",
+        "So the deep dive becomes optional",
+        "So detail work is not wasted on a rejected design"
+      ],
+      "answer": 3,
+      "explain": "Buy-in means you both agree on the blueprint, so the deep dive builds on an accepted design. The feedback also hints at which areas to dive into."
+    },
+    {
+      "id": "c3-12",
+      "topic": "High-Level Design",
+      "q": "In a system design interview, why do back-of-the-envelope math on your high-level design?",
+      "options": [
+        "To check the design can handle the scale",
+        "To work out exact server counts and hosting costs",
+        "To avoid asking clarifying questions",
+        "To prove the design has no single point of failure"
+      ],
+      "answer": 0,
+      "explain": "Rough numbers show whether the blueprint fits the agreed scale; it is a sanity check, not exact sizing. Ask your interviewer whether an estimate is wanted before you start."
+    },
+    {
+      "id": "c3-13",
+      "topic": "High-Level Design",
+      "q": "In a system design interview, why walk through concrete use cases during high-level design?",
+      "options": [
+        "They replace the need for a diagram",
+        "They let you skip the deep dive",
+        "They frame the design and expose edge cases",
+        "They prove the design has no bottlenecks"
+      ],
+      "answer": 2,
+      "explain": "Tracing a real use case, such as 'a user publishes a post', shapes the blueprint and often reveals edge cases (unusual situations) you had not considered."
+    },
+    {
+      "id": "c3-14",
+      "topic": "High-Level Design",
+      "q": "In a system design interview, when do API endpoints and database schema belong in the high-level design?",
+      "options": [
+        "Never: that detail is always too low-level",
+        "For huge problems, like a web search engine",
+        "Always: they take the place of a box diagram",
+        "For narrow problems, like a poker game backend"
+      ],
+      "answer": 3,
+      "explain": "It depends on the size of the problem, so check with your interviewer. For a huge one like a search engine, endpoints and schema are too low-level at this stage; for a narrow one like a game backend they are fair game."
+    },
+    {
+      "id": "c3-34",
+      "topic": "High-Level Design",
+      "q": "In a system design interview, what does the high-level design diagram show?",
+      "options": [
+        "Every database table, with all its columns and indexes",
+        "Class and method layouts for each service",
+        "Key components as boxes, such as servers and caches",
+        "Exact server counts for every data center"
+      ],
+      "answer": 2,
+      "explain": "Draw a box diagram of the key components: clients, APIs, web servers, data stores, cache, CDN, message queue. Tables, classes and exact sizing are details that come later, if at all.",
+      "level": "easy"
+    },
+    {
+      "id": "c3-15",
+      "topic": "News Feed Design",
+      "q": "At a high level, a news feed system splits into which two flows?",
+      "options": [
+        "Post ranking and ad placement",
+        "User sign-up and friend suggestions",
+        "Feed publishing and feed building",
+        "Media upload and CDN delivery"
+      ],
+      "answer": 2,
+      "explain": "Publishing is the write path: store a new post and push it to friends' feeds. Building is the read path: gather friends' posts into one feed, newest first.",
+      "level": "easy"
+    },
+    {
+      "id": "c3-16",
+      "topic": "News Feed Design",
+      "q": "In a news feed system, what does the fanout service do when a user publishes a post?",
+      "options": [
+        "Saves the post in the post cache and database",
+        "Adds the post to each friend's news feed",
+        "Sends friends a push notification about it",
+        "Builds a reader's feed from friends' posts"
+      ],
+      "answer": 1,
+      "explain": "Fanout means delivering one post to many friends' feeds. The post service stores the post, the notification service alerts friends, and the news feed service handles reads."
+    },
+    {
+      "id": "c3-17",
+      "topic": "Deep Dive",
+      "q": "In a system design interview, once the high-level design is agreed, which parts do you detail first?",
+      "options": [
+        "The simplest parts, to build momentum",
+        "The parts you know best, even if minor",
+        "The most critical parts of the system",
+        "Every part, in the order it was drawn"
+      ],
+      "answer": 2,
+      "explain": "Prioritize with your interviewer and design the most critical components first. If time runs out, the parts that matter are already covered."
+    },
+    {
+      "id": "c3-18",
+      "topic": "Deep Dive",
+      "q": "For a senior candidate, what might a system design deep dive focus on?",
+      "options": [
+        "Bottlenecks and resource estimates",
+        "Exact field names in each API",
+        "Syntax of the chosen language",
+        "Which features the product needs"
+      ],
+      "answer": 0,
+      "explain": "Interviews differ: some stay high-level, most dig into a few components, and senior ones may probe performance, meaning bottlenecks and how many resources are needed."
+    },
+    {
+      "id": "c3-19",
+      "topic": "Deep Dive",
+      "q": "In a URL shortener design interview, which part most deserves deep-dive time?",
+      "options": [
+        "The load balancer in front of the web servers",
+        "The DNS lookup for the service's domain",
+        "The sign-in page for registered users",
+        "The hash function that makes short links"
+      ],
+      "answer": 3,
+      "explain": "Dive into what is hard and specific to the problem: here, turning a long URL into a short one (for a chat system: low latency and online/offline status). Standard parts like DNS or a load balancer show little skill."
+    },
+    {
+      "id": "c3-20",
+      "topic": "Deep Dive",
+      "q": "In a news feed design interview, you spend ten minutes on the post-ranking formula. What is the main problem?",
+      "options": [
+        "Ranking must wait until the wrap-up stage",
+        "It burns time and shows no scaling skill",
+        "Ranking is only asked of senior candidates",
+        "It needs capacity numbers you lack so far"
+      ],
+      "answer": 1,
+      "explain": "Time is tight, and fine detail on a ranking algorithm does not prove you can design a scalable system. Spend deep-dive minutes on parts that show your design skill."
+    },
+    {
+      "id": "c3-22",
+      "topic": "News Feed Design",
+      "q": "In a news feed system, why is a user's feed already in the news feed cache when they open it?",
+      "options": [
+        "Fanout workers filled it when posts were published",
+        "The CDN copies every new post into it",
+        "The graph database syncs friend lists into it",
+        "The load balancer stores recent responses in it"
+      ],
+      "answer": 0,
+      "explain": "When a friend posts, fanout workers add the post to your feed in the cache. The work is done at write time, so opening the feed is a quick lookup of a ready-made list."
+    },
+    {
+      "id": "c3-23",
+      "topic": "Wrap Up",
+      "q": "At the end of a system design interview, you are asked if your design can be improved. Best answer?",
+      "options": [
+        "Say it is complete and needs no changes",
+        "Name its bottlenecks and suggest fixes",
+        "Offer to redo it with a new architecture",
+        "Repeat the requirements from the start"
+      ],
+      "answer": 1,
+      "explain": "Never claim a design is perfect; there is always something to improve. Naming its bottlenecks (the parts that would give out first) shows critical thinking and leaves a good last impression."
+    },
+    {
+      "id": "c3-24",
+      "topic": "Wrap Up",
+      "q": "Which is NOT a typical wrap-up topic in a system design interview?",
+      "options": [
+        "How to monitor metrics and error logs",
+        "What happens when a server fails",
+        "What you would refine with more time",
+        "Which core features the product needs"
+      ],
+      "answer": 3,
+      "explain": "Core features are settled at the start, during scoping. Good wrap-up topics are bottlenecks, a recap, error cases, operations (monitoring and rollout) and the next scale curve."
+    },
+    {
+      "id": "c3-25",
+      "topic": "Wrap Up",
+      "q": "In a system design wrap-up, what does 'handling the next scale curve' mean?",
+      "options": [
+        "Adding monitoring for metrics and error logs",
+        "Planning what changes at about 10x the users",
+        "Recovering when a server or network link fails",
+        "Rolling the system out in gradual stages"
+      ],
+      "answer": 1,
+      "explain": "If the design supports 1 million users, ask what must change to support 10 million. It shows you can see where the current design stops scaling."
+    },
+    {
+      "id": "c3-35",
+      "topic": "Wrap Up",
+      "q": "At the end of a system design interview, when does recapping your design help most?",
+      "options": [
+        "When you proposed several solutions along the way",
+        "When the interviewer agreed with every choice you made",
+        "When the session was short and covered one idea",
+        "When you ran out of time before the deep dive"
+      ],
+      "answer": 0,
+      "explain": "After a long session with several options discussed, a short recap makes clear which design you settled on and refreshes the interviewer's memory."
+    },
+    {
+      "id": "c3-26",
+      "topic": "Dos and Don'ts",
+      "q": "In a system design interview, a candidate details the cache eviction policy right after scoping. What is wrong?",
+      "options": [
+        "The high-level design should come first",
+        "Cache details belong in the wrap-up stage",
+        "Eviction policy is a scoping question",
+        "The design recap should come first"
+      ],
+      "answer": 0,
+      "explain": "Do not go deep on one component at the start. Give the high-level design, get buy-in, then drill down into the critical parts."
+    },
+    {
+      "id": "c3-27",
+      "topic": "Dos and Don'ts",
+      "q": "Why is there no single best answer in a system design interview?",
+      "options": [
+        "Interviewers rarely know a good design themselves",
+        "Designs all perform alike at large scale",
+        "The design itself is never evaluated",
+        "The right design depends on the requirements"
+      ],
+      "answer": 3,
+      "explain": "A design for a young startup differs from one for a company with millions of users. That is why you clarify requirements before designing anything."
+    },
+    {
+      "id": "c3-28",
+      "topic": "Dos and Don'ts",
+      "q": "In a system design interview, why think out loud instead of working in silence?",
+      "options": [
+        "Talking fills time so fewer hard topics come up",
+        "Silence proves you memorized the answer",
+        "Your reasoning can only be judged if it is heard",
+        "Speaking makes a diagram unnecessary"
+      ],
+      "answer": 2,
+      "explain": "The interviewer can only assess what they hear, and the process counts for more than the final design. Talking lets them follow your reasoning, give feedback and steer you."
+    },
+    {
+      "id": "c3-29",
+      "topic": "Dos and Don'ts",
+      "q": "You get stuck partway through a system design interview. What should you do?",
+      "options": [
+        "Think silently until it clicks",
+        "Ask your interviewer for a hint",
+        "Declare the design finished",
+        "Switch to a different problem"
+      ],
+      "answer": 1,
+      "explain": "Asking for a hint is fine; giving up is not. A good interviewer works with you like a teammate, and silence hides your reasoning.",
+      "level": "easy"
+    },
+    {
+      "id": "c3-30",
+      "topic": "Dos and Don'ts",
+      "q": "In a system design interview, you see two workable approaches for a component. What should you do?",
+      "options": [
+        "Present both and compare their trade-offs",
+        "Pick one quietly to save time",
+        "Present only the more complex one, to impress",
+        "Wait to be told which one to use"
+      ],
+      "answer": 0,
+      "explain": "Suggest multiple approaches when you can. Comparing options shows you understand trade-offs, which matters more than landing on one 'right' answer."
+    },
+    {
+      "id": "c3-33",
+      "topic": "Dos and Don'ts",
+      "q": "In a system design interview, when should you ask your interviewer for feedback?",
+      "options": [
+        "Once, after the whole design has been drawn",
+        "Whenever you get stuck, not otherwise",
+        "At the end, during the wrap-up",
+        "Early and often, from the first sketch on"
+      ],
+      "answer": 3,
+      "explain": "Early feedback catches a wrong direction before you sink time into it. You are also not done when the design is drawn: keep going until the interviewer says so."
+    },
+    {
+      "id": "c3-31",
+      "topic": "Steps and Timing",
+      "q": "In a 45-minute system design interview, which stage can take the largest share of time?",
+      "options": [
+        "Clarifying scope",
+        "High-level design",
+        "Deep dive",
+        "Wrap-up"
+      ],
+      "answer": 2,
+      "explain": "Rough guide: scope 3 to 10 minutes, high-level design 10 to 15, deep dive 10 to 25, wrap-up 3 to 5. Adjust to the problem and the interviewer.",
+      "level": "easy"
+    },
+    {
+      "id": "c3-32",
+      "topic": "Steps and Timing",
+      "q": "In a 45-minute system design interview, about how long should scoping take?",
+      "options": [
+        "Under 1 minute",
+        "3 to 10 minutes",
+        "15 to 20 minutes",
+        "25 to 30 minutes"
+      ],
+      "answer": 1,
+      "explain": "Scoping is short but never skipped: about 3 to 10 minutes. Spend much longer and you eat into the deep dive, which can need up to 25 minutes."
+    }
+  ]
+}

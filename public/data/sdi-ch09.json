@@ -1,0 +1,520 @@
+{
+  "book": "sdi",
+  "chapter": 9,
+  "title": "Design A Web Crawler",
+  "questions": [
+    {
+      "id": "c9-01",
+      "topic": "Crawler Basics",
+      "q": "What is the basic loop of a web crawler?",
+      "options": [
+        "Download pages, extract their links, queue new links",
+        "Rank pages, index their words, answer search queries",
+        "Resolve hostnames, cache the IPs, expire old entries",
+        "Fetch sitemaps, verify site owners, publish snapshots"
+      ],
+      "answer": 0,
+      "explain": "Start from a set of URLs, download those pages, pull out the URLs inside them, add the new ones to the to-download list, and repeat. Ranking and indexing happen later, in the search engine.",
+      "level": "easy"
+    },
+    {
+      "id": "c9-02",
+      "topic": "Crawler Basics",
+      "q": "A web crawler must survive bad HTML, unresponsive servers and malicious links. Which design goal is this?",
+      "options": [
+        "Scalability",
+        "Robustness",
+        "Politeness",
+        "Extensibility"
+      ],
+      "answer": 1,
+      "explain": "Robustness means coping with the web's traps and edge cases without crashing. The other goals: scalability (crawl in parallel), politeness (do not hammer a site) and extensibility (new content types).",
+      "level": "easy"
+    },
+    {
+      "id": "c9-03",
+      "topic": "Crawler Basics",
+      "q": "A crawler must download 1 billion pages per month. About how many pages per second is that?",
+      "options": [
+        "About 40",
+        "About 400",
+        "About 4,000",
+        "About 12,000"
+      ],
+      "answer": 1,
+      "explain": "A month is about 30 × 86,400 ≈ 2.6 million seconds, so 1 billion / 2.6 million ≈ 400 pages per second. Dividing by the seconds in one day instead gives the wrong 12,000."
+    },
+    {
+      "id": "c9-04",
+      "topic": "Crawler Basics",
+      "q": "A crawler saves 1 billion new pages a month at 500 KB each. How much storage holds 5 years of them?",
+      "options": [
+        "500 TB",
+        "6 PB",
+        "30 PB",
+        "300 PB"
+      ],
+      "answer": 2,
+      "explain": "1 billion × 500 KB = 500 TB per month, and 60 months × 500 TB = 30,000 TB = 30 PB. 500 TB covers one month only; 6 PB covers one year."
+    },
+    {
+      "id": "c9-05",
+      "topic": "Crawl Pipeline",
+      "q": "A crawler must cover the whole web. What is the general strategy for choosing its seed URLs?",
+      "options": [
+        "Start from the single most linked page on the web",
+        "Split the URL space, such as by country or topic",
+        "Generate candidate URLs from random strings",
+        "Reuse only URLs that failed in the last crawl"
+      ],
+      "answer": 1,
+      "explain": "Seed URLs are the crawl's starting points, and good seeds reach as many links as possible. So divide the URL space into smaller parts (by locality, since countries have different popular sites, or by topic) and seed each part."
+    },
+    {
+      "id": "c9-06",
+      "topic": "Crawl Pipeline",
+      "q": "In a web crawler, what does the URL frontier hold?",
+      "options": [
+        "URLs that were already downloaded",
+        "Hashes of pages already in storage",
+        "URLs waiting to be downloaded",
+        "Hostname to IP address mappings"
+      ],
+      "answer": 2,
+      "explain": "Crawlers split crawl state in two: to be downloaded (the URL frontier) and already downloaded (URL storage). The frontier hands URLs to the HTML downloader.",
+      "level": "easy"
+    },
+    {
+      "id": "c9-07",
+      "topic": "Crawl Pipeline",
+      "q": "Why does a web crawler parse and validate each downloaded page before processing it further?",
+      "options": [
+        "Parsing catches malformed pages that waste storage",
+        "Parsing reveals the IP address of the page's host",
+        "Parsing checks the page against robots.txt rules",
+        "Validation sets the page's place in the frontier"
+      ],
+      "answer": 0,
+      "explain": "The web is full of bad HTML; catching malformed pages early stops them causing errors later and wasting storage. The parser is a separate component, because parsing inside the crawl servers would slow down downloading."
+    },
+    {
+      "id": "c9-08",
+      "topic": "Deduplication",
+      "q": "A crawler already skips URLs it has seen. Why does it also need a 'Content Seen?' check?",
+      "options": [
+        "URL checks are too slow at billions of URLs",
+        "URL checks miss links written as relative paths",
+        "URL checks stop working when robots.txt changes",
+        "URL checks miss the same page at another URL"
+      ],
+      "answer": 3,
+      "explain": "'URL Seen?' cannot catch a copy that sits at a different URL. 'Content Seen?' compares the content itself and discards the page if it is already stored; nearly 30% of web pages are duplicates."
+    },
+    {
+      "id": "c9-09",
+      "topic": "Deduplication",
+      "q": "How does a crawler check quickly whether a page's content matches any of billions already stored?",
+      "options": [
+        "Compare the pages character by character",
+        "Compare the URLs the pages were fetched from",
+        "Compare hash values of the pages",
+        "Compare page titles and page lengths"
+      ],
+      "answer": 2,
+      "explain": "Hash each page and compare the hash values (fingerprints). Comparing documents character by character works but is far too slow when billions of pages are involved."
+    },
+    {
+      "id": "c9-10",
+      "topic": "Crawl Pipeline",
+      "q": "A page on https://en.wikipedia.org links to /wiki/Kay_Hagan. What does a crawler's link extractor do with it?",
+      "options": [
+        "Drops it, because it has no hostname",
+        "Sends it to DNS to look up its host",
+        "Queues it unchanged for the downloader",
+        "Adds the site prefix to make an absolute URL"
+      ],
+      "answer": 3,
+      "explain": "Links in HTML are often relative paths. The extractor converts them to absolute URLs (here https://en.wikipedia.org/wiki/Kay_Hagan) so later stages can filter, dedupe and download them."
+    },
+    {
+      "id": "c9-11",
+      "topic": "Crawl Pipeline",
+      "q": "A crawler has a URL filter and a separate 'URL Seen?' check. What does the URL filter remove?",
+      "options": [
+        "URLs already visited or already queued in the frontier",
+        "Unwanted file types, error links and blacklisted sites",
+        "Pages whose content duplicates a stored page",
+        "Hosts that take too long to respond"
+      ],
+      "answer": 1,
+      "explain": "The URL filter excludes certain content types, file extensions, error links and blacklisted sites. Already-visited URLs are caught later by 'URL Seen?'; duplicate content by 'Content Seen?'."
+    },
+    {
+      "id": "c9-12",
+      "topic": "Deduplication",
+      "q": "What goes wrong if a crawler has no 'URL Seen?' check before adding links to its frontier?",
+      "options": [
+        "The same URLs are queued again and again",
+        "Relative links are never turned into absolute URLs",
+        "Malformed pages end up in content storage",
+        "Sites with spam content are not blocked"
+      ],
+      "answer": 0,
+      "explain": "'URL Seen?' tracks URLs already visited or already in the frontier. Without it the same URL is added many times, which raises server load and can cause infinite loops."
+    },
+    {
+      "id": "c9-13",
+      "topic": "Deduplication",
+      "q": "Which data structures are commonly used to implement a crawler's 'URL Seen?' check?",
+      "options": [
+        "Min-heap or priority queue",
+        "FIFO queue or stack",
+        "Merkle tree or vector clock",
+        "Bloom filter or hash table"
+      ],
+      "answer": 3,
+      "explain": "Both quickly answer 'has this URL been seen?'. A Bloom filter is a compact, probabilistic set: it saves a lot of memory but can give an occasional false positive (it says 'seen' for a new URL)."
+    },
+    {
+      "id": "c9-14",
+      "topic": "Crawl Pipeline",
+      "q": "In a web crawler, what path does a freshly downloaded page take?",
+      "options": [
+        "Content Seen? → Parser → URL Filter → Link Extractor → URL Seen?",
+        "Parser → Content Seen? → Link Extractor → URL Filter → URL Seen?",
+        "Parser → URL Seen? → Link Extractor → Content Seen? → URL Filter",
+        "Link Extractor → URL Filter → Parser → URL Seen? → Content Seen?"
+      ],
+      "answer": 1,
+      "explain": "Parse and validate the page, drop it if its content was already stored, extract its links, filter them, then drop URLs already seen. Whatever survives goes into the URL frontier."
+    },
+    {
+      "id": "c9-15",
+      "topic": "BFS vs DFS",
+      "q": "Which graph traversal do web crawlers commonly use, and with which data structure?",
+      "options": [
+        "DFS with a stack",
+        "BFS with a stack",
+        "DFS with a FIFO queue",
+        "BFS with a FIFO queue"
+      ],
+      "answer": 3,
+      "explain": "Think of the web as a directed graph: pages are nodes, links are edges. Crawlers usually go breadth-first with a first-in-first-out queue, so URLs are downloaded in the order they were found.",
+      "level": "easy"
+    },
+    {
+      "id": "c9-16",
+      "topic": "BFS vs DFS",
+      "q": "Why is depth-first search usually a poor choice for crawling the web?",
+      "options": [
+        "It can go extremely deep down a single path",
+        "It needs a FIFO queue, which is slow to update",
+        "It downloads every page more than once",
+        "It cannot follow links from one host to another"
+      ],
+      "answer": 0,
+      "explain": "The web graph can be very deep, so DFS may keep diving down one chain of links and take forever to get back to other pages. BFS covers pages level by level instead."
+    },
+    {
+      "id": "c9-17",
+      "topic": "BFS vs DFS",
+      "q": "A crawler runs plain BFS from one FIFO queue with parallel downloaders. Why can a single site get flooded?",
+      "options": [
+        "BFS revisits the seed page after every level",
+        "A FIFO queue retries failed URLs with no delay",
+        "Most links on a page point to the same host",
+        "Parallel downloaders skip the robots.txt check"
+      ],
+      "answer": 2,
+      "explain": "Pages mostly link to their own site, so the queue fills with runs of same-host URLs. Parallel downloaders then hit that one host all at once, which is considered impolite."
+    },
+    {
+      "id": "c9-18",
+      "topic": "BFS vs DFS",
+      "q": "Besides flooding hosts, what is the other weakness of plain FIFO-queue BFS for a web crawler?",
+      "options": [
+        "It follows one chain of links far too deep",
+        "It treats every URL as equally important",
+        "It cannot run on more than one server",
+        "It needs a stack that can overflow"
+      ],
+      "answer": 1,
+      "explain": "Standard BFS ignores priority, yet pages differ a lot in quality and importance. The URL frontier fixes both weaknesses: it ranks URLs (PageRank, traffic, update frequency) and paces requests per host."
+    },
+    {
+      "id": "c9-19",
+      "topic": "URL Frontier",
+      "q": "Which three goals does a crawler's URL frontier design serve?",
+      "options": [
+        "Deduplication, validation and storage",
+        "DNS caching, timeouts and retries",
+        "Replication, sharding and failover",
+        "Politeness, prioritization and freshness"
+      ],
+      "answer": 3,
+      "explain": "The frontier decides which URL is downloaded next and when. That is where a crawler enforces politeness (pacing per host), priority (important pages first) and freshness (recrawls)."
+    },
+    {
+      "id": "c9-20",
+      "topic": "Politeness",
+      "q": "For a web crawler, what does politeness mean?",
+      "options": [
+        "Not flooding one site with requests in a short time",
+        "Crawling the most important pages first",
+        "Recrawling pages often so stored copies stay up to date",
+        "Skipping pages whose content is a duplicate"
+      ],
+      "answer": 0,
+      "explain": "A crawler with no limit can send thousands of requests a second to one site. That can overwhelm its servers and may even be treated as a denial-of-service (DoS) attack.",
+      "level": "easy"
+    },
+    {
+      "id": "c9-21",
+      "topic": "Politeness",
+      "q": "How does a URL frontier enforce politeness toward each website?",
+      "options": [
+        "All hosts share one queue under a global rate limit",
+        "Each URL is sent to a randomly chosen worker thread",
+        "Each host gets one queue, read by one worker thread",
+        "Popular hosts get extra worker threads to drain faster"
+      ],
+      "answer": 2,
+      "explain": "Each back queue holds URLs from a single host and feeds one worker thread, so a host is downloaded one page at a time. A delay can also be added between two downloads."
+    },
+    {
+      "id": "c9-22",
+      "topic": "Politeness",
+      "q": "A URL frontier keeps one politeness queue per host. How does its queue router pick the queue for a new URL?",
+      "options": [
+        "It picks the shortest queue to balance load",
+        "It hashes the full URL to choose a queue",
+        "It uses the URL's priority score",
+        "It looks up the URL's host in a mapping table"
+      ],
+      "answer": 3,
+      "explain": "A mapping table records which queue belongs to each host (wikipedia.com → b1, apple.com → b2). The router uses it so that every queue only ever holds URLs from a single host."
+    },
+    {
+      "id": "c9-24",
+      "topic": "Priority & Freshness",
+      "q": "Which signals does a crawler's prioritizer use to judge how useful a URL is?",
+      "options": [
+        "PageRank, website traffic and update frequency",
+        "URL length, path depth and file extension",
+        "Server response time and page size",
+        "Hostname order and time of discovery"
+      ],
+      "answer": 0,
+      "explain": "Usefulness decides crawl order: a company's home page should be crawled before a random forum post that mentions the company. PageRank rates a page by the links pointing to it."
+    },
+    {
+      "id": "c9-25",
+      "topic": "Priority & Freshness",
+      "q": "A URL frontier has one front queue per priority level. How does its selector favor important URLs without starving the rest?",
+      "options": [
+        "Strictly the highest-priority queue until it is empty",
+        "Round-robin, giving every queue an equal turn",
+        "Randomly, with a bias toward higher priority",
+        "Whichever queue currently holds the most URLs"
+      ],
+      "answer": 2,
+      "explain": "The prioritizer places each URL in a queue by priority. The selector picks queues at random but favors high-priority ones, so important pages go first while lower queues still get turns (they are not starved)."
+    },
+    {
+      "id": "c9-26",
+      "topic": "URL Frontier",
+      "q": "A URL frontier has front queues and back queues. What does each set manage?",
+      "options": [
+        "Front: politeness. Back: prioritization",
+        "Front: prioritization. Back: politeness",
+        "Front: freshness. Back: deduplication",
+        "Front: new URLs. Back: recrawled URLs"
+      ],
+      "answer": 1,
+      "explain": "URLs first pass the prioritizer into front queues (what matters most). The back queue router then sorts them into per-host back queues (so no host is flooded) before worker threads download them."
+    },
+    {
+      "id": "c9-27",
+      "topic": "Priority & Freshness",
+      "q": "Recrawling every stored page is too costly. Which pages should a crawler recrawl first and most often?",
+      "options": [
+        "Pages in the order they were first found",
+        "Pages that returned errors on the last crawl",
+        "A random sample of pages each day",
+        "Important pages and pages that change often"
+      ],
+      "answer": 3,
+      "explain": "Pages are constantly added, edited and deleted, so stored copies go stale. Recrawl by update history (pages that change often) and revisit important pages first and more frequently."
+    },
+    {
+      "id": "c9-28",
+      "topic": "URL Frontier",
+      "q": "A URL frontier can hold hundreds of millions of URLs. How should it be stored?",
+      "options": [
+        "Entirely in memory, for the fastest dequeues",
+        "Entirely on disk, so nothing is ever lost",
+        "Mostly on disk, with buffers in memory",
+        "As hashes in a Bloom filter to save space"
+      ],
+      "answer": 2,
+      "explain": "Memory alone is neither durable nor scalable; disk alone is slow and becomes a bottleneck. So most URLs sit on disk, while in-memory buffers handle enqueue/dequeue and are written to disk periodically."
+    },
+    {
+      "id": "c9-29",
+      "topic": "HTML Downloader",
+      "q": "A crawler is about to fetch 10,000 pages from one site. How should it handle the site's robots.txt?",
+      "options": [
+        "Download it again before every page",
+        "Cache it and re-download it periodically",
+        "Download it once and keep it forever",
+        "Download it after the crawl, to audit the pages"
+      ],
+      "answer": 1,
+      "explain": "robots.txt (the Robots Exclusion Protocol) tells crawlers which pages they may download, so check it before crawling a site. Caching avoids repeat downloads; refreshing picks up rule changes."
+    },
+    {
+      "id": "c9-30",
+      "topic": "HTML Downloader",
+      "q": "A robots.txt file says 'User-agent: Googlebot' then 'Disallow: /private/*'. What does this mean?",
+      "options": [
+        "Googlebot must not crawl pages under /private/",
+        "Only Googlebot may crawl pages under /private/",
+        "All crawlers must stay off the entire site",
+        "Googlebot must crawl /private/ pages last"
+      ],
+      "answer": 0,
+      "explain": "User-agent names the crawler the rules apply to; each Disallow line gives a path it must not download. A crawler should read a site's robots.txt and obey it before fetching pages."
+    },
+    {
+      "id": "c9-31",
+      "topic": "HTML Downloader",
+      "q": "Why can DNS lookups become a bottleneck for a multi-threaded crawler?",
+      "options": [
+        "DNS servers allow each client one lookup per second",
+        "Lookups take 10–200 ms and can block other threads",
+        "DNS replies are too large to keep in memory",
+        "Each link on a page needs its own DNS server"
+      ],
+      "answer": 1,
+      "explain": "Many DNS interfaces are synchronous (the caller waits for the reply), so one slow lookup holds up other crawler threads. The fix: the crawler keeps its own DNS cache (hostname to IP address) and refreshes it on a schedule."
+    },
+    {
+      "id": "c9-32",
+      "topic": "HTML Downloader",
+      "q": "Which is NOT a sound way to speed up a web crawler's downloads?",
+      "options": [
+        "Caching DNS results inside the crawler",
+        "Placing crawl servers near the website hosts",
+        "Giving up quickly on servers that do not respond",
+        "Opening many parallel connections to each host"
+      ],
+      "answer": 3,
+      "explain": "Hitting one host in parallel breaks politeness. The real speed-ups: spread the crawl over many servers, cache DNS, put servers close to the hosts (locality) and use short timeouts."
+    },
+    {
+      "id": "c9-33",
+      "topic": "HTML Downloader",
+      "q": "Many crawler threads are stuck waiting on web servers that never answer. Which fix targets this problem?",
+      "options": [
+        "A DNS cache inside the crawler",
+        "Crawl servers placed closer to the hosts",
+        "A short timeout on each download",
+        "A longer delay between requests to a host"
+      ],
+      "answer": 2,
+      "explain": "With a maximum wait time, the crawler drops a slow or dead host and moves on to other pages. DNS caching and nearby servers speed up healthy downloads, but they do not free a thread that is stuck waiting."
+    },
+    {
+      "id": "c9-34",
+      "topic": "Robustness & Extensibility",
+      "q": "Why use consistent hashing to spread crawl load across downloader servers?",
+      "options": [
+        "It guarantees no page is ever downloaded twice",
+        "It routes every host to the fastest server",
+        "Servers can be added or removed with little disruption",
+        "It keeps URLs encrypted between servers"
+      ],
+      "answer": 2,
+      "explain": "Consistent hashing spreads load among downloaders and moves only a small share of the work when a server joins or leaves. With plain hash % N, most assignments would change."
+    },
+    {
+      "id": "c9-35",
+      "topic": "Robustness & Extensibility",
+      "q": "A weeks-long crawl is interrupted by a server failure. What lets it resume without starting over?",
+      "options": [
+        "Crawl state and data were saved to storage",
+        "The seed URLs are simply crawled again",
+        "Each website reports what was already fetched",
+        "The DNS cache remembers every visited URL"
+      ],
+      "answer": 0,
+      "explain": "Writing crawl state and data to a storage system guards against failures: a disrupted crawl restarts by loading the saved state. State kept only in memory would be lost."
+    },
+    {
+      "id": "c9-36",
+      "topic": "Robustness & Extensibility",
+      "q": "A crawler built for HTML must now also download PNG images. How does an extensible design add this?",
+      "options": [
+        "By plugging in a PNG downloader module",
+        "By rebuilding the pipeline around PNG files",
+        "By converting each PNG to HTML before parsing",
+        "By running a second, separate crawler for PNGs"
+      ],
+      "answer": 0,
+      "explain": "Extensibility means new content types need only small changes. New modules, such as a PNG downloader or a web monitor for copyright checks, plug in next to the link extractor; the rest stays untouched."
+    },
+    {
+      "id": "c9-37",
+      "topic": "Problematic Content",
+      "q": "What is a spider trap?",
+      "options": [
+        "A page that blocks all crawlers through its robots.txt",
+        "A site that bans a crawler's IP address",
+        "A page that sends a crawler into an infinite loop",
+        "A page filled with ads and spam links"
+      ],
+      "answer": 2,
+      "explain": "Example: an endlessly deep directory like site.com/foo/bar/foo/bar/... The crawler keeps finding 'new' URLs and never finishes, wasting crawl resources.",
+      "level": "easy"
+    },
+    {
+      "id": "c9-38",
+      "topic": "Problematic Content",
+      "q": "A crawler keeps finding ever longer URLs like site.com/foo/bar/foo/bar/foo/bar/... Which simple guard helps?",
+      "options": [
+        "Switching from BFS to DFS",
+        "Setting a maximum URL length",
+        "Caching the site's DNS entry",
+        "Raising the priority of those URLs"
+      ],
+      "answer": 1,
+      "explain": "A length cap cuts off paths that would otherwise grow forever. It is not a complete fix: no single rule catches every spider trap, so suspicious sites are also checked by hand."
+    },
+    {
+      "id": "c9-39",
+      "topic": "HTML Downloader",
+      "q": "A site builds its links with JavaScript after the page loads. How can a crawler still find those links?",
+      "options": [
+        "Parse the raw HTML a second time",
+        "Use a longer download timeout",
+        "Fetch the page again from a closer server",
+        "Render the page first, then parse it"
+      ],
+      "answer": 3,
+      "explain": "Raw HTML does not contain links that scripts create on the fly. Server-side rendering (also called dynamic rendering) runs the page's scripts first, and the crawler then parses the finished page."
+    },
+    {
+      "id": "c9-40",
+      "topic": "Problematic Content",
+      "q": "No automatic check catches every spider trap. What telltale sign helps a person spot a site that contains one?",
+      "options": [
+        "A robots.txt file that disallows every crawler",
+        "Many pages that fail HTML validation",
+        "Links that mostly point to other websites",
+        "An unusually large number of pages found on it"
+      ],
+      "answer": 3,
+      "explain": "A trap keeps producing 'new' URLs, so the page count for that one site balloons far past normal. A person can then confirm the trap and either exclude the site or add a custom URL filter for it."
+    }
+  ]
+}

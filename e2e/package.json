@@ -1,0 +1,15 @@
+{
+  "name": "system-design-drill-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Playwright (WebKit, iPhone) end-to-end tests: the frontend against a fake API, and the whole app against the real backend. Not part of the shipped app.",
+  "scripts": {
+    "test": "playwright test",
+    "test:fake": "SKIP_REAL=1 playwright test",
+    "test:real": "playwright test --project=real-iphone",
+    "shots": "playwright test screens.spec.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0"
+  }
+}

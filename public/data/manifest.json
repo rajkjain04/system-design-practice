@@ -1,0 +1,119 @@
+{
+  "generated_by": "tools/build_manifest.mjs",
+  "books": [
+    {
+      "key": "sdi",
+      "title": "System Design Interview",
+      "author": "Alex Xu",
+      "short": "SDI",
+      "idPrefix": "c",
+      "chapters": [
+        {
+          "chapter": 1,
+          "title": "Scale From Zero To Millions Of Users",
+          "file": "sdi-ch01.json",
+          "count": 40,
+          "hash": "8b041b65"
+        },
+        {
+          "chapter": 2,
+          "title": "Back-Of-The-Envelope Estimation",
+          "file": "sdi-ch02.json",
+          "count": 35,
+          "hash": "00b11130"
+        },
+        {
+          "chapter": 3,
+          "title": "A Framework For System Design Interviews",
+          "file": "sdi-ch03.json",
+          "count": 34,
+          "hash": "2d48d010"
+        },
+        {
+          "chapter": 4,
+          "title": "Design A Rate Limiter",
+          "file": "sdi-ch04.json",
+          "count": 39,
+          "hash": "a9bdf682"
+        },
+        {
+          "chapter": 5,
+          "title": "Design Consistent Hashing",
+          "file": "sdi-ch05.json",
+          "count": 32,
+          "hash": "631598c7"
+        },
+        {
+          "chapter": 6,
+          "title": "Design A Key-Value Store",
+          "file": "sdi-ch06.json",
+          "count": 40,
+          "hash": "ec490f6b"
+        },
+        {
+          "chapter": 7,
+          "title": "Design A Unique ID Generator In Distributed Systems",
+          "file": "sdi-ch07.json",
+          "count": 36,
+          "hash": "96d0c8a1"
+        },
+        {
+          "chapter": 8,
+          "title": "Design A URL Shortener",
+          "file": "sdi-ch08.json",
+          "count": 33,
+          "hash": "1b379474"
+        },
+        {
+          "chapter": 9,
+          "title": "Design A Web Crawler",
+          "file": "sdi-ch09.json",
+          "count": 39,
+          "hash": "05ca224c"
+        },
+        {
+          "chapter": 10,
+          "title": "Design A Notification System",
+          "file": "sdi-ch10.json",
+          "count": 35,
+          "hash": "8e05daef"
+        },
+        {
+          "chapter": 11,
+          "title": "Design A News Feed System",
+          "file": "sdi-ch11.json",
+          "count": 35,
+          "hash": "b30a25bf"
+        },
+        {
+          "chapter": 12,
+          "title": "Design A Chat System",
+          "file": "sdi-ch12.json",
+          "count": 39,
+          "hash": "d082d558"
+        },
+        {
+          "chapter": 13,
+          "title": "Design A Search Autocomplete System",
+          "file": "sdi-ch13.json",
+          "count": 38,
+          "hash": "fcbb6f66"
+        },
+        {
+          "chapter": 14,
+          "title": "Design YouTube",
+          "file": "sdi-ch14.json",
+          "count": 39,
+          "hash": "1c0fc699"
+        },
+        {
+          "chapter": 15,
+          "title": "Design Google Drive",
+          "file": "sdi-ch15.json",
+          "count": 38,
+          "hash": "9db6a0d7"
+        }
+      ]
+    }
+  ]
+}

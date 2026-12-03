@@ -108,7 +108,10 @@ function loopAction(spec) {
 }
 
 function chapterRow(chapter, counts) {
-  let summary = counts.mastered + '/' + counts.total + ' mastered';
+  // "Done" = answered at least once. "Mastered" needs several spaced right answers, so it starts at 0.
+  const done = counts.total - counts.new;
+  let summary = done + '/' + counts.total + ' done';
+  if (counts.mastered > 0) summary += ' · ' + counts.mastered + ' mastered';
   if (counts.mistake > 0) summary += ' · ' + plural(counts.mistake, 'mistake');
   if (counts.due > 0) summary += ' · ' + counts.due + ' due';
   return h(

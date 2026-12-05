@@ -14,13 +14,15 @@ export async function loadBank(page) {
 
   const chapters = [];
   const byId = new Map();
+  // The home screen shows one book at a time (the first by default), so tests use that book's chapters.
+  const homeBook = manifest.books[0];
   for (const book of manifest.books) {
     for (const entry of book.chapters) {
       const response = await page.request.get('/data/' + entry.file + '?v=' + entry.hash);
       const file = await response.json();
       const questions = file.questions.map((question) => ({ ...question, book: book.key, chapter: entry.chapter }));
       for (const question of questions) byId.set(question.id, question);
-      chapters.push({ book: book.key, chapter: entry.chapter, title: entry.title, questions: questions });
+      if (book.key === homeBook.key) chapters.push({ book: book.key, chapter: entry.chapter, title: entry.title, questions: questions });
     }
   }
   chapters.sort((a, b) => a.chapter - b.chapter);

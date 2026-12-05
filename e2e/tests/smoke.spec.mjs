@@ -17,7 +17,7 @@ test('home shows the daily loop, the stats and every chapter', async ({ page, ap
 
   await expect(page.locator('.chapter-row')).toHaveCount(bank.chapters.length);
   await expect(page.locator('.stat')).toHaveCount(3);
-  await expect(page.locator('.books')).toHaveCount(0); // one book: no book tabs
+  await expect(page.locator('.books button')).toHaveCount(bank.books.length < 2 ? 0 : bank.books.length); // tabs only with 2+ books
 
   await expect(syncPill(page)).toHaveAttribute('data-state', 'synced');
   expect(api.calls('GET', '/api/session').length).toBeGreaterThan(0);

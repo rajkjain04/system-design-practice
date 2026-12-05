@@ -114,6 +114,22 @@
           "hash": "9db6a0d7"
         }
       ]
+    },
+    {
+      "key": "hi",
+      "title": "Hello Interview",
+      "author": "hellointerview.com",
+      "short": "Hello Interview",
+      "idPrefix": "h",
+      "chapters": [
+        {
+          "chapter": 1,
+          "title": "API Design",
+          "file": "hi-ch01.json",
+          "count": 50,
+          "hash": "43e1f83b"
+        }
+      ]
     }
   ]
 }

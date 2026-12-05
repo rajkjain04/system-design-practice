@@ -1,0 +1,665 @@
+{
+  "book": "hi",
+  "chapter": 1,
+  "title": "API Design",
+  "questions": [
+    {
+      "id": "h1-01",
+      "topic": "API Types",
+      "q": "In a system design interview, which API style is the safe default?",
+      "options": [
+        "GraphQL",
+        "REST",
+        "gRPC",
+        "WebSockets"
+      ],
+      "answer": 1,
+      "explain": "REST fits most systems and everyone knows it. Pick GraphQL or gRPC only when you have a specific reason, then move on.",
+      "level": "easy"
+    },
+    {
+      "id": "h1-02",
+      "topic": "API Types",
+      "q": "Which signal suggests GraphQL instead of REST?",
+      "options": [
+        "Clients need different fields and over-fetch",
+        "Internal services need very fast, typed binary calls",
+        "The server must push live updates to clients",
+        "Payment requests must be safe to retry"
+      ],
+      "answer": 0,
+      "explain": "GraphQL lets each client ask for exactly the fields it needs. Fast internal calls point to gRPC; live pushes point to WebSockets or SSE."
+    },
+    {
+      "id": "h1-03",
+      "topic": "API Types",
+      "q": "Which signal suggests gRPC instead of REST?",
+      "options": [
+        "A public API that many third-party developers will call",
+        "Mobile and web clients that each need different fields back",
+        "A browser page needing live server pushes",
+        "Internal service-to-service calls that need high performance"
+      ],
+      "answer": 3,
+      "explain": "gRPC is fast and strongly typed, which suits microservices talking to each other. Public APIs stay on REST because it is simpler for outside clients."
+    },
+    {
+      "id": "h1-04",
+      "topic": "API Types",
+      "q": "How is a GraphQL API shaped compared with REST?",
+      "options": [
+        "Many endpoints; the server decides which fields come back",
+        "One endpoint per action, named with a verb",
+        "One endpoint; the client names the fields it wants",
+        "Binary messages sent over HTTP/2"
+      ],
+      "answer": 2,
+      "explain": "GraphQL exposes a single endpoint and the query says which fields to return. REST spreads resources over many URLs with fixed responses."
+    },
+    {
+      "id": "h1-05",
+      "topic": "API Types",
+      "q": "RPC-style APIs such as gRPC are organized around what?",
+      "options": [
+        "Resources: nouns that live at their own URLs",
+        "Actions: procedures the caller invokes",
+        "Fields: chosen by each client",
+        "Connections: kept open for pushes"
+      ],
+      "answer": 1,
+      "explain": "RPC means calling a remote function as if it were local, like createBooking(). REST is organized around resources instead."
+    },
+    {
+      "id": "h1-06",
+      "topic": "API Types",
+      "q": "A ticket-booking system has public clients and internal booking and payment services. What API split fits best?",
+      "options": [
+        "REST for public, gRPC for internal",
+        "gRPC for public, REST for internal",
+        "GraphQL for both public and internal calls",
+        "WebSockets for both public and internal calls"
+      ],
+      "answer": 0,
+      "explain": "REST is simple and universal for outside clients. gRPC gives speed and type safety where you control both sides."
+    },
+    {
+      "id": "h1-07",
+      "topic": "API Types",
+      "q": "Why are WebSockets and SSE not treated as an ordinary API style choice?",
+      "options": [
+        "They cannot carry JSON data",
+        "They only work between two backend services, never a browser",
+        "They cannot be secured with tokens",
+        "They are persistent connections for real-time updates"
+      ],
+      "answer": 3,
+      "explain": "REST, GraphQL and RPC are request/response. WebSockets and SSE keep a connection open so the server can push, which is a separate real-time decision."
+    },
+    {
+      "id": "h1-08",
+      "topic": "REST Resources",
+      "q": "How should REST resources be named?",
+      "options": [
+        "As verbs, like /getEvents",
+        "As verb-noun pairs, like /fetchEvent",
+        "As plural nouns, like /events",
+        "As HTTP methods, like /post-event"
+      ],
+      "answer": 2,
+      "explain": "Resources are things, not actions. The HTTP method already supplies the verb, so the URL only needs the noun.",
+      "level": "easy"
+    },
+    {
+      "id": "h1-09",
+      "topic": "REST Resources",
+      "q": "Which endpoint best follows REST resource modeling for booking tickets to an event?",
+      "options": [
+        "POST /bookEvent/{id}",
+        "POST /events/{id}/bookings",
+        "GET /events/{id}/book",
+        "POST /createBooking?event={id}"
+      ],
+      "answer": 1,
+      "explain": "A booking is a resource created under an event, so POST to its collection. \"book\" and \"createBooking\" are actions, and GET must never change data."
+    },
+    {
+      "id": "h1-10",
+      "topic": "REST Resources",
+      "q": "When should a REST URL nest one resource under another, like /events/{id}/tickets?",
+      "options": [
+        "When the relationship is required: a clear parent and child",
+        "When the relationship is only an optional filter on a big list",
+        "When the child should be cached longer",
+        "When the child needs its own version number"
+      ],
+      "answer": 0,
+      "explain": "Required relationships go in the path. Optional ones become query filters on a flat URL, like /tickets?event_id=123."
+    },
+    {
+      "id": "h1-11",
+      "topic": "REST Resources",
+      "q": "Tickets may optionally be filtered by event. Which REST endpoint fits best?",
+      "options": [
+        "GET /getTicketsByEvent/123",
+        "POST /tickets/filter",
+        "GET /tickets/filter/event/123",
+        "GET /tickets?event_id=123"
+      ],
+      "answer": 3,
+      "explain": "An optional filter belongs in a query parameter on the flat collection. Verb-style URLs and POST-for-reads break REST conventions."
+    },
+    {
+      "id": "h1-12",
+      "topic": "REST Resources",
+      "q": "What is the best REST replacement for an endpoint named /getUserBookings?",
+      "options": [
+        "POST /users/getBookings",
+        "GET /bookings/getByUser/{id}",
+        "GET /users/{id}/bookings",
+        "PUT /users/{id}/bookings"
+      ],
+      "answer": 2,
+      "explain": "Bookings are a resource nested under a user, and GET supplies the verb. Keep action words out of the URL."
+    },
+    {
+      "id": "h1-13",
+      "topic": "HTTP Methods",
+      "q": "Which HTTP method replaces a resource in full?",
+      "options": [
+        "PATCH",
+        "PUT",
+        "POST",
+        "GET"
+      ],
+      "answer": 1,
+      "explain": "PUT sends the whole object and replaces what is there (or creates it if missing). PATCH changes only the fields you send.",
+      "level": "easy"
+    },
+    {
+      "id": "h1-14",
+      "topic": "HTTP Methods",
+      "q": "Which set of HTTP methods is idempotent?",
+      "options": [
+        "GET, PUT, DELETE",
+        "GET, POST, PUT",
+        "POST, PATCH, DELETE",
+        "PUT, PATCH, POST"
+      ],
+      "answer": 0,
+      "explain": "Idempotent means repeating the call leaves the same end state. POST creates again each time, and PATCH is not guaranteed to be idempotent."
+    },
+    {
+      "id": "h1-15",
+      "topic": "HTTP Methods",
+      "q": "Why does idempotency matter when designing an API?",
+      "options": [
+        "It lets browsers and proxies cache every response",
+        "It removes the need for authentication",
+        "It makes each request use less bandwidth",
+        "Retries after failures must not repeat the effect"
+      ],
+      "answer": 3,
+      "explain": "A client that times out cannot know if the server acted, so it retries. Idempotent calls make that retry harmless."
+    },
+    {
+      "id": "h1-16",
+      "topic": "HTTP Methods",
+      "q": "A client times out and retries a plain POST that creates a booking, with no safeguards. What can happen?",
+      "options": [
+        "The second call returns 404",
+        "The server merges the two calls",
+        "Two bookings are created",
+        "The first booking is rolled back"
+      ],
+      "answer": 2,
+      "explain": "POST is not idempotent: each call creates a new resource. This is why bookings and payments need idempotency keys."
+    },
+    {
+      "id": "h1-17",
+      "topic": "HTTP Methods",
+      "q": "Why is PATCH not guaranteed to be idempotent?",
+      "options": [
+        "PATCH always creates a brand new resource on the server",
+        "Some patches, like \"append\", add more each call",
+        "PATCH requests cannot be retried by clients",
+        "PATCH responses are never the same twice"
+      ],
+      "answer": 1,
+      "explain": "\"Set email to X\" gives the same result every time, but \"append an item\" keeps adding. It depends on the operation, so PATCH carries no guarantee."
+    },
+    {
+      "id": "h1-18",
+      "topic": "HTTP Methods",
+      "q": "DELETE on a booking returns 204, then 404 when repeated. Is DELETE still idempotent?",
+      "options": [
+        "Yes: the end state is the same, the booking is gone",
+        "No: the two calls returned different status codes",
+        "No: DELETE is never idempotent",
+        "Only if the request has no body"
+      ],
+      "answer": 0,
+      "explain": "Idempotency is about the server state after the call, not the response code. After one or five deletes, the booking is equally gone."
+    },
+    {
+      "id": "h1-19",
+      "topic": "HTTP Methods",
+      "q": "What does a REST POST that creates a resource normally return?",
+      "options": [
+        "An empty body with a 404 until the first read",
+        "Only the ID the client chose",
+        "A full list of every existing resource of that type",
+        "The new resource with a server-assigned ID"
+      ],
+      "answer": 3,
+      "explain": "The server picks the ID and returns the created resource, usually with status 201, so the client can refer to it later."
+    },
+    {
+      "id": "h1-20",
+      "topic": "HTTP Methods",
+      "q": "Under the \"least surprise\" principle, what must a GET request never do?",
+      "options": [
+        "Return a JSON body",
+        "Use query parameters",
+        "Change data on the server",
+        "Return a 404 status"
+      ],
+      "answer": 2,
+      "explain": "GET is for reading. Clients, caches and crawlers all assume GET is safe to repeat, so a GET that writes causes nasty bugs."
+    },
+    {
+      "id": "h1-21",
+      "topic": "Passing Data",
+      "q": "In a REST request, where does the ID of the resource being addressed belong?",
+      "options": [
+        "In a query parameter",
+        "In the path",
+        "In the request body",
+        "In a custom header"
+      ],
+      "answer": 1,
+      "explain": "The path identifies the resource and is required, as in /events/123. Query parameters are for optional modifiers.",
+      "level": "easy"
+    },
+    {
+      "id": "h1-22",
+      "topic": "Passing Data",
+      "q": "In a REST request, where do optional filters, sorting and paging options belong?",
+      "options": [
+        "In query parameters",
+        "In the path",
+        "In the request body",
+        "In the status line"
+      ],
+      "answer": 0,
+      "explain": "Query parameters are optional modifiers, like ?city=NYC&limit=20. Path means structure, query means modifiers, body means payload.",
+      "level": "easy"
+    },
+    {
+      "id": "h1-23",
+      "topic": "Passing Data",
+      "q": "For POST /events/123/bookings?notify=true with a JSON body, what role does notify play?",
+      "options": [
+        "The identifier of the resource",
+        "The main payload being created",
+        "The proof of who the caller is",
+        "An optional modifier of the request"
+      ],
+      "answer": 3,
+      "explain": "The event ID in the path says which resource, the body carries the booking details, and the query flag only tweaks behaviour."
+    },
+    {
+      "id": "h1-24",
+      "topic": "Status Codes",
+      "q": "What does HTTP status 201 mean?",
+      "options": [
+        "The request was malformed",
+        "Authentication is required",
+        "A resource was created",
+        "The server hit an error"
+      ],
+      "answer": 2,
+      "explain": "201 Created is the normal reply to a successful POST that makes a new resource. Plain success is 200.",
+      "level": "easy"
+    },
+    {
+      "id": "h1-25",
+      "topic": "Status Codes",
+      "q": "A client calls an API without a valid token and gets HTTP 401. What does 401 tell it?",
+      "options": [
+        "The resource was not found",
+        "Authentication is required",
+        "The request body was malformed",
+        "The server failed internally"
+      ],
+      "answer": 1,
+      "explain": "401 means the server does not know who you are. 404 is not found, 400 is bad input, 500 is a server fault."
+    },
+    {
+      "id": "h1-26",
+      "topic": "Status Codes",
+      "q": "What is the key difference between 4xx and 5xx HTTP status codes?",
+      "options": [
+        "4xx: the client made a mistake. 5xx: the server failed",
+        "4xx: the server failed. 5xx: the client made a mistake",
+        "4xx: always retry later. 5xx: the client must never retry",
+        "4xx: errors on reads only. 5xx: errors on writes only"
+      ],
+      "answer": 0,
+      "explain": "This split matters more than memorizing codes: a 4xx tells the client to fix its request, a 5xx says the fault is on the server side."
+    },
+    {
+      "id": "h1-27",
+      "topic": "Status Codes",
+      "q": "Why is returning HTTP 200 with a body of {\"success\": false} poor API design?",
+      "options": [
+        "A 200 response is not allowed to carry a JSON body",
+        "A 200 response can never be cached",
+        "A 200 is reserved for GET requests",
+        "It surprises clients: 200 should mean success"
+      ],
+      "answer": 3,
+      "explain": "Clients and tools branch on the status code. Hiding a failure behind 200 breaks the least-surprise principle; use a 4xx or 5xx."
+    },
+    {
+      "id": "h1-28",
+      "topic": "GraphQL",
+      "q": "A GraphQL query lists 100 events with each event's venue. How many database queries do naive resolvers run?",
+      "options": [
+        "2 queries",
+        "100 queries",
+        "101 queries",
+        "200 queries"
+      ],
+      "answer": 2,
+      "explain": "One query gets the events, then one more per event gets its venue: the N+1 problem. Two queries would be enough."
+    },
+    {
+      "id": "h1-29",
+      "topic": "GraphQL",
+      "q": "What is the standard fix for the N+1 problem in GraphQL?",
+      "options": [
+        "Switch to cursor pagination",
+        "Batch the lookups with a dataloader",
+        "Add an idempotency key",
+        "Put the version in the URL"
+      ],
+      "answer": 1,
+      "explain": "A dataloader collects the per-item lookups and runs them as one batched query. It works, but it is extra complexity that REST does not need."
+    },
+    {
+      "id": "h1-30",
+      "topic": "GraphQL",
+      "q": "Where is authorization enforced in a GraphQL API?",
+      "options": [
+        "Per field, inside the resolvers",
+        "Per endpoint URL, at the router",
+        "Inside the query the client writes",
+        "Once, when the schema is compiled"
+      ],
+      "answer": 0,
+      "explain": "There is only one endpoint, so URL-based rules do not work. Each resolver must check whether the caller may see that field."
+    },
+    {
+      "id": "h1-31",
+      "topic": "GraphQL",
+      "q": "Which is a real cost of choosing GraphQL over REST?",
+      "options": [
+        "It cannot serve mobile clients",
+        "It has no schema or types",
+        "It needs a persistent connection",
+        "Harder caching and extra query parsing"
+      ],
+      "answer": 3,
+      "explain": "Flexible queries are harder to cache than fixed URLs, and the server must parse and validate each one. So do not default to GraphQL."
+    },
+    {
+      "id": "h1-32",
+      "topic": "RPC",
+      "q": "What does gRPC use to send data between services?",
+      "options": [
+        "JSON over HTTP/1.1",
+        "XML over SOAP",
+        "Protocol Buffers over HTTP/2",
+        "GraphQL over WebSockets"
+      ],
+      "answer": 2,
+      "explain": "Protocol Buffers are a compact binary format, and HTTP/2 allows streaming. Together they make gRPC much faster than JSON REST between services."
+    },
+    {
+      "id": "h1-33",
+      "topic": "RPC",
+      "q": "What does gRPC give services written in different languages?",
+      "options": [
+        "Human-readable messages that are easy to debug by eye",
+        "Generated code with compile-time type checks",
+        "Native calls straight from any browser",
+        "Freedom from defining any schema"
+      ],
+      "answer": 1,
+      "explain": "You define the service once in a .proto file and generate typed clients and servers, so a Go service and a Java service agree at compile time."
+    },
+    {
+      "id": "h1-34",
+      "topic": "Pagination",
+      "q": "What is the main weakness of offset pagination?",
+      "options": [
+        "Items repeat or get skipped if data shifts",
+        "Clients cannot jump to a chosen page",
+        "It needs an opaque token that only the server understands",
+        "It only works when sorted by ID"
+      ],
+      "answer": 0,
+      "explain": "If rows are added or removed between requests, offsets point at different rows. It is still simple and usually fine in an interview."
+    },
+    {
+      "id": "h1-35",
+      "topic": "Pagination",
+      "q": "What does cursor pagination give up compared with offset pagination?",
+      "options": [
+        "Stable results while data changes",
+        "Limiting the size of each response",
+        "Sorting results by date",
+        "Jumping straight to an arbitrary page"
+      ],
+      "answer": 3,
+      "explain": "A cursor only means \"continue after this item\", so there is no \"go to the fifth page\". In return, results stay stable as records are added."
+    },
+    {
+      "id": "h1-36",
+      "topic": "Pagination",
+      "q": "In cursor pagination, what does the next_cursor value in a response represent?",
+      "options": [
+        "The number of the following page",
+        "The total count of items matching the query",
+        "A pointer to the last item returned",
+        "A checksum of the response body"
+      ],
+      "answer": 2,
+      "explain": "The client sends the cursor back and the server continues right after that item, so inserts elsewhere do not shift the results."
+    },
+    {
+      "id": "h1-37",
+      "topic": "Pagination",
+      "q": "Why should an API cap the page size instead of honouring ?limit=100000?",
+      "options": [
+        "Large limits break cursor tokens",
+        "One request could overload the server",
+        "Large limits make every response impossible to cache",
+        "Large limits bypass authentication"
+      ],
+      "answer": 1,
+      "explain": "Anything that can grow must be paginated with a maximum page size. Otherwise a single careless or hostile call can hurt everyone."
+    },
+    {
+      "id": "h1-38",
+      "topic": "Pagination",
+      "q": "In a design interview, when is plain offset pagination not good enough?",
+      "options": [
+        "When the data is real-time or very high volume",
+        "When the API is public",
+        "When results are sorted by date",
+        "When clients are mobile apps"
+      ],
+      "answer": 0,
+      "explain": "Fast-changing or huge lists make offsets skip and repeat items and get slow. Otherwise offset is fine; what matters is that you paginate at all."
+    },
+    {
+      "id": "h1-39",
+      "topic": "Idempotency Keys",
+      "q": "How does an idempotency key make a POST safe to retry?",
+      "options": [
+        "The server rejects any request that has no body",
+        "The client encrypts the body so it can only run once",
+        "The load balancer drops repeated requests",
+        "The server saves the first result and replays it"
+      ],
+      "answer": 3,
+      "explain": "A retry with the same key returns the saved response instead of acting again, so a customer is never charged twice. Stripe works this way."
+    },
+    {
+      "id": "h1-40",
+      "topic": "Idempotency Keys",
+      "q": "Which endpoints most deserve an idempotency key?",
+      "options": [
+        "GETs that list search results",
+        "DELETEs that cancel a booking",
+        "POSTs that create payments, bookings or orders",
+        "PUTs that replace a profile"
+      ],
+      "answer": 2,
+      "explain": "GET, PUT and DELETE are already idempotent. POSTs with real-world side effects are where a duplicate is costly."
+    },
+    {
+      "id": "h1-41",
+      "topic": "Idempotency Keys",
+      "q": "Who creates an idempotency key, and how is it sent?",
+      "options": [
+        "The server creates it and returns it in the first response",
+        "The client creates it and sends it in a header",
+        "The database creates it as the primary key",
+        "The gateway creates it from the client IP"
+      ],
+      "answer": 1,
+      "explain": "The client must generate the key before the first try so that every retry carries the same one, usually in an Idempotency-Key header."
+    },
+    {
+      "id": "h1-42",
+      "topic": "Errors & Evolution",
+      "q": "In an error body like {\"error\": {\"code\": \"SEAT_UNAVAILABLE\", \"message\": \"...\"}}, what is the code for?",
+      "options": [
+        "A stable string that client code branches on",
+        "A human sentence shown to the user",
+        "A copy of the HTTP status number",
+        "A trace ID for server logs"
+      ],
+      "answer": 0,
+      "explain": "Clients switch on the machine-readable code; the message is for humans and may be reworded freely. Use the same shape on every endpoint."
+    },
+    {
+      "id": "h1-43",
+      "topic": "Errors & Evolution",
+      "q": "Which API change is safe for existing clients?",
+      "options": [
+        "Renaming an existing field",
+        "Removing an unused-looking field",
+        "Changing what a field means",
+        "Adding a new field to a response"
+      ],
+      "answer": 3,
+      "explain": "Old clients ignore fields they do not know. Renaming, removing or changing meaning breaks them."
+    },
+    {
+      "id": "h1-44",
+      "topic": "Errors & Evolution",
+      "q": "Why are breaking API changes especially costly when clients are mobile apps?",
+      "options": [
+        "Mobile apps cannot parse JSON errors",
+        "App stores forbid versioned URLs",
+        "Old app versions stay in use for years",
+        "Mobile networks strip custom headers"
+      ],
+      "answer": 2,
+      "explain": "You cannot force every user to update, so old clients keep calling the old contract. Evolve by adding, and version when you must break."
+    },
+    {
+      "id": "h1-45",
+      "topic": "Errors & Evolution",
+      "q": "What is the simplest default way to version a REST API?",
+      "options": [
+        "Send the version in a request header",
+        "Put the version in the URL, like /v1/events",
+        "Put the version in the request body",
+        "Use a different domain per client"
+      ],
+      "answer": 1,
+      "explain": "URL versioning is explicit and easy to route and test. Header versioning keeps URLs clean but is less visible."
+    },
+    {
+      "id": "h1-46",
+      "topic": "Errors & Evolution",
+      "q": "What does it mean for an API to be stateless?",
+      "options": [
+        "Each request carries everything it needs",
+        "The server stores nothing in any database",
+        "Clients are not allowed to send cookies or custom headers",
+        "Responses are identical for every caller"
+      ],
+      "answer": 0,
+      "explain": "The server keeps no per-client session between requests, so any server can handle any request. This is one reason JWTs are popular."
+    },
+    {
+      "id": "h1-47",
+      "topic": "Security",
+      "q": "What is the difference between authentication and authorization?",
+      "options": [
+        "Authentication: what you may do. Authorization: who you are",
+        "Authentication: for users. Authorization: for services",
+        "Authentication: on reads. Authorization: on writes",
+        "Authentication: who you are. Authorization: what you may do"
+      ],
+      "answer": 3,
+      "explain": "A user can be logged in (authenticated) and still only be allowed to cancel their own bookings (authorized).",
+      "level": "easy"
+    },
+    {
+      "id": "h1-48",
+      "topic": "Security",
+      "q": "What are API keys best suited for?",
+      "options": [
+        "Login sessions of ordinary end users in a mobile or web app",
+        "Encrypting request bodies in transit",
+        "Server-to-server and third-party developer calls",
+        "Carrying a user's role and expiry time"
+      ],
+      "answer": 2,
+      "explain": "An API key identifies a client application. It carries no user context and does not expire by itself, so user sessions use tokens like JWTs."
+    },
+    {
+      "id": "h1-49",
+      "topic": "Security",
+      "q": "Why do JWTs suit user sessions in a distributed system?",
+      "options": [
+        "They are encrypted so the client can never read what is inside",
+        "Servers verify them without a database lookup",
+        "They never expire once issued",
+        "They replace the need for HTTPS"
+      ],
+      "answer": 1,
+      "explain": "A JWT is a signed token holding the user ID, role and expiry. Servers check the signature locally, which keeps the API stateless."
+    },
+    {
+      "id": "h1-50",
+      "topic": "Security",
+      "q": "Which HTTP status should an API return when a client exceeds its rate limit?",
+      "options": [
+        "429",
+        "401",
+        "404",
+        "500"
+      ],
+      "answer": 0,
+      "explain": "429 Too Many Requests tells the client to slow down. Limits are usually enforced at the API gateway or in middleware.",
+      "level": "easy"
+    }
+  ]
+}

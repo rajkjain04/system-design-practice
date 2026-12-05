@@ -4,5 +4,11 @@
     "author": "Alex Xu",
     "short": "SDI",
     "idPrefix": "c"
+  },
+  "hi": {
+    "title": "Hello Interview",
+    "author": "hellointerview.com",
+    "short": "Hello Interview",
+    "idPrefix": "h"
   }
 }

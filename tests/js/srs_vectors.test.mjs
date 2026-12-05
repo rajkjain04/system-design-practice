@@ -71,14 +71,13 @@ test('epoch milliseconds and ISO strings give the same result', () => {
 });
 
 test('the vectors reach every branch of the transition', () => {
-  const reached = { wrong: false, fixOne: false, fixCleared: false, newOrDue: false, early: false, cap: false };
+  const reached = { wrong: false, fixCleared: false, newOrDue: false, early: false, cap: false };
   for (const vector of vectors) {
     let state = Object.assign(newState('c1-01', 'sdi', 1), vector.start || {});
     for (const step of vector.steps) {
       const before = state;
       state = applyAttempt(before, step.correct, step.at);
       if (!step.correct) reached.wrong = true;
-      else if (before.in_mistakes && state.in_mistakes) reached.fixOne = true;
       else if (before.in_mistakes) reached.fixCleared = true;
       else if (state.due_at === before.due_at) reached.early = true;
       else {
@@ -87,7 +86,7 @@ test('the vectors reach every branch of the transition', () => {
       }
     }
   }
-  assert.deepEqual(reached, { wrong: true, fixOne: true, fixCleared: true, newOrDue: true, early: true, cap: true });
+  assert.deepEqual(reached, { wrong: true, fixCleared: true, newOrDue: true, early: true, cap: true });
 });
 
 test('the constants are the same numbers as in backend/srs.py', () => {

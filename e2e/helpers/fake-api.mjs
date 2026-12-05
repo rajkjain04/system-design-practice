@@ -19,7 +19,7 @@
 
 const INTERVAL_DAYS = { 1: 1, 2: 3, 3: 7, 4: 16, 5: 35 };
 const MAX_BOX = 5;
-const FIX_STREAK_TO_CLEAR = 2;
+const FIX_STREAK_TO_CLEAR = 1;
 const DAY_MS = 86400000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILED_LOGINS = 10;

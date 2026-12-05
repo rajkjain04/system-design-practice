@@ -77,11 +77,11 @@ test('poolMistakes: only mistakes, shuffled', () => {
   assert.notDeepEqual(lastFirst.map((q) => q.id), ['c1-01', 'c1-03', 'c1-05']);
 });
 
-test('a mistake answered right once is still a mistake; twice in a row clears it', () => {
+test('a mistake answered right once leaves the Mistakes list', () => {
   const questions = makeQuestions(1);
-  let progress = progressAfter([['c1-01', false, 0], ['c1-01', true, 0.1]]);
+  let progress = progressAfter([['c1-01', false, 0]]);
   assert.equal(listMistakes(questions, progress).length, 1);
-  progress = progressAfter([['c1-01', false, 0], ['c1-01', true, 0.1], ['c1-01', true, 0.2]]);
+  progress = progressAfter([['c1-01', false, 0], ['c1-01', true, 0.1]]);
   assert.equal(listMistakes(questions, progress).length, 0);
 });
 

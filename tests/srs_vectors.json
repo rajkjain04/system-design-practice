@@ -2,151 +2,748 @@
   {
     "name": "new question, right answer: box 1, due in 1 day",
     "start": null,
-    "steps": [{"correct": true, "at": "2026-12-02T10:00:00.000Z"}],
-    "expect": {"seen": 1, "correct": 1, "wrong": 0, "streak": 1, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T10:00:00.000Z"}
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-02T10:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 1,
+      "correct": 1,
+      "wrong": 0,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    }
   },
   {
     "name": "new question, wrong answer: goes to Mistakes with no due date",
     "start": null,
-    "steps": [{"correct": false, "at": "2026-12-02T10:00:00.000Z"}],
-    "expect": {"seen": 1, "correct": 0, "wrong": 1, "streak": 0, "fix_streak": 0, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": false, "last_seen_at": "2026-12-02T10:00:00.000Z"}
+    "steps": [
+      {
+        "correct": false,
+        "at": "2026-12-02T10:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 1,
+      "correct": 0,
+      "wrong": 1,
+      "streak": 0,
+      "fix_streak": 0,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": false,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    }
   },
   {
     "name": "box 1, due: right answer moves to box 2, due in 3 days",
-    "start": {"seen": 1, "correct": 1, "wrong": 0, "streak": 1, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T10:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-03T12:00:00.000Z"}],
-    "expect": {"seen": 2, "correct": 2, "wrong": 0, "streak": 2, "fix_streak": 0, "box": 2, "due_at": "2026-12-06T12:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-03T12:00:00.000Z"}
+    "start": {
+      "seen": 1,
+      "correct": 1,
+      "wrong": 0,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-03T12:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 2,
+      "correct": 2,
+      "wrong": 0,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 2,
+      "due_at": "2026-12-06T12:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-03T12:00:00.000Z"
+    }
   },
   {
     "name": "box 2, due: right answer moves to box 3, due in 7 days",
-    "start": {"seen": 2, "correct": 2, "wrong": 0, "streak": 2, "fix_streak": 0, "box": 2, "due_at": "2026-12-06T12:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-03T12:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-07T08:30:00.000Z"}],
-    "expect": {"seen": 3, "correct": 3, "wrong": 0, "streak": 3, "fix_streak": 0, "box": 3, "due_at": "2026-12-14T08:30:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-07T08:30:00.000Z"}
+    "start": {
+      "seen": 2,
+      "correct": 2,
+      "wrong": 0,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 2,
+      "due_at": "2026-12-06T12:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-03T12:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-07T08:30:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 3,
+      "correct": 3,
+      "wrong": 0,
+      "streak": 3,
+      "fix_streak": 0,
+      "box": 3,
+      "due_at": "2026-12-14T08:30:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-07T08:30:00.000Z"
+    }
   },
   {
     "name": "box 3, due: right answer moves to box 4, due in 16 days",
-    "start": {"seen": 3, "correct": 3, "wrong": 0, "streak": 3, "fix_streak": 0, "box": 3, "due_at": "2026-12-14T08:30:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-07T08:30:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-15T09:00:00.000Z"}],
-    "expect": {"seen": 4, "correct": 4, "wrong": 0, "streak": 4, "fix_streak": 0, "box": 4, "due_at": "2026-12-31T09:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-15T09:00:00.000Z"}
+    "start": {
+      "seen": 3,
+      "correct": 3,
+      "wrong": 0,
+      "streak": 3,
+      "fix_streak": 0,
+      "box": 3,
+      "due_at": "2026-12-14T08:30:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-07T08:30:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-15T09:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 4,
+      "correct": 4,
+      "wrong": 0,
+      "streak": 4,
+      "fix_streak": 0,
+      "box": 4,
+      "due_at": "2026-12-31T09:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-15T09:00:00.000Z"
+    }
   },
   {
     "name": "box 4, due: right answer moves to box 5, due in 35 days",
-    "start": {"seen": 4, "correct": 4, "wrong": 0, "streak": 4, "fix_streak": 0, "box": 4, "due_at": "2026-12-31T09:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-15T09:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2027-01-02T09:00:00.000Z"}],
-    "expect": {"seen": 5, "correct": 5, "wrong": 0, "streak": 5, "fix_streak": 0, "box": 5, "due_at": "2027-02-06T09:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2027-01-02T09:00:00.000Z"}
+    "start": {
+      "seen": 4,
+      "correct": 4,
+      "wrong": 0,
+      "streak": 4,
+      "fix_streak": 0,
+      "box": 4,
+      "due_at": "2026-12-31T09:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-15T09:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2027-01-02T09:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 5,
+      "correct": 5,
+      "wrong": 0,
+      "streak": 5,
+      "fix_streak": 0,
+      "box": 5,
+      "due_at": "2027-02-06T09:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2027-01-02T09:00:00.000Z"
+    }
   },
   {
     "name": "box 5, due: right answer stays in box 5 (the cap), due in 35 days",
-    "start": {"seen": 5, "correct": 5, "wrong": 0, "streak": 5, "fix_streak": 0, "box": 5, "due_at": "2027-02-06T09:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2027-01-02T09:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2027-02-10T20:15:30.250Z"}],
-    "expect": {"seen": 6, "correct": 6, "wrong": 0, "streak": 6, "fix_streak": 0, "box": 5, "due_at": "2027-03-17T20:15:30.250Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2027-02-10T20:15:30.250Z"}
+    "start": {
+      "seen": 5,
+      "correct": 5,
+      "wrong": 0,
+      "streak": 5,
+      "fix_streak": 0,
+      "box": 5,
+      "due_at": "2027-02-06T09:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2027-01-02T09:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2027-02-10T20:15:30.250Z"
+      }
+    ],
+    "expect": {
+      "seen": 6,
+      "correct": 6,
+      "wrong": 0,
+      "streak": 6,
+      "fix_streak": 0,
+      "box": 5,
+      "due_at": "2027-03-17T20:15:30.250Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2027-02-10T20:15:30.250Z"
+    }
   },
   {
     "name": "early review (not due yet): counters move, the schedule stays",
-    "start": {"seen": 2, "correct": 2, "wrong": 0, "streak": 2, "fix_streak": 0, "box": 2, "due_at": "2026-12-06T12:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-03T12:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-04T09:00:00.000Z"}],
-    "expect": {"seen": 3, "correct": 3, "wrong": 0, "streak": 3, "fix_streak": 0, "box": 2, "due_at": "2026-12-06T12:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-04T09:00:00.000Z"}
+    "start": {
+      "seen": 2,
+      "correct": 2,
+      "wrong": 0,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 2,
+      "due_at": "2026-12-06T12:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-03T12:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-04T09:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 3,
+      "correct": 3,
+      "wrong": 0,
+      "streak": 3,
+      "fix_streak": 0,
+      "box": 2,
+      "due_at": "2026-12-06T12:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-04T09:00:00.000Z"
+    }
   },
   {
     "name": "due_at exactly equal to the answer time counts as due",
-    "start": {"seen": 1, "correct": 1, "wrong": 0, "streak": 1, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T10:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-03T10:00:00.000Z"}],
-    "expect": {"seen": 2, "correct": 2, "wrong": 0, "streak": 2, "fix_streak": 0, "box": 2, "due_at": "2026-12-06T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-03T10:00:00.000Z"}
+    "start": {
+      "seen": 1,
+      "correct": 1,
+      "wrong": 0,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-03T10:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 2,
+      "correct": 2,
+      "wrong": 0,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 2,
+      "due_at": "2026-12-06T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-03T10:00:00.000Z"
+    }
   },
   {
     "name": "one millisecond before due_at is still early",
-    "start": {"seen": 1, "correct": 1, "wrong": 0, "streak": 1, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T10:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-03T09:59:59.999Z"}],
-    "expect": {"seen": 2, "correct": 2, "wrong": 0, "streak": 2, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-03T09:59:59.999Z"}
+    "start": {
+      "seen": 1,
+      "correct": 1,
+      "wrong": 0,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-03T09:59:59.999Z"
+      }
+    ],
+    "expect": {
+      "seen": 2,
+      "correct": 2,
+      "wrong": 0,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-03T09:59:59.999Z"
+    }
   },
   {
     "name": "wrong answer while learning (box 2, not due yet): into Mistakes, box 0, no due date",
-    "start": {"seen": 2, "correct": 2, "wrong": 0, "streak": 2, "fix_streak": 0, "box": 2, "due_at": "2026-12-06T12:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-03T12:00:00.000Z"},
-    "steps": [{"correct": false, "at": "2026-12-04T09:00:00.000Z"}],
-    "expect": {"seen": 3, "correct": 2, "wrong": 1, "streak": 0, "fix_streak": 0, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": false, "last_seen_at": "2026-12-04T09:00:00.000Z"}
+    "start": {
+      "seen": 2,
+      "correct": 2,
+      "wrong": 0,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 2,
+      "due_at": "2026-12-06T12:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-03T12:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": false,
+        "at": "2026-12-04T09:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 3,
+      "correct": 2,
+      "wrong": 1,
+      "streak": 0,
+      "fix_streak": 0,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": false,
+      "last_seen_at": "2026-12-04T09:00:00.000Z"
+    }
   },
   {
     "name": "wrong answer on a due review (box 3): into Mistakes, box 0, no due date",
-    "start": {"seen": 3, "correct": 3, "wrong": 0, "streak": 3, "fix_streak": 0, "box": 3, "due_at": "2026-12-14T08:30:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-07T08:30:00.000Z"},
-    "steps": [{"correct": false, "at": "2026-12-16T07:00:00.000Z"}],
-    "expect": {"seen": 4, "correct": 3, "wrong": 1, "streak": 0, "fix_streak": 0, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": false, "last_seen_at": "2026-12-16T07:00:00.000Z"}
+    "start": {
+      "seen": 3,
+      "correct": 3,
+      "wrong": 0,
+      "streak": 3,
+      "fix_streak": 0,
+      "box": 3,
+      "due_at": "2026-12-14T08:30:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-07T08:30:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": false,
+        "at": "2026-12-16T07:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 4,
+      "correct": 3,
+      "wrong": 1,
+      "streak": 0,
+      "fix_streak": 0,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": false,
+      "last_seen_at": "2026-12-16T07:00:00.000Z"
+    }
   },
   {
     "name": "wrong answer on a mastered question (box 5): into Mistakes, box 0, no due date",
-    "start": {"seen": 6, "correct": 6, "wrong": 0, "streak": 6, "fix_streak": 0, "box": 5, "due_at": "2027-03-17T20:15:30.250Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2027-02-10T20:15:30.250Z"},
-    "steps": [{"correct": false, "at": "2027-02-20T11:00:00.000Z"}],
-    "expect": {"seen": 7, "correct": 6, "wrong": 1, "streak": 0, "fix_streak": 0, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": false, "last_seen_at": "2027-02-20T11:00:00.000Z"}
+    "start": {
+      "seen": 6,
+      "correct": 6,
+      "wrong": 0,
+      "streak": 6,
+      "fix_streak": 0,
+      "box": 5,
+      "due_at": "2027-03-17T20:15:30.250Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2027-02-10T20:15:30.250Z"
+    },
+    "steps": [
+      {
+        "correct": false,
+        "at": "2027-02-20T11:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 7,
+      "correct": 6,
+      "wrong": 1,
+      "streak": 0,
+      "fix_streak": 0,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": false,
+      "last_seen_at": "2027-02-20T11:00:00.000Z"
+    }
   },
   {
-    "name": "in Mistakes, first right answer: fix_streak 1, still in Mistakes",
-    "start": {"seen": 1, "correct": 0, "wrong": 1, "streak": 0, "fix_streak": 0, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": false, "last_seen_at": "2026-12-02T10:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-02T10:05:00.000Z"}],
-    "expect": {"seen": 2, "correct": 1, "wrong": 1, "streak": 1, "fix_streak": 1, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": true, "last_seen_at": "2026-12-02T10:05:00.000Z"}
+    "name": "in Mistakes, one right answer: leaves Mistakes, box 1, due in 1 day",
+    "start": {
+      "seen": 1,
+      "correct": 0,
+      "wrong": 1,
+      "streak": 0,
+      "fix_streak": 0,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": false,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-02T10:05:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 2,
+      "correct": 1,
+      "wrong": 1,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:05:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:05:00.000Z"
+    }
   },
   {
-    "name": "in Mistakes, second right answer in a row: leaves Mistakes, box 1, due in 1 day",
-    "start": {"seen": 2, "correct": 1, "wrong": 1, "streak": 1, "fix_streak": 1, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": true, "last_seen_at": "2026-12-02T10:05:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-02T18:30:00.000Z"}],
-    "expect": {"seen": 3, "correct": 2, "wrong": 1, "streak": 2, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T18:30:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T18:30:00.000Z"}
+    "name": "in Mistakes with a fix_streak of 1 saved under the old rule, right answer: leaves Mistakes",
+    "start": {
+      "seen": 2,
+      "correct": 1,
+      "wrong": 1,
+      "streak": 1,
+      "fix_streak": 1,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:05:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-02T18:30:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 3,
+      "correct": 2,
+      "wrong": 1,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T18:30:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T18:30:00.000Z"
+    }
   },
   {
     "name": "in Mistakes with fix_streak 1, wrong answer: fix_streak and streak back to 0",
-    "start": {"seen": 2, "correct": 1, "wrong": 1, "streak": 1, "fix_streak": 1, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": true, "last_seen_at": "2026-12-02T10:05:00.000Z"},
-    "steps": [{"correct": false, "at": "2026-12-02T10:06:00.000Z"}],
-    "expect": {"seen": 3, "correct": 1, "wrong": 2, "streak": 0, "fix_streak": 0, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": false, "last_seen_at": "2026-12-02T10:06:00.000Z"}
+    "start": {
+      "seen": 2,
+      "correct": 1,
+      "wrong": 1,
+      "streak": 1,
+      "fix_streak": 1,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:05:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": false,
+        "at": "2026-12-02T10:06:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 3,
+      "correct": 1,
+      "wrong": 2,
+      "streak": 0,
+      "fix_streak": 0,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": false,
+      "last_seen_at": "2026-12-02T10:06:00.000Z"
+    }
   },
   {
-    "name": "in Mistakes: right, wrong, right is not two in a row, so it stays in Mistakes",
-    "start": {"seen": 1, "correct": 0, "wrong": 1, "streak": 0, "fix_streak": 0, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": false, "last_seen_at": "2026-12-02T10:00:00.000Z"},
+    "name": "in Mistakes: right clears it, wrong sends it back, right clears it again",
+    "start": {
+      "seen": 1,
+      "correct": 0,
+      "wrong": 1,
+      "streak": 0,
+      "fix_streak": 0,
+      "box": 0,
+      "due_at": null,
+      "in_mistakes": true,
+      "last_correct": false,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    },
     "steps": [
-      {"correct": true, "at": "2026-12-02T11:00:00.000Z"},
-      {"correct": false, "at": "2026-12-02T11:01:00.000Z"},
-      {"correct": true, "at": "2026-12-02T11:02:00.000Z"}
+      {
+        "correct": true,
+        "at": "2026-12-02T11:00:00.000Z"
+      },
+      {
+        "correct": false,
+        "at": "2026-12-02T11:01:00.000Z"
+      },
+      {
+        "correct": true,
+        "at": "2026-12-02T11:02:00.000Z"
+      }
     ],
-    "expect": {"seen": 4, "correct": 2, "wrong": 2, "streak": 1, "fix_streak": 1, "box": 0, "due_at": null, "in_mistakes": true, "last_correct": true, "last_seen_at": "2026-12-02T11:02:00.000Z"}
+    "expect": {
+      "seen": 4,
+      "correct": 2,
+      "wrong": 2,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T11:02:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T11:02:00.000Z"
+    }
   },
   {
     "name": "after leaving Mistakes the question climbs the boxes again from box 1",
-    "start": {"seen": 3, "correct": 2, "wrong": 1, "streak": 2, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T18:30:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T18:30:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-04T07:00:00.000Z"}],
-    "expect": {"seen": 4, "correct": 3, "wrong": 1, "streak": 3, "fix_streak": 0, "box": 2, "due_at": "2026-12-07T07:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-04T07:00:00.000Z"}
+    "start": {
+      "seen": 3,
+      "correct": 2,
+      "wrong": 1,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T18:30:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T18:30:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-04T07:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 4,
+      "correct": 3,
+      "wrong": 1,
+      "streak": 3,
+      "fix_streak": 0,
+      "box": 2,
+      "due_at": "2026-12-07T07:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-04T07:00:00.000Z"
+    }
   },
   {
     "name": "full journey: learn, early repeat, due review, slip, fix twice, review again",
     "start": null,
     "steps": [
-      {"correct": true, "at": "2026-12-02T10:00:00.000Z"},
-      {"correct": true, "at": "2026-12-02T10:10:00.000Z"},
-      {"correct": true, "at": "2026-12-03T10:00:00.000Z"},
-      {"correct": false, "at": "2026-12-06T10:00:00.000Z"},
-      {"correct": true, "at": "2026-12-06T10:01:00.000Z"},
-      {"correct": true, "at": "2026-12-06T10:02:00.000Z"},
-      {"correct": true, "at": "2026-12-07T10:02:00.000Z"}
+      {
+        "correct": true,
+        "at": "2026-12-02T10:00:00.000Z"
+      },
+      {
+        "correct": true,
+        "at": "2026-12-02T10:10:00.000Z"
+      },
+      {
+        "correct": true,
+        "at": "2026-12-03T10:00:00.000Z"
+      },
+      {
+        "correct": false,
+        "at": "2026-12-06T10:00:00.000Z"
+      },
+      {
+        "correct": true,
+        "at": "2026-12-06T10:01:00.000Z"
+      },
+      {
+        "correct": true,
+        "at": "2026-12-06T10:02:00.000Z"
+      },
+      {
+        "correct": true,
+        "at": "2026-12-07T10:02:00.000Z"
+      }
     ],
-    "expect": {"seen": 7, "correct": 6, "wrong": 1, "streak": 3, "fix_streak": 0, "box": 2, "due_at": "2026-12-10T10:02:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-07T10:02:00.000Z"}
+    "expect": {
+      "seen": 7,
+      "correct": 6,
+      "wrong": 1,
+      "streak": 3,
+      "fix_streak": 0,
+      "box": 2,
+      "due_at": "2026-12-10T10:02:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-07T10:02:00.000Z"
+    }
   },
   {
     "name": "box 0 outside Mistakes counts as new even with a due date in the future",
-    "start": {"seen": 2, "correct": 1, "wrong": 1, "streak": 0, "fix_streak": 0, "box": 0, "due_at": "2026-12-20T00:00:00.000Z", "in_mistakes": false, "last_correct": false, "last_seen_at": "2026-12-01T10:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-02T10:00:00.000Z"}],
-    "expect": {"seen": 3, "correct": 2, "wrong": 1, "streak": 1, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T10:00:00.000Z"}
+    "start": {
+      "seen": 2,
+      "correct": 1,
+      "wrong": 1,
+      "streak": 0,
+      "fix_streak": 0,
+      "box": 0,
+      "due_at": "2026-12-20T00:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": false,
+      "last_seen_at": "2026-12-01T10:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-02T10:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 3,
+      "correct": 2,
+      "wrong": 1,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    }
   },
   {
     "name": "a missing due date counts as due (box 3 with due_at null moves to box 4)",
-    "start": {"seen": 3, "correct": 3, "wrong": 0, "streak": 3, "fix_streak": 0, "box": 3, "due_at": null, "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-01T10:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-02T10:00:00.000Z"}],
-    "expect": {"seen": 4, "correct": 4, "wrong": 0, "streak": 4, "fix_streak": 0, "box": 4, "due_at": "2026-12-18T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T10:00:00.000Z"}
+    "start": {
+      "seen": 3,
+      "correct": 3,
+      "wrong": 0,
+      "streak": 3,
+      "fix_streak": 0,
+      "box": 3,
+      "due_at": null,
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-01T10:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-02T10:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 4,
+      "correct": 4,
+      "wrong": 0,
+      "streak": 4,
+      "fix_streak": 0,
+      "box": 4,
+      "due_at": "2026-12-18T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    }
   },
   {
     "name": "a day is exactly 86,400,000 ms: the last millisecond of 28 Feb 2028 is due on the leap day",
     "start": null,
-    "steps": [{"correct": true, "at": "2028-02-28T23:59:59.999Z"}],
-    "expect": {"seen": 1, "correct": 1, "wrong": 0, "streak": 1, "fix_streak": 0, "box": 1, "due_at": "2028-02-29T23:59:59.999Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2028-02-28T23:59:59.999Z"}
+    "steps": [
+      {
+        "correct": true,
+        "at": "2028-02-28T23:59:59.999Z"
+      }
+    ],
+    "expect": {
+      "seen": 1,
+      "correct": 1,
+      "wrong": 0,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2028-02-29T23:59:59.999Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2028-02-28T23:59:59.999Z"
+    }
   },
   {
     "name": "an answer older than last_seen_at is still applied as given (last_seen_at becomes its time)",
-    "start": {"seen": 1, "correct": 1, "wrong": 0, "streak": 1, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-02T10:00:00.000Z"},
-    "steps": [{"correct": true, "at": "2026-12-01T08:00:00.000Z"}],
-    "expect": {"seen": 2, "correct": 2, "wrong": 0, "streak": 2, "fix_streak": 0, "box": 1, "due_at": "2026-12-03T10:00:00.000Z", "in_mistakes": false, "last_correct": true, "last_seen_at": "2026-12-01T08:00:00.000Z"}
+    "start": {
+      "seen": 1,
+      "correct": 1,
+      "wrong": 0,
+      "streak": 1,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-02T10:00:00.000Z"
+    },
+    "steps": [
+      {
+        "correct": true,
+        "at": "2026-12-01T08:00:00.000Z"
+      }
+    ],
+    "expect": {
+      "seen": 2,
+      "correct": 2,
+      "wrong": 0,
+      "streak": 2,
+      "fix_streak": 0,
+      "box": 1,
+      "due_at": "2026-12-03T10:00:00.000Z",
+      "in_mistakes": false,
+      "last_correct": true,
+      "last_seen_at": "2026-12-01T08:00:00.000Z"
+    }
   }
 ]

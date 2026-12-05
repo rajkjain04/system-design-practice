@@ -1,9 +1,9 @@
-// Mistakes: where missed questions wait. One leaves after two right answers in a row.
+// Mistakes: where missed questions wait. One right answer takes a question off the list.
 import { expect, test } from '../helpers/fixtures.mjs';
 import { answer, expectView, finishSession, loadBank, loopCount, next, openApp, readQuiz } from '../helpers/app.mjs';
 import { mistakeRow } from '../helpers/seed.mjs';
 
-test('a mistakes drill clears a question after two right answers in a row', async ({ page, api }) => {
+test('a mistakes drill clears a question after one right answer', async ({ page, api }) => {
   await openApp(page);
   const bank = await loadBank(page);
   const question = bank.chapters[0].questions[0];
@@ -15,30 +15,19 @@ test('a mistakes drill clears a question after two right answers in a row', asyn
   await page.locator('.action[data-action="mistakes"]').click();
   await expectView(page, 'mistakes');
   await expect(page.locator('.mistakes-count')).toContainText('1');
-  await expect(page.getByText('A question leaves this list after 2 right answers in a row.')).toBeVisible();
+  await expect(page.getByText('Answer a question right once and it leaves this list.')).toBeVisible();
   await expect(page.locator('.review-item')).toContainText(question.q);
-  await expect(page.locator('.review-item .chip.mistake')).toHaveText('0 of 2 right');
+  await expect(page.locator('.review-item .chip.mistake'), 'no "x of 2 right" counter any more').toHaveCount(0);
 
-  // First right answer: still a mistake.
+  // One right answer: cleared.
   await page.getByRole('button', { name: 'Drill all' }).click();
   expect((await readQuiz(page)).id).toBe(question.id);
   await answer(page, bank, 'right');
   await expect(page.locator('.feedback .verdict')).toContainText('Correct');
-  await expect(page.locator('.feedback .verdict')).toContainText('One more right answer clears it.');
+  await expect(page.locator('.feedback .verdict')).toContainText('Cleared from Mistakes. Back in 1 day.');
   await next(page);
   await expectView(page, 'results');
   await expect(page.getByRole('button', { name: 'Next round' }), 'no automatic or offered re-ask of the same question').toHaveCount(0);
-  await page.getByRole('button', { name: 'Done' }).click();
-  expect(await loopCount(page, 'mistakes')).toBe(1);
-  await expect.poll(() => api.rows.get(question.id).fix_streak).toBe(1);
-
-  // Second right answer in a row: cleared.
-  await page.locator('.action[data-action="mistakes"]').click();
-  await expect(page.locator('.review-item .chip.mistake')).toHaveText('1 of 2 right');
-  await page.getByRole('button', { name: 'Drill all' }).click();
-  await answer(page, bank, 'right');
-  await expect(page.locator('.feedback .verdict')).toContainText('Cleared from Mistakes. Back in 1 day.');
-  await next(page);
   await page.getByRole('link', { name: /Mistakes/ }).click();
   await expectView(page, 'mistakes');
   await expect(page.getByRole('heading', { name: 'No mistakes' })).toBeVisible();
@@ -55,15 +44,15 @@ test('a mistakes drill clears a question after two right answers in a row', asyn
   await expect(page.locator('.action[data-action="mistakes"]')).toBeDisabled();
 });
 
-test('a wrong answer in between starts the count again', async ({ page, api }) => {
+test('a mistake answered wrong again stays; the next right answer clears it', async ({ page, api }) => {
   await openApp(page);
   const bank = await loadBank(page);
   const question = bank.chapters[0].questions[0];
-  api.seed(mistakeRow(question, Date.now(), 1)); // one right answer so far
+  api.seed(mistakeRow(question, Date.now()));
   await page.reload();
   await expect(page.locator('.action[data-action="mistakes"] .count')).toHaveText('1');
 
-  for (const how of ['wrong', 'right']) {
+  for (const [how, left] of [['wrong', 1], ['right', 0]]) {
     await page.goto('/#/mistakes');
     await expectView(page, 'mistakes');
     await page.getByRole('button', { name: 'Drill all' }).click();
@@ -71,9 +60,9 @@ test('a wrong answer in between starts the count again', async ({ page, api }) =
     await next(page);
     await page.getByRole('button', { name: 'Done' }).click();
     await expectView(page, 'home');
-    expect(await loopCount(page, 'mistakes'), 'still a mistake after answering ' + how).toBe(1);
+    expect(await loopCount(page, 'mistakes'), 'mistakes left after answering ' + how).toBe(left);
   }
-  await expect.poll(() => api.rows.get(question.id).fix_streak).toBe(1);
+  await expect.poll(() => api.rows.get(question.id).in_mistakes).toBe(false);
 });
 
 test('mistakes are grouped by chapter, each with its own Drill', async ({ page, api }) => {

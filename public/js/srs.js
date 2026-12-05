@@ -4,7 +4,7 @@
 
 export const INTERVAL_DAYS = { 1: 1, 2: 3, 3: 7, 4: 16, 5: 35 };
 export const MAX_BOX = 5;
-export const FIX_STREAK_TO_CLEAR = 2;
+export const FIX_STREAK_TO_CLEAR = 1;
 export const DAY_MS = 86400000;
 export const MASTERED_BOX = 3;
 
@@ -65,7 +65,7 @@ export function applyAttempt(state, isCorrect, answeredAt) {
   next.streak = state.streak + 1;
 
   if (state.in_mistakes) {
-    // Working a mistake off: it leaves the list after two right answers in a row.
+    // Working a mistake off: it leaves the list after one right answer.
     next.fix_streak = state.fix_streak + 1;
     if (next.fix_streak >= FIX_STREAK_TO_CLEAR) {
       next.in_mistakes = false;

@@ -154,9 +154,9 @@ def test_wrong_then_right_differs_from_right_then_wrong(client, database, set_cl
     older_wrong = make_attempt("c4-08", False, at="2026-12-02T09:00:00.000Z")
     response = post_attempts(client, [newer_right, older_wrong])
     state = progress_by_question(response)["c4-08"]
-    assert state["in_mistakes"] is True
+    assert state["in_mistakes"] is False  # one right answer clears a mistake
     assert state["last_correct"] is True
-    assert state["fix_streak"] == 1
+    assert state["box"] == 1
 
 
 def test_answers_with_the_same_timestamp_keep_the_order_sent(client, database, set_clock):
@@ -167,7 +167,7 @@ def test_answers_with_the_same_timestamp_keep_the_order_sent(client, database, s
     )
     state = progress_by_question(response)["c4-07"]
     assert state["last_correct"] is True
-    assert state["fix_streak"] == 1
+    assert state["in_mistakes"] is False
 
 
 def test_far_future_timestamp_is_clamped_to_server_now(client, database, set_clock, sql):
@@ -205,8 +205,9 @@ def test_clamped_answers_keep_the_order_the_device_gave_them(client, database, s
 
 def test_a_fast_phone_clock_does_not_reorder_the_answers_of_one_batch(client, database, set_clock):
     set_clock(NOW)
-    # The phone runs about 6 minutes fast. Wrong, right, right: the mistake is cleared.
-    # Only the last answer is more than 5 minutes ahead, so only it is pulled back to 10:00.
+    # The phone runs about 6 minutes fast. Wrong, right, right: the first right answer clears the mistake.
+    # Only the last answer is more than 5 minutes ahead, so only it is pulled back to 10:00; it comes
+    # before the review date, so the schedule set by the first right answer stays.
     response = post_attempts(
         client,
         [
@@ -221,7 +222,7 @@ def test_a_fast_phone_clock_does_not_reorder_the_answers_of_one_batch(client, da
     assert state["box"] == 1
     assert state["last_correct"] is True
     assert state["last_seen_at"] == NOW
-    assert state["due_at"] == "2026-12-03T10:00:00.000Z"
+    assert state["due_at"] == "2026-12-03T10:04:30.000Z"
 
 
 def test_timestamps_with_an_offset_are_stored_as_utc(client, database, set_clock):

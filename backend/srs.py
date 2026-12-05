@@ -9,7 +9,7 @@ How a question moves:
   means a longer wait before it is due again.
 - A right answer before the question is due changes nothing in the schedule.
 - A wrong answer sends the question to Mistakes (box 0, no due date).
-- A question leaves Mistakes after 2 right answers in a row, restarting in box 1.
+- A question leaves Mistakes after 1 right answer, restarting in box 1.
 """
 
 from dataclasses import dataclass, replace
@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 # Box number -> how many days until the question is due again.
 INTERVAL_DAYS = {1: 1, 2: 3, 3: 7, 4: 16, 5: 35}
 MAX_BOX = 5
-FIX_STREAK_TO_CLEAR = 2
+FIX_STREAK_TO_CLEAR = 1
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ def apply_attempt(state: QuestionState, is_correct: bool, answered_at: datetime)
     fix_streak = state.fix_streak
 
     if in_mistakes:
-        # Working a mistake off: it leaves the list after two right answers in a row.
+        # Working a mistake off: it leaves the list after one right answer.
         fix_streak = fix_streak + 1
         if fix_streak >= FIX_STREAK_TO_CLEAR:
             in_mistakes = False

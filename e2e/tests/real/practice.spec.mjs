@@ -46,7 +46,6 @@ test('b. practice with a wrong first answer: exactly the planned questions, neve
   await expectView(page, 'mistakes');
   await expect(page.locator('.review-item')).toHaveCount(1);
   await expect(page.locator('.review-item')).toContainText(missed.text);
-  await expect(page.locator('.review-item .chip.mistake')).toHaveText('0 of 2 right');
 });
 
 test('f. a reload in the middle of a session resumes at the same question, and nothing is sent twice', async ({ page, server }) => {

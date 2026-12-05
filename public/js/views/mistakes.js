@@ -3,7 +3,6 @@
 
 import { h } from '../dom.js';
 import { listMistakes } from '../progress.js';
-import { FIX_STREAK_TO_CLEAR } from '../srs.js';
 import { plural } from '../util.js';
 import { revealCard, topBar } from './common.js';
 
@@ -52,12 +51,9 @@ export function mistakesView(ctx) {
         'div',
         { class: 'review-list' },
         group.questions.map((question) => {
-          const state = progress[question.id];
-          const rightSoFar = state ? state.fix_streak : 0;
           return revealCard(question, {
             chips: [
               h('span', { class: 'chip topic', text: question.topic }),
-              h('span', { class: 'chip mistake', text: rightSoFar + ' of ' + FIX_STREAK_TO_CLEAR + ' right' }),
             ],
           });
         })
@@ -74,7 +70,7 @@ export function mistakesView(ctx) {
         { class: 'card mistakes-hero' },
         h('div', { class: 'mistakes-count' }, h('b', { text: String(total) }), h('span', { class: 'muted', text: total === 1 ? ' question to fix' : ' questions to fix' })),
         h('button', { type: 'button', class: 'btn primary big', text: 'Drill all', onclick: () => ctx.startSession('mistakes', book.key, null) }),
-        h('p', { class: 'muted small-note', text: 'A question leaves this list after ' + FIX_STREAK_TO_CLEAR + ' right answers in a row.' })
+        h('p', { class: 'muted small-note', text: 'Answer a question right once and it leaves this list.' })
       ),
       groups.map(groupSection),
     ],

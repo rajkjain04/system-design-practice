@@ -72,7 +72,7 @@ def test_vector_file_is_well_formed():
 def test_constants_match_the_contract():
     assert srs.INTERVAL_DAYS == {1: 1, 2: 3, 3: 7, 4: 16, 5: 35}
     assert srs.MAX_BOX == 5
-    assert srs.FIX_STREAK_TO_CLEAR == 2
+    assert srs.FIX_STREAK_TO_CLEAR == 1
 
 
 def test_a_new_question_starts_empty():

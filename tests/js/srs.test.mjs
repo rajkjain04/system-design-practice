@@ -75,7 +75,7 @@ test('a right answer before the due date leaves the schedule alone', () => {
   assert.equal(early.streak, 2);
 });
 
-test('a wrong answer sends the question to Mistakes; two right answers in a row clear it', () => {
+test('a wrong answer sends the question to Mistakes; one right answer clears it', () => {
   let state = applyAttempt(newState('c1-01', 'sdi', 1), true, at(0));
   state = applyAttempt(state, false, at(1));
   assert.equal(state.in_mistakes, true);
@@ -83,17 +83,10 @@ test('a wrong answer sends the question to Mistakes; two right answers in a row 
   assert.equal(state.due_at, null);
 
   state = applyAttempt(state, true, at(1.1));
-  assert.equal(state.in_mistakes, true);
-  assert.equal(state.fix_streak, 1);
-
-  state = applyAttempt(state, false, at(1.2)); // the run of right answers is broken
-  assert.equal(state.fix_streak, 0);
-  state = applyAttempt(state, true, at(1.3));
-  state = applyAttempt(state, true, at(1.4));
   assert.equal(state.in_mistakes, false);
   assert.equal(state.fix_streak, 0);
   assert.equal(state.box, 1);
-  assert.equal(state.due_at, at(2.4));
+  assert.equal(state.due_at, at(2.1)); // cleared at day 1.1, back in 1 day
 });
 
 test('answered_at may be an ISO string or epoch milliseconds', () => {
@@ -150,9 +143,6 @@ test('describeOutcome names what an answer did', () => {
   const wrong = applyAttempt(right, false, at(1));
   assert.deepEqual(describeOutcome(right, wrong), { kind: 'to_mistakes', days: 0 });
 
-  const fixing = applyAttempt(wrong, true, at(1.1));
-  assert.deepEqual(describeOutcome(wrong, fixing), { kind: 'one_more', days: 0 });
-
-  const cleared = applyAttempt(fixing, true, at(1.2));
-  assert.deepEqual(describeOutcome(fixing, cleared), { kind: 'cleared', days: 1 });
+  const cleared = applyAttempt(wrong, true, at(1.1));
+  assert.deepEqual(describeOutcome(wrong, cleared), { kind: 'cleared', days: 1 });
 });

@@ -41,3 +41,14 @@ CREATE TABLE IF NOT EXISTS login_failures (
     id bigserial PRIMARY KEY,
     at timestamptz NOT NULL DEFAULT now()
 );
+
+-- One-off fix, safe to repeat: mistakes used to need 2 right answers in a row, now 1.
+-- A mistake already answered right once under the old rule is cleared the same way a
+-- right answer clears it now: box 1, back for review one day after that answer.
+UPDATE question_progress
+SET in_mistakes = false,
+    fix_streak  = 0,
+    box         = 1,
+    due_at      = last_seen_at + interval '1 day',
+    updated_at  = now()
+WHERE in_mistakes AND fix_streak >= 1 AND last_seen_at IS NOT NULL;

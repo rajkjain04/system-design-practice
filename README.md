@@ -24,7 +24,7 @@ The rules:
   **1, 3, 7, 16 and 35 days**. After three steps the question counts as mastered.
 - A **wrong** answer goes to **Mistakes**. It is **never asked again in the same round**.
   A round of 10 is always exactly 10 questions.
-- A question leaves Mistakes after 2 right answers in a row, then starts again at 1 day.
+- A question leaves Mistakes after 1 right answer, then comes back for review in 1 day. Get it wrong again and it goes back to Mistakes.
 - Answers are saved on the phone first and sent to the server in the background, so a round
   works with no signal. A reload resumes the round at the same question.
 

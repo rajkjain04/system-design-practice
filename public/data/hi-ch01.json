@@ -660,6 +660,138 @@
       "answer": 0,
       "explain": "429 Too Many Requests tells the client to slow down. Limits are usually enforced at the API gateway or in middleware.",
       "level": "easy"
+    },
+    {
+      "id": "h1-51",
+      "topic": "JWT",
+      "q": "After a successful login, what does the server put in a JWT before sending it?",
+      "options": [
+        "A row ID pointing to a server-side session table",
+        "The user's password, encrypted with a secret key",
+        "User ID, role and expiry, then it signs the token",
+        "A random string with no user data inside it"
+      ],
+      "answer": 2,
+      "explain": "The token carries who the user is and when it expires. The signature stops anyone from changing it."
+    },
+    {
+      "id": "h1-52",
+      "topic": "JWT",
+      "q": "How does a server check that a JWT is real?",
+      "options": [
+        "It checks the signature with its key",
+        "It looks the token up in a database",
+        "It asks the user to log in again",
+        "It compares it with the password hash"
+      ],
+      "answer": 0,
+      "explain": "A valid signature proves the server issued the token and nobody changed it. No database lookup is needed.",
+      "level": "easy"
+    },
+    {
+      "id": "h1-53",
+      "topic": "JWT",
+      "q": "A user edits their JWT to change role from \"customer\" to \"admin\". What happens?",
+      "options": [
+        "They get admin rights until the token expires",
+        "The server re-signs it with the new role",
+        "The gateway drops the role and uses a default",
+        "The signature no longer matches, so it is rejected"
+      ],
+      "answer": 3,
+      "explain": "The signature covers the whole payload. Change one byte and verification fails, which is why the role inside a JWT can be trusted."
+    },
+    {
+      "id": "h1-54",
+      "topic": "JWT",
+      "q": "What is the \"exp\" field in a JWT for?",
+      "options": [
+        "The time the user's account was created",
+        "The time the token stops being valid",
+        "How many requests the user may still make",
+        "Which version of the signing key was used"
+      ],
+      "answer": 1,
+      "explain": "Servers reject a token after its exp time, so a leaked token only works for a limited window.",
+      "level": "easy"
+    },
+    {
+      "id": "h1-55",
+      "topic": "JWT",
+      "q": "Why are JWT-based sessions called stateless?",
+      "options": [
+        "The server keeps no session; the token carries it",
+        "The token never changes after the user signs up",
+        "The client keeps no data between two requests",
+        "The token is not allowed to hold any user data"
+      ],
+      "answer": 0,
+      "explain": "Every request brings its own token, so any server can handle it without shared session storage. That makes scaling out easy."
+    },
+    {
+      "id": "h1-56",
+      "topic": "JWT",
+      "q": "A mobile app sends a JWT to the API gateway. What can the gateway do without calling an auth service?",
+      "options": [
+        "Revoke the user's tokens on all devices",
+        "Check the user's password is still correct",
+        "Verify the user and forward the request",
+        "Issue the user a new long-lived API key"
+      ],
+      "answer": 2,
+      "explain": "Any service holding the verification key can check the token itself, then pass the request on, for example to a booking service."
+    },
+    {
+      "id": "h1-57",
+      "topic": "JWT",
+      "q": "Anyone holding a JWT can decode and read its payload. What follows?",
+      "options": [
+        "Always encrypt it with the user's password",
+        "Only ever send it over a WebSocket",
+        "Keep it only in a server-side database",
+        "Never put secrets such as passwords in it"
+      ],
+      "answer": 3,
+      "explain": "A JWT is signed, not encrypted: the signature stops changes, not reading. Keep only non-secret claims like ID, role and expiry in it."
+    },
+    {
+      "id": "h1-58",
+      "topic": "JWT",
+      "q": "What is the main drawback of JWTs compared with sessions stored in a database?",
+      "options": [
+        "Every request needs a database lookup",
+        "A token is hard to revoke before it expires",
+        "They cannot carry the user's role",
+        "Only one service is able to verify them"
+      ],
+      "answer": 1,
+      "explain": "There is no server-side record to delete, so a stolen or outdated token stays valid until exp. Database sessions can be killed at once."
+    },
+    {
+      "id": "h1-59",
+      "topic": "JWT",
+      "q": "JWTs are hard to revoke. What is the usual way to limit the damage?",
+      "options": [
+        "Publish the signing key to all clients",
+        "Put the user's password in the token",
+        "Give tokens a short expiry time",
+        "Issue tokens that never expire at all"
+      ],
+      "answer": 2,
+      "explain": "A short expiry shrinks the window in which a stolen or outdated token still works. The client then gets a fresh token."
+    },
+    {
+      "id": "h1-60",
+      "topic": "JWT",
+      "q": "A logged-in user's mobile app calls your booking API. Which credential fits best?",
+      "options": [
+        "A JWT with the user's ID and role",
+        "One API key shared by every install",
+        "The user's password on every request",
+        "None, because the app itself is trusted"
+      ],
+      "answer": 0,
+      "explain": "JWTs carry per-user context for user sessions. An API key identifies an app, not a person, and is meant for services and developers."
     }
   ]
 }

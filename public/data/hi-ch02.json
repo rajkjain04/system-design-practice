@@ -1,0 +1,663 @@
+{
+  "book": "hi",
+  "chapter": 2,
+  "title": "Caching",
+  "questions": [
+    {
+      "id": "h2-01",
+      "topic": "Why Cache",
+      "q": "Why is a Redis read (~1 ms) much faster than a typical database read (~50 ms)?",
+      "options": [
+        "It keeps fewer columns in each stored row",
+        "It serves data from memory instead of disk",
+        "It skips the login check on every request",
+        "It compresses each value before sending it"
+      ],
+      "answer": 1,
+      "explain": "Databases usually touch disk on a query; an in-memory cache avoids that, so reads take about 1 ms instead of tens of ms.",
+      "level": "easy"
+    },
+    {
+      "id": "h2-02",
+      "topic": "Why Cache",
+      "q": "When is adding a cache most clearly justified?",
+      "options": [
+        "Repeated reads are overloading the database",
+        "Most traffic is writes and every read must be fresh",
+        "The dataset is tiny and only read a few times a day",
+        "Queries already use good indexes and return quickly"
+      ],
+      "answer": 0,
+      "explain": "Caches pay off when many repeated reads hammer a slow or busy database. If the DB keeps up, a cache only adds complexity."
+    },
+    {
+      "id": "h2-03",
+      "topic": "Why Cache",
+      "q": "What new problem does adding a cache to a system always bring?",
+      "options": [
+        "Keeping cached copies in sync with the DB",
+        "Losing the ability to run SQL joins on the data",
+        "Having to shard the database before launch",
+        "Slower reads for the most popular records"
+      ],
+      "answer": 0,
+      "explain": "Faster reads cost you staleness and invalidation work, plus a new component that can fail."
+    },
+    {
+      "id": "h2-04",
+      "topic": "Where to Cache",
+      "q": "For a high-traffic service, which cache is the default to propose in an interview?",
+      "options": [
+        "An in-process cache inside each app server",
+        "A browser cache on each user's device",
+        "A shared external cache such as Redis",
+        "A CDN placed in front of the database"
+      ],
+      "answer": 2,
+      "explain": "A shared external cache is the standard answer. Add CDN, client or in-process layers only when a specific need appears.",
+      "level": "easy"
+    },
+    {
+      "id": "h2-05",
+      "topic": "Where to Cache",
+      "q": "Main advantage of one shared Redis cache over per-server in-process caches?",
+      "options": [
+        "All app servers read and update one copy",
+        "Reads skip the network call entirely",
+        "It never needs an eviction policy at all",
+        "Its data is never lost if the box crashes"
+      ],
+      "answer": 0,
+      "explain": "One shared cache means one place to update or invalidate. In-process caches are faster, but each server holds its own copy."
+    },
+    {
+      "id": "h2-06",
+      "topic": "Where to Cache",
+      "q": "What is the main weakness of an in-process cache?",
+      "options": [
+        "Every read needs a network hop to another box",
+        "Each server's copy can go stale on its own",
+        "It can only hold a handful of keys at a time",
+        "It only works for static files like images"
+      ],
+      "answer": 1,
+      "explain": "An update on one server leaves stale copies on the others, and there is no shared way to invalidate them. That is why it is an add-on layer, not the default."
+    },
+    {
+      "id": "h2-07",
+      "topic": "Where to Cache",
+      "q": "Which data suits an in-process (local memory) cache best?",
+      "options": [
+        "Feature flags and small config read on every request",
+        "Large user records that are edited many times a minute",
+        "Shopping carts that every server must see the same way",
+        "Payment balances that must be exact on every read"
+      ],
+      "answer": 0,
+      "explain": "Small, read-everywhere, slow-changing data is safe to copy into every server's memory and gains from zero network latency."
+    },
+    {
+      "id": "h2-08",
+      "topic": "Where to Cache",
+      "q": "What is a CDN's most impactful use in system design?",
+      "options": [
+        "Serving images and video from servers near users",
+        "Caching database query plans near the primary DB",
+        "Storing signed-in users' sessions for API servers",
+        "Copying hot database rows into several regions"
+      ],
+      "answer": 0,
+      "explain": "Edge servers close to users cut long-distance round trips for heavy images and video. That is the first CDN use to mention.",
+      "level": "easy"
+    },
+    {
+      "id": "h2-09",
+      "topic": "Where to Cache",
+      "q": "Users in India load images from an origin in Virginia. What does a CDN mainly cut?",
+      "options": [
+        "The file size of each image sent to the user",
+        "The number of database queries per page view",
+        "The time the origin spends resizing each image",
+        "The long round trip to the far-away origin"
+      ],
+      "answer": 3,
+      "explain": "Crossing the world adds 250-300 ms; a nearby edge serves the same file in 20-40 ms."
+    },
+    {
+      "id": "h2-10",
+      "topic": "Where to Cache",
+      "q": "On a CDN, what happens when an edge server lacks the requested file?",
+      "options": [
+        "The edge fetches it from origin, keeps a copy, returns it",
+        "The edge redirects that user to the origin from then on",
+        "The edge returns a 404 until the next deploy pushes it",
+        "The edge queries the database directly to rebuild it"
+      ],
+      "answer": 0,
+      "explain": "After the first miss the edge holds a copy, so later users nearby get it fast."
+    },
+    {
+      "id": "h2-11",
+      "topic": "Where to Cache",
+      "q": "What is the main drawback of caching data on the client (browser or app)?",
+      "options": [
+        "It adds a network hop to every read it makes",
+        "The server has little control over staleness",
+        "It stops working whenever the device is offline",
+        "It makes every user see one shared copy of data"
+      ],
+      "answer": 1,
+      "explain": "Data on devices is hard to invalidate from the server. In return it gives the fastest reads and offline use."
+    },
+    {
+      "id": "h2-12",
+      "topic": "Where to Cache",
+      "q": "Besides images and video, what else can a CDN usefully cache?",
+      "options": [
+        "Each user's private account balance",
+        "Public API responses and HTML pages",
+        "Database write-ahead log files",
+        "Session tokens of signed-in users"
+      ],
+      "answer": 1,
+      "explain": "Responses that are the same for many users can be served from the edge too. Private, per-user data should not sit on shared edge servers."
+    },
+    {
+      "id": "h2-13",
+      "topic": "Cache Patterns",
+      "q": "In cache-aside, who loads data into the cache when a read misses?",
+      "options": [
+        "The cache: it queries the DB and stores the row",
+        "The app: it reads the DB, then writes the cache",
+        "The DB: it pushes changed rows on a timer",
+        "Nobody: the app errors and the client retries"
+      ],
+      "answer": 1,
+      "explain": "The application owns the logic: check the cache, fall back to the DB, then populate the cache. If the cache loads itself, that is read-through.",
+      "level": "easy"
+    },
+    {
+      "id": "h2-14",
+      "topic": "Cache Patterns",
+      "q": "Which caching pattern is the default to propose in an interview?",
+      "options": [
+        "Write-through",
+        "Write-behind",
+        "Cache-aside",
+        "Read-through"
+      ],
+      "answer": 2,
+      "explain": "Cache-aside is simple and caches only what is actually read. The others are for specific needs."
+    },
+    {
+      "id": "h2-15",
+      "topic": "Cache Patterns",
+      "q": "Why does the cache-aside pattern keep the cache lean?",
+      "options": [
+        "Every write is copied into the cache as it happens",
+        "A key is evicted right after each time it is read",
+        "The cache stores only keys, never their values",
+        "Only data someone actually reads gets cached"
+      ],
+      "answer": 3,
+      "explain": "Data enters the cache on a miss, so unread data never uses memory. The cost: the first read of each key is slow."
+    },
+    {
+      "id": "h2-16",
+      "topic": "Cache Patterns",
+      "q": "What is the main cost of the cache-aside pattern?",
+      "options": [
+        "A miss pays for a cache check plus a DB read",
+        "Every write has to go through the cache first",
+        "Recent writes are lost if the cache node crashes",
+        "Redis needs a special plugin to support it"
+      ],
+      "answer": 0,
+      "explain": "A miss is a bit slower than going straight to the DB. After that, reads of that key are fast."
+    },
+    {
+      "id": "h2-17",
+      "topic": "Cache Patterns",
+      "q": "In write-through caching, when is a write considered done?",
+      "options": [
+        "After both the cache and the DB are updated",
+        "As soon as the cache is updated; DB later",
+        "After the DB is updated; cache fills on reads",
+        "When the next read of that key refreshes it"
+      ],
+      "answer": 0,
+      "explain": "Write-through updates both synchronously, so reads stay fresh but each write is slower."
+    },
+    {
+      "id": "h2-18",
+      "topic": "Cache Patterns",
+      "q": "When does write-through caching fit best?",
+      "options": [
+        "Reads must be fresh and slower writes are OK",
+        "Write volume is huge and losing a few writes is OK",
+        "Most data is written once and almost never read",
+        "The only cache sits in the user's browser"
+      ],
+      "answer": 0,
+      "explain": "It keeps cache and DB aligned at write time, trading write speed for fresh reads."
+    },
+    {
+      "id": "h2-19",
+      "topic": "Cache Patterns",
+      "q": "Which is a known drawback of write-through caching?",
+      "options": [
+        "Reads often return data that is hours old",
+        "Writes can be lost before they reach the DB",
+        "It forces every read to go to the database",
+        "It fills the cache with data nobody may read"
+      ],
+      "answer": 3,
+      "explain": "Every write lands in the cache, even for keys nobody reads, wasting memory. Each write is also slower."
+    },
+    {
+      "id": "h2-20",
+      "topic": "Cache Patterns",
+      "q": "What does write-behind (write-back) caching do?",
+      "options": [
+        "Writes hit the DB; the cache fills on the next read",
+        "Writes hit the cache; the DB is updated later in batches",
+        "Writes hit the cache and the DB before returning",
+        "Writes skip the cache; it is rebuilt every night"
+      ],
+      "answer": 1,
+      "explain": "Asynchronous, batched DB writes make writes very fast, at the price of possible data loss."
+    },
+    {
+      "id": "h2-21",
+      "topic": "Cache Patterns",
+      "q": "What is the main risk of write-behind caching?",
+      "options": [
+        "Every write has to wait for the DB to commit",
+        "Writes are lost if the cache dies before flushing",
+        "Reads almost always miss and fall through to the DB",
+        "Keys can never expire because the DB owns them"
+      ],
+      "answer": 1,
+      "explain": "Writes not yet flushed to the DB exist only in cache memory."
+    },
+    {
+      "id": "h2-22",
+      "topic": "Cache Patterns",
+      "q": "Which workload suits write-behind caching best?",
+      "options": [
+        "Bank transfers that must never be lost or doubled",
+        "High-volume metrics where losing a few is OK",
+        "User profiles that change a few times a year",
+        "Static images served to millions of users"
+      ],
+      "answer": 1,
+      "explain": "Analytics and counters care more about throughput than about every single write."
+    },
+    {
+      "id": "h2-23",
+      "topic": "Cache Patterns",
+      "q": "How does read-through caching differ from cache-aside?",
+      "options": [
+        "The app writes to the DB before every single read",
+        "The cache never stores values, only forwards reads",
+        "The cache loads every row up front at startup",
+        "On a miss, the cache loads the data, not the app"
+      ],
+      "answer": 3,
+      "explain": "In read-through the cache acts as a proxy to the DB. It hides the logic but needs special support, so it is rarely proposed."
+    },
+    {
+      "id": "h2-24",
+      "topic": "Cache Patterns",
+      "q": "Why can write-through still leave the cache and DB out of sync?",
+      "options": [
+        "Redis keeps only one version of each key",
+        "The two writes can fail independently",
+        "Databases reject writes sent from a cache",
+        "Write-through turns off TTLs on every key"
+      ],
+      "answer": 1,
+      "explain": "This is the dual-write problem: one write succeeds and the other fails. Without distributed transactions you rely on retries."
+    },
+    {
+      "id": "h2-25",
+      "topic": "Eviction",
+      "q": "A cache using LRU (least recently used) is full. Which key goes?",
+      "options": [
+        "The key with the fewest reads in its lifetime",
+        "The key that was inserted into the cache first",
+        "A key chosen at random to keep eviction cheap",
+        "The key that has gone unused the longest"
+      ],
+      "answer": 3,
+      "explain": "LRU drops whatever has gone unused the longest. It is the common safe default.",
+      "level": "easy"
+    },
+    {
+      "id": "h2-26",
+      "topic": "Eviction",
+      "q": "Under LFU (least frequently used) eviction, what gets removed first?",
+      "options": [
+        "The key that has gone unused the longest",
+        "The key that was inserted first",
+        "The largest value, to free the most space",
+        "The key with the fewest reads overall"
+      ],
+      "answer": 3,
+      "explain": "LFU counts accesses, so steadily popular keys stay even if not touched in the last moment."
+    },
+    {
+      "id": "h2-27",
+      "topic": "Eviction",
+      "q": "Which keys favour LFU over LRU eviction?",
+      "options": [
+        "Keys that stay popular for days, like top videos",
+        "Keys read once by a batch job and never again",
+        "Keys whose values change on almost every read",
+        "Keys written without any TTL attached to them"
+      ],
+      "answer": 0,
+      "explain": "LFU protects consistently popular items from being pushed out by a burst of one-off reads."
+    },
+    {
+      "id": "h2-28",
+      "topic": "Eviction",
+      "q": "Why is FIFO eviction rarely a good choice for a cache?",
+      "options": [
+        "It needs an access counter on every single key",
+        "It cannot pick a key to drop in constant time",
+        "It can evict a hot key just because it is old",
+        "It always evicts the newest keys first"
+      ],
+      "answer": 2,
+      "explain": "FIFO drops the oldest insert even if it is the hottest key."
+    },
+    {
+      "id": "h2-29",
+      "topic": "Eviction",
+      "q": "Is a TTL (time to live) an eviction policy on its own?",
+      "options": [
+        "Yes: it replaces LRU and LFU entirely once it is set",
+        "Yes: it drops the least-used key when memory fills up",
+        "No: TTLs only work in CDN caches, not in Redis",
+        "No: it expires keys; LRU or LFU handles a full cache"
+      ],
+      "answer": 3,
+      "explain": "TTL makes data expire so it gets refreshed. You still need LRU or LFU when memory fills up."
+    },
+    {
+      "id": "h2-30",
+      "topic": "Eviction",
+      "q": "What is a cache TTL mainly for?",
+      "options": [
+        "Making data refresh after a set time",
+        "Choosing which key to drop when memory is full",
+        "Copying hot keys onto several cache nodes",
+        "Encrypting values stored in the cache"
+      ],
+      "answer": 0,
+      "explain": "TTL caps how stale data can get. Memory pressure is handled by the eviction policy."
+    },
+    {
+      "id": "h2-31",
+      "topic": "Stampede",
+      "q": "What is a cache stampede (thundering herd)?",
+      "options": [
+        "One key gets so much traffic its cache node overloads",
+        "The cache and the DB hold different values for a key",
+        "A hot key expires and many misses hit the DB at once",
+        "The cache crashes and loses every key it was holding"
+      ],
+      "answer": 2,
+      "explain": "All the requests that miss at the same moment rush to rebuild the same entry.",
+      "level": "easy"
+    },
+    {
+      "id": "h2-32",
+      "topic": "Stampede",
+      "q": "What is the most effective fix for a cache stampede?",
+      "options": [
+        "Adding more read replicas behind the database",
+        "Removing the TTL so popular keys never expire",
+        "Request coalescing: one rebuilds, the rest wait",
+        "Switching eviction from LRU to FIFO for hot keys"
+      ],
+      "answer": 2,
+      "explain": "Coalescing (single flight) sends one query per key to the DB and shares the result with every waiting request."
+    },
+    {
+      "id": "h2-33",
+      "topic": "Stampede",
+      "q": "How does cache warming help prevent a stampede?",
+      "options": [
+        "It copies popular keys onto several cache nodes",
+        "It sends cache misses to a CDN instead of the DB",
+        "It refreshes popular keys before their TTL ends",
+        "It deletes keys right after each DB write"
+      ],
+      "answer": 2,
+      "explain": "If a busy key never expires under load, there is no herd. It only helps with TTL expiry, not keys deleted on writes."
+    },
+    {
+      "id": "h2-34",
+      "topic": "Stampede",
+      "q": "A busy homepage feed is cached with a 60 s TTL. What risk repeats every minute?",
+      "options": [
+        "The CDN serves an outdated homepage image",
+        "One cache node takes all the write traffic",
+        "A burst of misses floods the database",
+        "Unflushed writes are lost from the cache"
+      ],
+      "answer": 2,
+      "explain": "Each expiry can trigger a stampede unless you coalesce requests or refresh early."
+    },
+    {
+      "id": "h2-35",
+      "topic": "Stampede",
+      "q": "What does probabilistic early expiration do in a cache?",
+      "options": [
+        "A few requests refresh a key just before its TTL ends",
+        "Random keys expire every few seconds to free memory",
+        "Every key's TTL is extended when traffic spikes",
+        "A key is deleted the moment its DB row changes"
+      ],
+      "answer": 0,
+      "explain": "Spreading refreshes out before expiry avoids everyone missing at the same moment."
+    },
+    {
+      "id": "h2-36",
+      "topic": "Consistency",
+      "q": "A user changes their profile picture but still sees the old one. Most likely cause?",
+      "options": [
+        "The DB rejected the new picture upload",
+        "The cache still holds the old value",
+        "The CDN compressed the new image away",
+        "LRU evicted the new value right away"
+      ],
+      "answer": 1,
+      "explain": "Writing the DB first leaves a window where the cache is stale until it is invalidated or expires."
+    },
+    {
+      "id": "h2-37",
+      "topic": "Consistency",
+      "q": "After a DB update, what is the usual way to limit stale cache data?",
+      "options": [
+        "Write only to the cache and skip the DB",
+        "Remove the TTL from that key so it stays put",
+        "Switch the cache to FIFO eviction for that key",
+        "Delete the cache entry right after the DB write"
+      ],
+      "answer": 3,
+      "explain": "Invalidating on write makes the next read reload fresh data. Short TTLs are a backstop."
+    },
+    {
+      "id": "h2-38",
+      "topic": "Consistency",
+      "q": "Which data can usually live with eventual consistency in a cache?",
+      "options": [
+        "Account balances and payments",
+        "Stock levels shown at checkout",
+        "Password and permission changes",
+        "Feeds, view counts and analytics"
+      ],
+      "answer": 3,
+      "explain": "A few seconds of staleness does not hurt here, so simple TTL caching is fine."
+    },
+    {
+      "id": "h2-39",
+      "topic": "Consistency",
+      "q": "How should you handle cache consistency in a design?",
+      "options": [
+        "Use write-behind so the cache is the only source of truth",
+        "Pick a trade-off, like delete-on-write plus short TTLs",
+        "Cache in-process so every server sees each change",
+        "Use FIFO eviction so old values leave the cache first"
+      ],
+      "answer": 1,
+      "explain": "There is no perfect fix; every approach leaves some stale window or cost. Choose based on how stale the data may safely be."
+    },
+    {
+      "id": "h2-40",
+      "topic": "Consistency",
+      "q": "How do short TTLs help cache consistency?",
+      "options": [
+        "They make writes reach the database sooner",
+        "They stop cache stampedes from happening",
+        "They spread a hot key across many nodes",
+        "They cap how long a stale value can survive"
+      ],
+      "answer": 3,
+      "explain": "Even if an invalidation is missed, the value expires soon. The cost is more cache misses."
+    },
+    {
+      "id": "h2-41",
+      "topic": "Hot Keys",
+      "q": "What is the hot key problem in a cache?",
+      "options": [
+        "Many keys expire at the very same moment",
+        "A key's value changes on every single request",
+        "One key's traffic overloads the node holding it",
+        "The cache fills with data that nobody reads"
+      ],
+      "answer": 2,
+      "explain": "Even with a perfect hit rate, every request for that key lands on one node."
+    },
+    {
+      "id": "h2-42",
+      "topic": "Hot Keys",
+      "q": "Why doesn't a high cache hit rate fix a hot key?",
+      "options": [
+        "Hot keys are too large to be stored in a cache",
+        "Hot keys always expire at the same moment",
+        "Every hit for that key still lands on one node",
+        "A high hit rate makes writes to the key slower"
+      ],
+      "answer": 2,
+      "explain": "The load is the problem, not misses. That one node becomes the bottleneck."
+    },
+    {
+      "id": "h2-43",
+      "topic": "Hot Keys",
+      "q": "How can you relieve a hot cache key such as a celebrity's profile?",
+      "options": [
+        "Give it a much longer TTL so it misses less",
+        "Switch the whole cache from LRU to LFU",
+        "Copy it to several nodes and spread the reads",
+        "Move that key to write-behind caching"
+      ],
+      "answer": 2,
+      "explain": "Replicas share the read load. A small in-process copy or rate limiting also helps."
+    },
+    {
+      "id": "h2-44",
+      "topic": "Hot Keys",
+      "q": "Why add a small in-process cache for a few extremely hot keys?",
+      "options": [
+        "Servers answer those reads without calling Redis",
+        "It keeps every server's copy perfectly in sync",
+        "It removes the need to set a TTL on those keys",
+        "It lets those keys be updated faster than Redis"
+      ],
+      "answer": 0,
+      "explain": "Serving the hottest keys from local memory takes load off the one shared cache node."
+    },
+    {
+      "id": "h2-45",
+      "topic": "Interview Use",
+      "q": "A feed query takes 200 ms and a minute-old feed is fine. Best fit?",
+      "options": [
+        "Shard the database before anything else",
+        "Use write-through caching for every post",
+        "Skip caching so the feed is always fresh",
+        "Cache the feed with about a 60-second TTL"
+      ],
+      "answer": 3,
+      "explain": "An expensive read that can be slightly stale is the classic case for a cache."
+    },
+    {
+      "id": "h2-46",
+      "topic": "Interview Use",
+      "q": "Before proposing a cache in an interview, what should you show first?",
+      "options": [
+        "That every table in the schema has its own cache",
+        "That static files are already served via a CDN",
+        "A real bottleneck, like the DB straining on reads",
+        "That the database cannot keep up with any writes"
+      ],
+      "answer": 2,
+      "explain": "A cache should solve a named problem. A well-indexed database may be enough on its own."
+    },
+    {
+      "id": "h2-47",
+      "topic": "Interview Use",
+      "q": "Which cache key lets every app server find and invalidate a user's profile?",
+      "options": [
+        "user:123:profile:<request-id>",
+        "<server-hostname>:user:123",
+        "profile:<current-time-ms>",
+        "user:123:profile"
+      ],
+      "answer": 3,
+      "explain": "A key built only from stable parts (type, id, field) is the same on every server. Request ids, hostnames or timestamps make each key unique, so nothing is shared or invalidated."
+    },
+    {
+      "id": "h2-48",
+      "topic": "Interview Use",
+      "q": "Your Redis cache goes down. What should the design do?",
+      "options": [
+        "Return errors until the cache comes back up",
+        "Send every read to the CDN until it recovers",
+        "Fall back to the DB behind circuit breakers",
+        "Pause all writes until the cache is restored"
+      ],
+      "answer": 2,
+      "explain": "The DB must survive the extra load; circuit breakers and a small local cache help."
+    },
+    {
+      "id": "h2-49",
+      "topic": "Interview Use",
+      "q": "In an interview, how many cache failure modes should you dig into?",
+      "options": [
+        "Every known failure mode, covered one by one",
+        "The one or two this design is likely to hit",
+        "Only the ones a CDN in front would absorb",
+        "Only stampedes, since they cause most outages"
+      ],
+      "answer": 1,
+      "explain": "Pick the risks this system actually has, such as a stampede on a hot feed."
+    },
+    {
+      "id": "h2-50",
+      "topic": "Interview Use",
+      "q": "Why shouldn't you cache everything in a system?",
+      "options": [
+        "Caches cannot hold more than a few GB each",
+        "Most databases forbid caching their tables",
+        "Each cache adds staleness and upkeep for little gain",
+        "Every cached key slows down writes to the DB"
+      ],
+      "answer": 2,
+      "explain": "Cache hot, expensive reads. The rest is simpler to serve from the database."
+    }
+  ]
+}

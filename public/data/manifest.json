@@ -128,6 +128,20 @@
           "file": "hi-ch01.json",
           "count": 60,
           "hash": "65f4039f"
+        },
+        {
+          "chapter": 2,
+          "title": "Caching",
+          "file": "hi-ch02.json",
+          "count": 50,
+          "hash": "576587a8"
+        },
+        {
+          "chapter": 3,
+          "title": "Sharding",
+          "file": "hi-ch03.json",
+          "count": 50,
+          "hash": "6c22ea83"
         }
       ]
     }

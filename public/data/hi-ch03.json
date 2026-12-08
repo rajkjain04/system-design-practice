@@ -1,0 +1,662 @@
+{
+  "book": "hi",
+  "chapter": 3,
+  "title": "Sharding",
+  "questions": [
+    {
+      "id": "h3-01",
+      "topic": "When to Shard",
+      "q": "Before sharding a database, what should you usually try first?",
+      "options": [
+        "Scaling up to a bigger, well-tuned single machine",
+        "Splitting each table across several new servers",
+        "Rewriting the app to use NoSQL instead",
+        "Sharding now so later growth needs no migration"
+      ],
+      "answer": 0,
+      "explain": "A bigger machine is far simpler. Shard only when one machine truly cannot keep up.",
+      "level": "easy"
+    },
+    {
+      "id": "h3-02",
+      "topic": "When to Shard",
+      "q": "Which sign means it may be time to shard a database?",
+      "options": [
+        "Reads got a bit slower after a new index was added",
+        "Writes or storage exceed what one machine can handle",
+        "The schema needs a few new columns for a feature",
+        "Traffic doubled, yet one box has spare room"
+      ],
+      "answer": 1,
+      "explain": "Sharding adds machines; the triggers are write, storage or read limits one box cannot meet."
+    },
+    {
+      "id": "h3-03",
+      "topic": "When to Shard",
+      "q": "What is the number one sharding mistake?",
+      "options": [
+        "Using hash-based distribution as the default choice",
+        "Sharding on a key with many distinct values",
+        "Sharding before a single database has run out",
+        "Caching global query results with a short TTL"
+      ],
+      "answer": 2,
+      "explain": "A well-tuned single database goes surprisingly far. Shard only after showing why it fails."
+    },
+    {
+      "id": "h3-04",
+      "topic": "When to Shard",
+      "q": "500M users × 5 KB = 2.5 TB. Do you need to shard for storage now?",
+      "options": [
+        "No, it fits one Postgres; 10x growth would need sharding",
+        "Yes, any table over 1 TB must be split across shards",
+        "Yes, a user table should always be sharded from day one",
+        "No, disks today have no real size limit"
+      ],
+      "answer": 0,
+      "explain": "Do the math: 2.5 TB fits on one instance. Plan to shard when growth makes it unrealistic."
+    },
+    {
+      "id": "h3-05",
+      "topic": "Partition vs Shard",
+      "q": "How does partitioning differ from sharding?",
+      "options": [
+        "Partitioning copies the data; sharding splits it up",
+        "Partitioning helps reads; sharding only helps writes",
+        "Partitions share one server; shards are separate servers",
+        "Partitioning needs a shard key; sharding does not"
+      ],
+      "answer": 2,
+      "explain": "Partitions share one server's CPU and disk. Shards are separate databases with their own resources."
+    },
+    {
+      "id": "h3-06",
+      "topic": "Partition vs Shard",
+      "q": "On one server, an orders table is split into one partition per year. What is this?",
+      "options": [
+        "Vertical partitioning",
+        "Horizontal partitioning",
+        "Hash-based sharding",
+        "Primary-replica replication"
+      ],
+      "answer": 1,
+      "explain": "Rows are split by a value (the year). Vertical partitioning splits columns instead."
+    },
+    {
+      "id": "h3-07",
+      "topic": "Partition vs Shard",
+      "q": "What does vertical partitioning split a table by?",
+      "options": [
+        "Rows, e.g. putting each year's orders in its own partition",
+        "Columns, e.g. hot small fields apart from big rare ones",
+        "Machines, e.g. one database server for each region",
+        "Indexes, e.g. one separate index file per query type"
+      ],
+      "answer": 1,
+      "explain": "Keeping small, hot columns apart from big, rarely used ones speeds up common reads."
+    },
+    {
+      "id": "h3-08",
+      "topic": "Partition vs Shard",
+      "q": "In sharding, what does each shard have of its own?",
+      "options": [
+        "Its own CPU, memory, storage and connection pool",
+        "Its own indexes, but on a disk shared with other shards",
+        "A full copy of the dataset, like a read replica",
+        "Its own schema, while sharing one server's CPU"
+      ],
+      "answer": 0,
+      "explain": "That is why sharding adds capacity: each shard is a separate database.",
+      "level": "easy"
+    },
+    {
+      "id": "h3-09",
+      "topic": "Partition vs Shard",
+      "q": "Why can partitioning a huge table help without adding machines?",
+      "options": [
+        "It gives the server extra CPU and memory to work with",
+        "It spreads the table's writes out across several new machines",
+        "It keeps a second copy of each row for faster reads",
+        "Scans and upkeep touch one partition, not the whole table"
+      ],
+      "answer": 3,
+      "explain": "A scan or index rebuild on one year's partition avoids locking a 2 TB table."
+    },
+    {
+      "id": "h3-10",
+      "topic": "Partition vs Shard",
+      "q": "What two decisions define a sharding scheme?",
+      "options": [
+        "The cache TTL and the cache eviction policy",
+        "The replica count and the backup schedule",
+        "The shard key and the distribution strategy",
+        "The index type and the transaction isolation level"
+      ],
+      "answer": 2,
+      "explain": "The key decides how records are grouped; the strategy maps those groups to machines."
+    },
+    {
+      "id": "h3-11",
+      "topic": "Shard Key",
+      "q": "Why is a boolean like is_premium a bad shard key?",
+      "options": [
+        "Booleans cannot be hashed, so only ranges would work",
+        "With only two values, it can fill at most two shards",
+        "Premium users are rare, so the key is too unique",
+        "It leaks private billing data into the routing layer"
+      ],
+      "answer": 1,
+      "explain": "Low cardinality caps how far you can spread the data."
+    },
+    {
+      "id": "h3-12",
+      "topic": "Shard Key",
+      "q": "90% of users live in one country. Why is country a poor shard key?",
+      "options": [
+        "One shard would hold most of the data and traffic",
+        "Country names are strings, so they cannot be hashed",
+        "Users rarely change country, so the key is too stable",
+        "There are too many countries to give each a shard"
+      ],
+      "answer": 0,
+      "explain": "Skewed values create one giant shard and a hot spot."
+    },
+    {
+      "id": "h3-13",
+      "topic": "Shard Key",
+      "q": "Why is created_at a poor shard key for a growing table?",
+      "options": [
+        "Timestamps have too few distinct values to spread",
+        "The oldest shard ends up receiving every new write",
+        "Timestamps cannot be split into clean key ranges",
+        "Every new write lands on the newest shard"
+      ],
+      "answer": 3,
+      "explain": "A time key sends every insert to one place, creating a write hot spot."
+    },
+    {
+      "id": "h3-14",
+      "topic": "Shard Key",
+      "q": "Why is user_id a good shard key for a user-centric app?",
+      "options": [
+        "It is sequential, so ranges of users are easy to scan",
+        "It puts all users on one shard, so no routing is needed",
+        "Many values, even spread, and most queries are per user",
+        "It changes often, which balances the load"
+      ],
+      "answer": 2,
+      "explain": "High cardinality plus query alignment means each request hits one shard."
+    },
+    {
+      "id": "h3-15",
+      "topic": "Shard Key",
+      "q": "Which three properties make a good shard key?",
+      "options": [
+        "Small size, sequential order and rarely ever queried",
+        "High cardinality, even spread, matches the queries",
+        "Unique per row, encrypted and based on the time",
+        "Low cardinality, indexed and allowed to be null"
+      ],
+      "answer": 1,
+      "explain": "Many values to spread, spread evenly, and the common queries stay on one shard."
+    },
+    {
+      "id": "h3-16",
+      "topic": "Shard Key",
+      "q": "Why should the shard key match the main query pattern?",
+      "options": [
+        "So common queries hit one shard instead of all of them",
+        "So every shard gets an equal copy of every query",
+        "So the key can be changed later on",
+        "So nightly backups of each shard finish sooner"
+      ],
+      "answer": 0,
+      "explain": "If you look up orders by user but shard by order date, every user query has to fan out."
+    },
+    {
+      "id": "h3-17",
+      "topic": "Range",
+      "q": "How does range-based sharding assign records?",
+      "options": [
+        "Each record goes to the shard given by hash(key) mod N",
+        "A lookup service stores which shard holds each record",
+        "Each shard holds the users from one region of the world",
+        "Each shard owns a continuous range of key values"
+      ],
+      "answer": 3,
+      "explain": "For example, IDs 1 to 1M on shard 1 and the next million on shard 2.",
+      "level": "easy"
+    },
+    {
+      "id": "h3-18",
+      "topic": "Range",
+      "q": "What is the main strength of range-based sharding?",
+      "options": [
+        "Data always ends up spread perfectly evenly",
+        "Adding a shard never requires moving any data",
+        "Range queries read from only one or a few shards",
+        "It needs no routing logic at all"
+      ],
+      "answer": 2,
+      "explain": "Neighbouring values sit together, so scans over a range are efficient."
+    },
+    {
+      "id": "h3-19",
+      "topic": "Range",
+      "q": "What is the main risk of range-based sharding?",
+      "options": [
+        "Range scans must query every shard to find matches",
+        "Traffic piles onto one range, like recent orders",
+        "Keys lose their order, so sorting becomes impossible",
+        "Each request needs an extra directory lookup first"
+      ],
+      "answer": 1,
+      "explain": "If activity concentrates in one range, that one shard gets hot."
+    },
+    {
+      "id": "h3-20",
+      "topic": "Range",
+      "q": "Where does range-based sharding fit well?",
+      "options": [
+        "Multi-tenant apps where each tenant has its own ID range",
+        "Social feeds sharded by each post's creation timestamp",
+        "Apps where one celebrity gets most of the traffic",
+        "Global search queries that must scan every single record"
+      ],
+      "answer": 0,
+      "explain": "Disjoint tenant ranges keep each tenant on its own shard without time-based skew."
+    },
+    {
+      "id": "h3-21",
+      "topic": "Hash",
+      "q": "Which sharding strategy do interviewers usually assume by default?",
+      "options": [
+        "Range-based",
+        "Directory-based",
+        "Geography-based",
+        "Hash-based"
+      ],
+      "answer": 3,
+      "explain": "Hashing spreads keys evenly, and interviewers usually assume it.",
+      "level": "easy"
+    },
+    {
+      "id": "h3-22",
+      "topic": "Hash",
+      "q": "What is the main benefit of hash-based sharding?",
+      "options": [
+        "Range queries stay on a single shard",
+        "Records can be moved to any shard by hand",
+        "Keys spread evenly across shards",
+        "No routing logic is needed in the app"
+      ],
+      "answer": 2,
+      "explain": "A good hash scatters keys, avoiding the skew that ranges can cause."
+    },
+    {
+      "id": "h3-23",
+      "topic": "Hash",
+      "q": "With shard = hash(key) % N, what happens when N goes from 4 to 5?",
+      "options": [
+        "Only the new shard's records move",
+        "Almost every record maps to a different shard",
+        "Nothing moves until the cluster is restarted",
+        "Exactly one quarter of the records move over"
+      ],
+      "answer": 1,
+      "explain": "Changing the modulus reshuffles nearly everything, which means a huge migration."
+    },
+    {
+      "id": "h3-24",
+      "topic": "Hash",
+      "q": "What avoids the mass reshuffle of hash % N when adding shards?",
+      "options": [
+        "Consistent hashing",
+        "Range-based shard keys",
+        "A longer cache TTL",
+        "Two-phase commit"
+      ],
+      "answer": 0,
+      "explain": "Consistent hashing moves only a small fraction of keys when shards are added or removed."
+    },
+    {
+      "id": "h3-25",
+      "topic": "Hash",
+      "q": "What does hash-based sharding make harder than range-based?",
+      "options": [
+        "Spreading writes evenly across all shards",
+        "Routing a lookup for one single key",
+        "Adding more than two shards to the cluster",
+        "Scanning a range of neighbouring keys"
+      ],
+      "answer": 3,
+      "explain": "Hashing scatters neighbours, so a range query must ask many shards."
+    },
+    {
+      "id": "h3-26",
+      "topic": "Directory",
+      "q": "How does directory-based sharding place records?",
+      "options": [
+        "Each record goes to the shard given by hash(key) mod N",
+        "Each shard owns a fixed, continuous range of keys",
+        "A lookup service maps each record to its shard",
+        "Records are placed on the shard nearest the user"
+      ],
+      "answer": 2,
+      "explain": "The mapping is stored as data, so it can be changed at will."
+    },
+    {
+      "id": "h3-27",
+      "topic": "Directory",
+      "q": "What is the main strength of directory-based sharding?",
+      "options": [
+        "Requests skip the extra lookup that other schemes need",
+        "Moving a record only needs a mapping update",
+        "It runs with no extra component to operate",
+        "It spreads keys evenly using a hash function"
+      ],
+      "answer": 1,
+      "explain": "Flexibility: isolate a heavy user or rebalance without changing any formula."
+    },
+    {
+      "id": "h3-28",
+      "topic": "Directory",
+      "q": "What is the main cost of directory-based sharding?",
+      "options": [
+        "An extra lookup per request and a single point of failure",
+        "Range queries must always reach every single shard",
+        "Adding one shard forces nearly every record to move",
+        "Shard keys must be limited to a few low-cardinality values"
+      ],
+      "answer": 0,
+      "explain": "Every request depends on the directory, adding latency and risk. It is rarely the interview answer."
+    },
+    {
+      "id": "h3-29",
+      "topic": "Hot Spots",
+      "q": "In a database sharded by user_id, what is the celebrity problem?",
+      "options": [
+        "Celebrity user IDs cannot be hashed like other IDs",
+        "Celebrity data must be copied to every region first",
+        "Followers are blocked from reading celebrity posts",
+        "One user's huge traffic overloads a single shard"
+      ],
+      "answer": 3,
+      "explain": "All of one user's data and traffic go to one shard, however good the hash."
+    },
+    {
+      "id": "h3-30",
+      "topic": "Hot Spots",
+      "q": "Why doesn't a better hash function fix a celebrity hot spot?",
+      "options": [
+        "Hashing is too slow for very popular keys",
+        "Hot keys are skipped by the hash function",
+        "One key always maps to the same one shard",
+        "Hash functions only work on numeric IDs"
+      ],
+      "answer": 2,
+      "explain": "Hashing spreads different keys apart; it cannot split one key's load."
+    },
+    {
+      "id": "h3-31",
+      "topic": "Hot Spots",
+      "q": "In a sharded database, how can you spot a hot shard?",
+      "options": [
+        "Every shard reports nearly the same CPU usage",
+        "Its latency, CPU or traffic is far above the others",
+        "The whole database suddenly stops accepting new reads",
+        "Total storage across all shards stops growing"
+      ],
+      "answer": 1,
+      "explain": "Compare per-shard metrics; one outlier shows the skew."
+    },
+    {
+      "id": "h3-32",
+      "topic": "Hot Spots",
+      "q": "Which sharding fix gives a few very heavy keys their own capacity?",
+      "options": [
+        "Isolating them on dedicated shards",
+        "Lowering the cache TTL on every shard",
+        "Switching the table to vertical partitioning",
+        "Dropping the indexes on their rows"
+      ],
+      "answer": 0,
+      "explain": "A dedicated shard stops one heavy key starving the rest. A directory makes this easy to set up."
+    },
+    {
+      "id": "h3-33",
+      "topic": "Hot Spots",
+      "q": "How does a compound shard key like hash(user_id + date) help?",
+      "options": [
+        "It keeps all of one user's data on a single shard",
+        "It removes the need to hash the user ID at all",
+        "It makes scans of one user's history much faster",
+        "It spreads one heavy user's data across shards"
+      ],
+      "answer": 3,
+      "explain": "Adding the date splits a hot user's records over time, at the cost of multi-shard reads for that user."
+    },
+    {
+      "id": "h3-34",
+      "topic": "Hot Spots",
+      "q": "What does dynamic shard splitting do?",
+      "options": [
+        "Merges all the shards back into one database",
+        "Copies every shard to every region for reads",
+        "Splits an overloaded chunk and moves part away",
+        "Freezes all writes to the hot shard until it cools"
+      ],
+      "answer": 2,
+      "explain": "For example, MongoDB's balancer splits and migrates chunks as data grows."
+    },
+    {
+      "id": "h3-35",
+      "topic": "Cross-Shard",
+      "q": "In sharding, what is a scatter-gather query?",
+      "options": [
+        "Read one shard, then cache the result for others",
+        "Ask every shard, wait for all, then merge results",
+        "Write to every shard inside one big transaction",
+        "Send each query to a random shard"
+      ],
+      "answer": 1,
+      "explain": "It is needed when the key does not narrow the search, and its cost grows with the shard count.",
+      "level": "easy"
+    },
+    {
+      "id": "h3-36",
+      "topic": "Cross-Shard",
+      "q": "Why is \"top 10 posts across all users\" costly on a sharded database?",
+      "options": [
+        "It must query every shard and merge the results",
+        "It can only be served from one overloaded shard",
+        "It needs two-phase commit across shards to read",
+        "It forces all the posts to be resharded first"
+      ],
+      "answer": 0,
+      "explain": "With 64 shards that is 64 network calls, and the slowest one sets the latency."
+    },
+    {
+      "id": "h3-37",
+      "topic": "Cross-Shard",
+      "q": "How can a sharded app serve a global trending list cheaply?",
+      "options": [
+        "Run a scatter-gather query on every page load",
+        "Store every post on one dedicated trending shard",
+        "Wrap each read in a two-phase commit for full accuracy",
+        "Precompute or cache it, accepting slight staleness"
+      ],
+      "answer": 3,
+      "explain": "A background job, or a cache with a few minutes' TTL, turns a fan-out into one read."
+    },
+    {
+      "id": "h3-38",
+      "topic": "Cross-Shard",
+      "q": "Denormalizing (copying) data across shards: what does it buy, and cost?",
+      "options": [
+        "Strong consistency, at the cost of slower writes",
+        "Less storage, at the cost of more fan-out reads",
+        "Fewer cross-shard reads, but more copies to update",
+        "Simpler updates, but more queries"
+      ],
+      "answer": 2,
+      "explain": "Copying data where it is read keeps queries local; updates now touch several places."
+    },
+    {
+      "id": "h3-39",
+      "topic": "Cross-Shard",
+      "q": "When is a scatter-gather query across shards acceptable?",
+      "options": [
+        "When it is the main query on the user-facing page",
+        "When it runs rarely, like an admin dashboard",
+        "When the response must be as fast as possible",
+        "When the data it reads changes every second"
+      ],
+      "answer": 1,
+      "explain": "A few slow queries a day do not matter. A frequent fan-out signals a poor design."
+    },
+    {
+      "id": "h3-40",
+      "topic": "Cross-Shard",
+      "q": "Your most common query needs data from every shard. What does that suggest?",
+      "options": [
+        "Rethink the shard key or how data is laid out",
+        "Add more shards so the load spreads out further",
+        "Switch to directory-based sharding for routing",
+        "Wrap the query in two-phase commit for safety"
+      ],
+      "answer": 0,
+      "explain": "Frequent cross-shard work means the key does not match how the data is used."
+    },
+    {
+      "id": "h3-41",
+      "topic": "Transactions",
+      "q": "Why can't one ordinary database transaction span two shards?",
+      "options": [
+        "Shards are read-only, so they cannot take writes",
+        "Transactions only cover reads, never any writes",
+        "Shards share one lock manager that blocks it",
+        "Each shard is its own separate database"
+      ],
+      "answer": 3,
+      "explain": "A normal transaction lives inside one database; across shards you need extra coordination."
+    },
+    {
+      "id": "h3-42",
+      "topic": "Transactions",
+      "q": "What is the main problem with two-phase commit (2PC) across shards?",
+      "options": [
+        "It cannot guarantee any consistency at all",
+        "It only works for data inside a single shard",
+        "It is slow, and a failure can leave it stuck",
+        "It runs without any coordinator, so it drifts"
+      ],
+      "answer": 2,
+      "explain": "2PC is correct but slow and fragile, so most production systems avoid it."
+    },
+    {
+      "id": "h3-43",
+      "topic": "Transactions",
+      "q": "What is the best way to handle cross-shard transactions?",
+      "options": [
+        "Use two-phase commit for every multi-shard write",
+        "Design so related data lives on the same shard",
+        "Lock every shard for the duration of each write",
+        "Copy every shard's data onto all the other shards"
+      ],
+      "answer": 1,
+      "explain": "Keep a user's data together and most transactions stay local to one shard."
+    },
+    {
+      "id": "h3-44",
+      "topic": "Transactions",
+      "q": "How does a saga handle a money transfer between accounts on two shards?",
+      "options": [
+        "Runs steps in order, undoing earlier ones if one fails",
+        "Locks both shards, then commits both in one step",
+        "Writes to one shard and silently skips the other",
+        "Retries both steps forever, never rolling anything back"
+      ],
+      "answer": 0,
+      "explain": "Compensating actions, such as refunding A if crediting B fails, give eventual consistency without 2PC."
+    },
+    {
+      "id": "h3-45",
+      "topic": "Transactions",
+      "q": "A follower count copied to another shard briefly lags. Is that acceptable?",
+      "options": [
+        "No, every copy must be updated with two-phase commit",
+        "No, the two shards should be merged into one",
+        "Only if the database uses range-based sharding",
+        "Usually yes, non-critical copies can lag a little"
+      ],
+      "answer": 3,
+      "explain": "Non-critical, denormalized numbers can safely catch up a moment later."
+    },
+    {
+      "id": "h3-46",
+      "topic": "Interview Use",
+      "q": "In an interview, what usually replaces building sharding yourself?",
+      "options": [
+        "Writing your own custom sharding proxy layer",
+        "Keeping all the data in a CDN at the edge",
+        "A database that shards for you, like DynamoDB",
+        "In-process caches on every app server instead"
+      ],
+      "answer": 2,
+      "explain": "Name the database and the partition key, for example DynamoDB with user_id as the key."
+    },
+    {
+      "id": "h3-47",
+      "topic": "Interview Use",
+      "q": "How does Cassandra spread data across nodes?",
+      "options": [
+        "It splits rows into ranges by insert time only",
+        "It hashes keys onto a ring with virtual nodes",
+        "It keeps a manual directory entry for each row",
+        "It places one shard in each user's home region"
+      ],
+      "answer": 1,
+      "explain": "Cassandra hashes partition keys with virtual nodes, a form of consistent hashing."
+    },
+    {
+      "id": "h3-48",
+      "topic": "Interview Use",
+      "q": "In an interview, in what order should you propose sharding?",
+      "options": [
+        "Name the bottleneck, show one DB fails, then shard",
+        "Shard first, then look for any bottlenecks later",
+        "Add a cache, remove it again, then shard the data",
+        "Pick a shard count, then a key"
+      ],
+      "answer": 0,
+      "explain": "Justify the need with numbers before adding the complexity."
+    },
+    {
+      "id": "h3-49",
+      "topic": "Interview Use",
+      "q": "Using DynamoDB, which sharding choice is still yours to make?",
+      "options": [
+        "The hash function used to place each item",
+        "How many physical servers hold the table",
+        "When to split or merge each partition",
+        "The partition key, such as user_id"
+      ],
+      "answer": 3,
+      "explain": "DynamoDB hashes the key and splits or merges partitions itself. You still pick the key: \"We'll use DynamoDB with user_id as the partition key.\""
+    },
+    {
+      "id": "h3-50",
+      "topic": "Interview Use",
+      "q": "Why plan sharding growth with consistent hashing?",
+      "options": [
+        "It removes all hot spots for good",
+        "It makes cross-shard queries free",
+        "Adding shards moves only a fraction of data",
+        "It lets you skip choosing a shard key at all"
+      ],
+      "answer": 2,
+      "explain": "Consistent hashing limits how much data moves when you add capacity."
+    }
+  ]
+}

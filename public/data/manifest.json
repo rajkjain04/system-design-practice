@@ -149,6 +149,13 @@
           "file": "hi-ch04.json",
           "count": 72,
           "hash": "92f117e6"
+        },
+        {
+          "chapter": 5,
+          "title": "CAP Theorem",
+          "file": "hi-ch05.json",
+          "count": 50,
+          "hash": "33150c45"
         }
       ]
     }

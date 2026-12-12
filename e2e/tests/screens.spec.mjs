@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, screenshot, test } from '../helpers/fixtures.mjs';
-import { answer, chapterHash, expectView, finishSession, loadBank, next, openApp } from '../helpers/app.mjs';
+import { answer, chapterHash, expectView, finishSession, loadBank, next, openApp, showBook } from '../helpers/app.mjs';
 import { longestQuestion, mistakeRow, seedMixed } from '../helpers/seed.mjs';
 
 const SHOTS_DIR = process.env.SHOTS_DIR || fileURLToPath(new URL('../test-results/shots', import.meta.url));
@@ -112,6 +112,7 @@ for (const theme of ['light', 'dark']) {
       const longest = longestQuestion(bank);
       api.seed(mistakeRow(longest, Date.now()));
       await page.reload();
+      await showBook(page, bank, longest.book); // the longest question may be in another book's tab
       await expect(page.locator('.action[data-action="mistakes"]')).toBeEnabled();
 
       await page.goto('/#/mistakes');

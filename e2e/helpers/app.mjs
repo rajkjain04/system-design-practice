@@ -120,3 +120,15 @@ export function firstChapter(bank) {
 export function chapterHash(chapter) {
   return '#/chapter/' + chapter.book + '/' + chapter.chapter;
 }
+
+/** Switch the home screen to a book's tab. Waits for home to finish drawing first: right after a
+ * reload the tabs are not there yet, and "no tabs" must not be mistaken for "only one book". */
+export async function showBook(page, bank, bookKey) {
+  await expectView(page, 'home');
+  await expect(page.locator('.chapter-row').first()).toBeVisible();
+  if (bank.books.length < 2) return;
+  const book = bank.books.find((entry) => entry.key === bookKey);
+  const tab = page.locator('.books button', { hasText: book.short });
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}

@@ -1,7 +1,7 @@
 // The iOS and responsive checklist, measured: no sideways scrolling, big enough tap targets,
 // readable text, a reachable Next button, both themes.
 import { expect, test } from '../helpers/fixtures.mjs';
-import { answer, chapterHash, expectView, finishSession, loadBank, next, openApp } from '../helpers/app.mjs';
+import { answer, chapterHash, expectView, finishSession, loadBank, next, openApp, showBook } from '../helpers/app.mjs';
 import { longestQuestion, mistakeRow, seedMixed } from '../helpers/seed.mjs';
 
 const MIN_TAP = 44;
@@ -131,8 +131,10 @@ test('quiz on a phone: Next stays within thumb reach and never covers the explan
   test.skip(!isMobile, 'phones only: on a laptop Next simply follows the explanation');
   await openApp(page);
   const bank = await loadBank(page);
-  api.seed(mistakeRow(longestQuestion(bank), Date.now()));
+  const longest = longestQuestion(bank);
+  api.seed(mistakeRow(longest, Date.now()));
   await page.reload();
+  await showBook(page, bank, longest.book); // the longest question may be in another book's tab
   await expect(page.locator('.action[data-action="mistakes"]')).toBeEnabled();
   await page.goto('/#/mistakes');
   await page.getByRole('button', { name: 'Drill all' }).click();

@@ -13,8 +13,8 @@ import {
 const USAGE = 'Usage: node tools/validate_bank.mjs <bank.json> [--min N] [--max N]\n' +
   '       node tools/validate_bank.mjs --all [--min N] [--max N]';
 
-const MAX_STEM = 200;
-const MAX_OPTION = 90;
+const MAX_STEM = 320;     // room for a short scenario ("A team does X. What happens?")
+const MAX_OPTION = 130;   // options may be a full reason or an "X, but Y" trade-off
 const MAX_EXPLAIN = 300;
 const MIN_EXPLAIN = 40;
 const BANK_KEYS = ['book', 'chapter', 'title', 'questions'];
@@ -364,7 +364,7 @@ function validateBank(filePath, books, limits) {
     }
     if (easyCount === 0) warn('bank', 'no question is flagged "level": "easy"');
     if (easyCount / total > 0.3) warn('bank', percent(easyCount, total) + '% of questions are easy (max 30%)');
-    if (trueFalseCount > 10) warn('bank', trueFalseCount + ' True/False questions (aim for 5 to 10)');
+    if (trueFalseCount > 10 && trueFalseCount / total > 0.25) warn('bank', trueFalseCount + ' True/False questions (keep them under a quarter of the chapter)');
     if (trueFalseCount >= 4 && (trueFalseTrue === 0 || trueFalseTrue === trueFalseCount)) warn('bank', 'every True/False answer is the same; mix True and False');
   }
 

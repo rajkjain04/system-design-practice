@@ -4,648 +4,257 @@
   "title": "CAP Theorem",
   "questions": [
     {
-      "id": "h5-01",
+      "id": "h5-101",
       "topic": "CAP Basics",
-      "q": "In the CAP theorem, what does \"partition tolerance\" mean?",
+      "q": "In CAP, what does availability mean?",
       "options": [
-        "The data set is split into shards so each machine stores only a slice of it",
-        "Each node can crash and restart without losing writes it already acknowledged",
-        "The system keeps serving requests when messages between nodes are lost",
-        "Requests are spread across all nodes so no single machine becomes a hot spot"
+        "A response every time, even with old data",
+        "Every read returns the most recent write",
+        "The system never goes down for upgrades",
+        "Data is copied to every region"
       ],
-      "answer": 2,
-      "explain": "A partition is a network split between nodes. Tolerating it means the system keeps serving requests instead of falling over.",
+      "answer": 0,
+      "explain": "Availability promises an answer from any working node, not a fresh one. Freshness is what consistency promises.",
       "level": "easy"
     },
     {
-      "id": "h5-02",
+      "id": "h5-102",
       "topic": "CAP Basics",
-      "q": "Why is CAP usually treated as one choice, not \"pick any two of three\"?",
+      "q": "Why is partition tolerance not optional in a distributed system?",
       "options": [
-        "Network partitions will happen, so the real choice is consistency or availability during one",
-        "Fast, low-latency replication lets a system keep both consistency and availability at once",
-        "Partition tolerance only matters once a system spans several continents, so most can skip it",
-        "Managed cloud load balancers already guarantee availability, leaving only consistency to choose"
-      ],
-      "answer": 0,
-      "explain": "Network failures are a fact of life, so P is required. The real decision is consistency or availability when a partition happens."
-    },
-    {
-      "id": "h5-03",
-      "topic": "CAP Basics",
-      "q": "During a partition, a node in an availability-first system answers a read. What does CAP promise about that answer?",
-      "options": [
-        "That it holds the latest write, because replicas sync with each other before answering",
-        "That it matches what every other node would return at that same moment",
-        "That it is at most a few seconds behind, since replication lag has a fixed upper bound",
-        "Only that a response comes back; it may not reflect the latest write"
-      ],
-      "answer": 3,
-      "explain": "CAP availability means every request to a working node gets a response. Freshness is exactly what it gives up."
-    },
-    {
-      "id": "h5-04",
-      "topic": "CAP Basics",
-      "q": "A small app keeps all its data on one database server with no replicas. A teammate asks whether it must choose between consistency and availability. What is the best answer?",
-      "options": [
-        "Yes: it must favor availability, so some reads will return stale values under load",
-        "Hardly: with one copy every read sees the latest write; the trade-off starts with replicas",
-        "Yes: it must favor consistency, so it should reject reads whenever traffic spikes",
-        "No: a single server counts as partition tolerant, so it gets all three properties at once"
-      ],
-      "answer": 1,
-      "explain": "CAP is about replicas that can't talk to each other. One server avoids propagation issues, at the cost of scale and a single point of failure."
-    },
-    {
-      "id": "h5-05",
-      "topic": "Partitions",
-      "q": "Two data centers replicate a shopping-cart service. The link between them drops, but both still serve users. What does an availability-first design do?",
-      "options": [
-        "Both sites stop taking cart updates until the link is restored, then resume",
-        "Both sites keep accepting cart updates and reconcile them when the link returns",
-        "One site goes read-only so the other holds the only writable copy of the carts",
-        "Each site forwards every update to the other and waits for an acknowledgment"
-      ],
-      "answer": 1,
-      "explain": "Availability-first means each side keeps serving with what it has. Differences are merged once the partition heals."
-    },
-    {
-      "id": "h5-06",
-      "topic": "Partitions",
-      "q": "A consistency-first store loses contact with half its replicas. A client reads a key whose newest value may be on the unreachable side. What happens?",
-      "options": [
-        "It returns whatever the reachable replicas hold, flagged as possibly stale",
-        "It returns the value the client cached on its last successful read instead",
-        "It merges every version it can reach and returns the newest-looking one",
-        "It returns an error or waits, rather than risk serving an old value"
-      ],
-      "answer": 3,
-      "explain": "Choosing consistency means refusing to answer when the answer might be stale. Users see errors or delays instead."
-    },
-    {
-      "id": "h5-07",
-      "topic": "Partitions",
-      "q": "A teammate says, \"Our cloud network is reliable, so we can ignore partitions.\" What is the best response?",
-      "options": [
-        "Agreed for a single region, since its zones share one well-managed network",
-        "Agreed, as long as every service retries failed requests a few times",
-        "Links and nodes still fail in real clouds, so the design must handle splits",
-        "Partly: partitions can delay writes, but reads are never affected by them"
+        "It makes reads faster",
+        "It keeps every replica identical at all times",
+        "Network failures between nodes will happen",
+        "It is what lets a system scale out"
       ],
       "answer": 2,
-      "explain": "Partition tolerance is not optional in a distributed system. The question is only how the system behaves when one happens."
+      "explain": "Links between machines fail. A distributed system has to keep working when they do, so P is a given."
     },
     {
-      "id": "h5-08",
-      "topic": "Partitions",
-      "q": "In an availability-first design, two sides of a partition both accept writes to the same record. What must happen afterwards?",
+      "id": "h5-103",
+      "topic": "CAP Basics",
+      "q": "In practice, what does CAP make you choose?",
       "options": [
-        "The conflicting writes are reconciled into one value after the partition heals",
-        "Nothing special: each side keeps its own value, since both were valid when written",
-        "Both writes are rolled back, since neither had the agreement of every node",
-        "Clients must resubmit them, because writes taken during a partition are not stored"
-      ],
-      "answer": 0,
-      "explain": "Accepting writes on both sides means they can conflict. Eventual consistency relies on merging them into one value later."
-    },
-    {
-      "id": "h5-09",
-      "topic": "Choose Consistency",
-      "q": "During a partition, which feature most needs consistency over availability?",
-      "options": [
-        "Showing the view count on a viral video, which changes thousands of times a minute",
-        "Displaying a restaurant's opening hours, which the owner edits now and then",
-        "Updating a user's profile bio, which friends in other regions read often",
-        "Selling the last pair of shoes in a limited sneaker drop"
-      ],
-      "answer": 3,
-      "explain": "Selling one item twice can't be undone cheaply. The others are harmless if briefly out of date."
-    },
-    {
-      "id": "h5-10",
-      "topic": "Choose Consistency",
-      "q": "A ride-hailing app gives each driver at most one rider at a time. During a partition, why lean toward consistency for assigning drivers?",
-      "options": [
-        "Cut-off regions could each assign the same driver to a different rider at once",
-        "Drivers must see identical surge prices in every region before accepting rides",
-        "Driver ratings must match in every region, or riders may pick worse drivers",
-        "Consistent stores assign drivers faster, which shortens rider wait times"
-      ],
-      "answer": 0,
-      "explain": "A double assignment is a real-world conflict, like a double booking. Errors or retries are better than two riders waiting for one car."
-    },
-    {
-      "id": "h5-11",
-      "topic": "Choose Consistency",
-      "q": "A team chooses consistency for a feature. What should they expect users to see during a partition?",
-      "options": [
-        "Every request still succeeds, though some may show slightly old data",
-        "Requests run faster, since fewer replicas need to agree during the split",
-        "Some requests fail or wait instead of returning data that might be stale",
-        "Nothing visible, because consistency hides partitions from the client"
-      ],
-      "answer": 2,
-      "explain": "That is the price of consistency: when the system can't confirm the latest data, it refuses or delays instead of guessing."
-    },
-    {
-      "id": "h5-12",
-      "topic": "Choose Consistency",
-      "q": "A stock-trading app shows a live order book. A teammate suggests serving it from async replicas for speed. What is the strongest critique?",
-      "options": [
-        "Replicas add little here, since an order book is small and fits in memory",
-        "Traders could act on stale prices, so the orders shown to them must be current",
-        "Async replicas cost more to run than one primary serving every read",
-        "Replicas are fine for reads; the only real risk is in placing the orders"
+        "Consistency or partition tolerance",
+        "Consistency or availability during a partition",
+        "Availability or partition tolerance",
+        "SQL or NoSQL for the main database"
       ],
       "answer": 1,
-      "explain": "Financial decisions made on stale data cause real losses. Here, consistency is worth some latency and availability."
+      "explain": "Since partitions will happen, the real decision is what to give up while one lasts: fresh data or always answering."
     },
     {
-      "id": "h5-13",
-      "topic": "Choose Consistency",
-      "q": "Which question best decides whether a feature should favor consistency or availability?",
+      "id": "h5-104",
+      "topic": "Partitions",
+      "q": "During a partition, a consistency-first system can't confirm it has the latest data. What does it do?",
       "options": [
-        "How much read traffic will the feature get at peak compared with writes?",
-        "Will the data live in a relational database or in a NoSQL store?",
-        "How many regions will serve the feature, and how far apart are they?",
-        "Would it be harmful if users briefly saw out-of-date data?"
+        "Returns the data it has",
+        "Returns the client's cached copy",
+        "Picks the newest-looking value",
+        "Returns an error or waits"
       ],
       "answer": 3,
-      "explain": "If brief staleness is harmful, choose consistency. If not, choose availability. The others don't decide the trade-off.",
+      "explain": "Choosing consistency means refusing to answer rather than risk a stale answer."
+    },
+    {
+      "id": "h5-105",
+      "topic": "Choosing",
+      "q": "Which feature should favor consistency?",
+      "options": [
+        "Showing how many likes a post has",
+        "Redeeming a one-time gift card code",
+        "Displaying a user's profile picture",
+        "Listing a restaurant's menu"
+      ],
+      "answer": 1,
+      "explain": "Redeeming the same code twice can't be undone cheaply. The others are harmless if briefly out of date."
+    },
+    {
+      "id": "h5-106",
+      "topic": "Choosing",
+      "q": "Which feature can safely favor availability?",
+      "options": [
+        "A bank account balance",
+        "Choosing a concert seat",
+        "A video's view count",
+        "Buying the last item in stock"
+      ],
+      "answer": 2,
+      "explain": "A view count that lags a few seconds hurts no one. The others break if two users see stale data."
+    },
+    {
+      "id": "h5-107",
+      "topic": "Choosing",
+      "q": "Which question best decides consistency vs availability for a feature?",
+      "options": [
+        "How many users will the feature have?",
+        "Which database would serve it fastest?",
+        "How many regions will this run in at launch?",
+        "Would briefly stale data cause real harm?"
+      ],
+      "answer": 3,
+      "explain": "If stale data is harmful, choose consistency. If not, choose availability.",
       "level": "easy"
     },
     {
-      "id": "h5-14",
-      "topic": "Choose Availability",
-      "q": "A news site counts article views, and the counts may lag. During a partition, what should the counter service do?",
+      "id": "h5-108",
+      "topic": "Design",
+      "q": "You choose availability. Which design fits?",
       "options": [
-        "Reject new views until every region agrees on the current total",
-        "Route every view to one primary region, failing views while it's cut off",
-        "Keep counting in each region and merge the counts after the link heals",
-        "Count views only in the article's home region and drop the rest"
+        "Two-phase commit",
+        "Async read replicas",
+        "A single database node",
+        "Synchronous writes to all replicas"
       ],
-      "answer": 2,
-      "explain": "A slightly late view count harms no one, so each region keeps counting and the totals are merged afterwards. Rejecting or dropping views loses data for no gain."
+      "answer": 1,
+      "explain": "Async replicas keep serving reads even if they lag. The others make writes wait so every copy agrees."
     },
     {
-      "id": "h5-15",
-      "topic": "Choose Availability",
-      "q": "Why do most systems lean toward availability?",
+      "id": "h5-109",
+      "topic": "Design",
+      "q": "You choose consistency. Which design fits?",
       "options": [
-        "Most data can be briefly out of date without real harm to users",
-        "Availability makes data correct sooner than strong consistency does",
-        "Consistency becomes impossible to provide once you add a replica",
-        "Availability-first systems need fewer servers than consistent ones"
+        "Two-phase commit",
+        "Async read replicas",
+        "Change data capture",
+        "Accepting writes in every region at once"
       ],
       "answer": 0,
-      "explain": "Only a few operations, like bookings and payments, break when data is stale. Everything else is better served by staying up."
+      "explain": "Two-phase commit keeps stores in sync before a write completes. The others let copies drift and catch up later."
     },
     {
-      "id": "h5-16",
-      "topic": "Choose Availability",
-      "q": "DNS changes can take a while to reach every resolver. Why is that acceptable?",
+      "id": "h5-110",
+      "topic": "Design",
+      "q": "Which database is a typical availability-first choice?",
       "options": [
-        "Resolvers check the authoritative server on every lookup, so lag is rare",
-        "Briefly using an old address beats failing to resolve the name at all",
-        "Clients retry until they get the newest address, so stale answers never reach users",
-        "Each resolver keeps a strongly consistent copy that is just refreshed less often"
+        "Google Spanner",
+        "Single-node PostgreSQL",
+        "MySQL with two-phase commit",
+        "Cassandra"
       ],
-      "answer": 1,
-      "explain": "DNS is a classic eventually consistent system: answering with a slightly old record keeps the internet working."
+      "answer": 3,
+      "explain": "Cassandra stays available and becomes consistent eventually. Spanner and relational databases lean toward consistency."
     },
     {
-      "id": "h5-17",
-      "topic": "Choose Availability",
-      "q": "A streaming app's \"Continue watching\" row is replicated across regions. During a partition it lags in one region. What is the right view?",
+      "id": "h5-111",
+      "topic": "Design",
+      "q": "What is the main cost of strong consistency?",
       "options": [
-        "A bug: the row should use two-phase commit so every region agrees",
-        "Acceptable: a slightly old row beats an error on the home screen",
-        "A bug: the home screen should wait until the region has fully synced",
-        "Acceptable only if the row is never cached, so the lag cannot grow"
-      ],
-      "answer": 1,
-      "explain": "This is low-stakes data on a high-traffic screen. Availability wins; the row catches up when the partition heals."
-    },
-    {
-      "id": "h5-18",
-      "topic": "Choose Availability",
-      "q": "A product catalog rejects all reads during a partition so browse pages never show stale prices. Checkout re-checks every price anyway. What is the strongest critique?",
-      "options": [
-        "It should reject writes too, or the catalog isn't truly consistent",
-        "Prices should be cached at the edge with no expiry so reads never fail",
-        "Browsing could stay available, since checkout already guards the price",
-        "Nothing: rejecting reads is right, since shoppers must never see an old price"
+        "More disk space for each replica",
+        "Weaker security for data in transit",
+        "Higher latency and lower availability",
+        "Losing the ability to run SQL queries"
       ],
       "answer": 2,
-      "explain": "The step where a stale price would hurt already checks it. Blocking every browse page costs availability for no gain."
+      "explain": "Every write must wait for other nodes to agree, and requests fail when they can't."
     },
     {
-      "id": "h5-19",
+      "id": "h5-112",
+      "topic": "Mixed Needs",
+      "q": "On an auction site, which action should be consistent?",
+      "options": [
+        "Placing a bid",
+        "Viewing item photos",
+        "Reading seller reviews",
+        "Browsing categories"
+      ],
+      "answer": 0,
+      "explain": "Bids decide who wins and pays. Everything else can be briefly stale. One system can make both choices."
+    },
+    {
+      "id": "h5-113",
       "topic": "Interview Use",
       "q": "When should CAP come up in a system design interview?",
       "options": [
-        "In the deep dive, once the high-level design is drawn and agreed",
-        "During API design, when deciding what each endpoint returns",
-        "At the end, when summarizing trade-offs in the wrap-up",
-        "Early, while defining the non-functional requirements"
+        "In the final wrap-up",
+        "With the non-functional requirements",
+        "Only if the interviewer asks",
+        "Before any features are discussed"
       ],
-      "answer": 3,
-      "explain": "After the functional requirements, the consistency-or-availability choice is one of the first non-functional decisions, and it shapes the design.",
+      "answer": 1,
+      "explain": "Right after the features, decide consistency or availability. It shapes the rest of the design.",
       "level": "easy"
     },
     {
-      "id": "h5-20",
-      "topic": "Interview Use",
-      "q": "You are designing a URL shortener; a link never changes after it is created. Which stance fits the redirect path?",
+      "id": "h5-114",
+      "topic": "Consistency Levels",
+      "q": "A user edits their bio and must see it at once; others can see it later. What is enough?",
       "options": [
-        "Availability: a new link may lag briefly, but redirects should not fail",
-        "Consistency: each redirect must confirm the latest mapping in every region",
-        "Neither: CAP doesn't apply to systems that mostly serve reads",
-        "Consistency: links are permanent records, so they need strict ACID guarantees"
-      ],
-      "answer": 0,
-      "explain": "A just-created link reaching every replica a moment late is harmless, and a link never changes, so a stale copy is never wrong. A failed redirect is not harmless."
-    },
-    {
-      "id": "h5-21",
-      "topic": "Interview Use",
-      "q": "A candidate insists on strong consistency everywhere for a photo-sharing app. What is the strongest critique?",
-      "options": [
-        "Strong consistency can't be provided by any store that holds large image files",
-        "Nothing: strong consistency comes free with PostgreSQL, so it costs nothing here",
-        "Most features can lag briefly; consistency everywhere costs latency and uptime",
-        "Nothing: it's the safe default, and the only cost is a little extra storage"
-      ],
-      "answer": 2,
-      "explain": "Pay for consistency only where staleness hurts. Likes, feeds and profiles are fine a few seconds behind."
-    },
-    {
-      "id": "h5-22",
-      "topic": "Interview Use",
-      "q": "In an interview, you choose availability. What does that let you add to the design?",
-      "options": [
-        "Two-phase commit between the cache and the database on every single write",
-        "Async read replicas and change data capture, without waiting on every copy",
-        "A single primary database that serves every read as the source of truth",
-        "Synchronous replication to every region before each write is acknowledged"
-      ],
-      "answer": 1,
-      "explain": "Availability-first designs let data spread asynchronously. Two-phase commit and a single source of truth belong to consistency-first designs."
-    },
-    {
-      "id": "h5-23",
-      "topic": "Interview Use",
-      "q": "In an interview, you choose consistency. Which design choice follows?",
-      "options": [
-        "Serve reads from whichever async replica answers first, to cut latency",
-        "Propagate changes to caches and search later with change data capture",
-        "Let every region accept writes and merge the conflicts afterwards",
-        "Keep writes on one primary, or use distributed transactions"
+        "Strong consistency",
+        "Causal consistency",
+        "Partition tolerance",
+        "Read-your-own-writes"
       ],
       "answer": 3,
-      "explain": "Consistency-first designs keep a single source of truth or make every copy agree before a write completes."
+      "explain": "Read-your-own-writes shows users their own changes right away. Strong consistency for everyone would cost more than needed."
     },
     {
-      "id": "h5-24",
-      "topic": "Consistent Design",
-      "q": "Why do distributed transactions, used for consistency, raise latency?",
+      "id": "h5-115",
+      "topic": "Consistency Levels",
+      "q": "Which consistency model do most distributed databases use by default?",
       "options": [
-        "Each write waits until every participant confirms it can commit",
-        "Data must be compressed and checksummed before each node stores it",
-        "Reads are routed to the slowest replica so they see every write",
-        "Every write is retried on each node several times to guard against loss"
-      ],
-      "answer": 0,
-      "explain": "Two-phase commit keeps stores in sync by waiting for all of them. That waiting is the latency cost."
-    },
-    {
-      "id": "h5-25",
-      "topic": "Consistent Design",
-      "q": "A small internal finance tool needs strictly correct data and has modest traffic. What is the simplest consistent design?",
-      "options": [
-        "Replicas in several regions that accept writes and reconcile them later",
-        "A Redis cluster with async replication, for fast reads and quick failover",
-        "A single database instance acting as the one source of truth",
-        "Cassandra with tunable consistency, set to its fastest read level"
-      ],
-      "answer": 2,
-      "explain": "With modest traffic, one database avoids propagation problems entirely. Scale is the trade-off, and here it isn't needed."
-    },
-    {
-      "id": "h5-26",
-      "topic": "Consistent Design",
-      "q": "Which of these fits a consistency-first design?",
-      "options": [
-        "Cassandra with its default replication across several data centers",
-        "Google Spanner running transactions across regions",
-        "A Redis cluster whose replicas copy from the primary asynchronously",
-        "DynamoDB serving eventually consistent reads from any replica"
-      ],
-      "answer": 1,
-      "explain": "Spanner, like traditional relational databases, is a consistency-first choice. The others lean toward availability.",
-      "level": "easy"
-    },
-    {
-      "id": "h5-27",
-      "topic": "Consistent Design",
-      "q": "DynamoDB shows up on both the consistency and the availability side. Why?",
-      "options": [
-        "It can be set up for strongly consistent reads or tuned for availability",
-        "It is strongly consistent and fully available even during partitions",
-        "It switches between the two modes on its own whenever a partition starts",
-        "It is always consistent for writes and always available for reads"
-      ],
-      "answer": 0,
-      "explain": "Most modern distributed databases let you configure the trade-off. Pick the setting per use case."
-    },
-    {
-      "id": "h5-28",
-      "topic": "Available Design",
-      "q": "What does change data capture (CDC) do in an availability-first design?",
-      "options": [
-        "Blocks each write until every downstream copy confirms it has the change",
-        "Locks the changed rows on all replicas before the primary commits",
-        "Makes async replicas synchronous so caches never serve stale data",
-        "Streams changes from the primary to replicas and caches asynchronously"
+        "Strong consistency",
+        "Causal consistency",
+        "Read-your-own-writes",
+        "Eventual consistency"
       ],
       "answer": 3,
-      "explain": "CDC lets the primary keep serving while updates flow out later, so other copies become consistent eventually.",
-      "level": "easy"
+      "explain": "Copies converge over time. It is also what you get when you choose availability."
     },
     {
-      "id": "h5-29",
-      "topic": "Available Design",
-      "q": "A read-heavy app adds asynchronous read replicas. What does it gain and give up?",
+      "id": "h5-116",
+      "topic": "Choosing",
+      "q": "Choosing availability means the data may stay inconsistent forever.",
       "options": [
-        "Stronger consistency on reads, at the cost of slower writes on the primary",
-        "More read capacity and uptime, but replicas can lag behind the primary",
-        "Faster writes, since the primary hands each write off to a replica",
-        "Lower cost, but reads must still go to the primary to stay correct"
+        "True",
+        "False"
       ],
       "answer": 1,
-      "explain": "Async replicas spread reads and keep serving if one fails, but a replica may not have the latest write yet."
+      "explain": "Availability-first systems are eventually consistent: copies differ for a while, then converge."
     },
     {
-      "id": "h5-30",
-      "topic": "Available Design",
-      "q": "Which technology is a natural fit for an availability-first design?",
-      "options": [
-        "A single PostgreSQL instance holding every table",
-        "Google Spanner running transactions across regions",
-        "Cassandra replicated across several data centers",
-        "MySQL with two-phase commit between its shards"
-      ],
-      "answer": 2,
-      "explain": "Cassandra is built to stay available and become consistent eventually. The others favor consistency.",
-      "level": "easy"
-    },
-    {
-      "id": "h5-31",
-      "topic": "Available Design",
-      "q": "Search results come from an index fed by change data capture. A product was just renamed. What happens?",
-      "options": [
-        "Search may keep showing the old name briefly, until the change reaches the index",
-        "The rename is blocked until the search index confirms it has the change",
-        "The primary rolls the rename back if the index doesn't update in time",
-        "Search shows the new name at once, since CDC copies changes synchronously"
-      ],
-      "answer": 0,
-      "explain": "With CDC the index catches up after the primary. That brief lag is the accepted cost of staying available."
-    },
-    {
-      "id": "h5-32",
+      "id": "h5-117",
       "topic": "Mixed Needs",
-      "q": "An online auction site has bidding and photo browsing. Which split fits best?",
-      "options": [
-        "Availability for bids so none are lost; consistency for browsing photos",
-        "Consistency for both, since money is involved somewhere on the site",
-        "Availability for both, and reconcile conflicting bids after the fact",
-        "Consistency for placing bids, availability for browsing listings"
-      ],
-      "answer": 3,
-      "explain": "Bids decide who wins and pays, so they must be correct. Listing photos can be briefly stale without harm."
-    },
-    {
-      "id": "h5-33",
-      "topic": "Mixed Needs",
-      "q": "A bike-sharing app unlocks a specific bike and shows a map of nearby bikes. Which pairing fits?",
-      "options": [
-        "Availability for unlocking so riders aren't stuck; consistency for the map",
-        "Consistency for both, since each bike is a single physical item",
-        "Consistency for unlocking a bike, availability for the nearby-bikes map",
-        "Availability for both, and refund any double unlocks after the fact"
-      ],
-      "answer": 2,
-      "explain": "Two riders must not unlock the same bike. A map that is a few seconds old is fine."
-    },
-    {
-      "id": "h5-34",
-      "topic": "Mixed Needs",
-      "q": "A team insists the whole system must be labeled either \"CP\" or \"AP.\" What is the strongest critique?",
-      "options": [
-        "CAP applies only to databases, so the system as a whole needs no label",
-        "Different features in one system can make different choices",
-        "Labeling everything AP is the safer default, since most data can lag",
-        "Any system that touches payments must be labeled CP everywhere"
-      ],
-      "answer": 1,
-      "explain": "Real systems mix both: consistent where staleness hurts, available everywhere else."
-    },
-    {
-      "id": "h5-35",
-      "topic": "Mixed Needs",
-      "q": "A game has in-app purchases and a global leaderboard. Which needs consistency?",
-      "options": [
-        "In-app purchases, so the same currency can't be spent twice",
-        "The leaderboard, so every player sees the identical rank at once",
-        "Both, since players complain about any mismatch they notice",
-        "Neither, since a game can always tolerate a little lag"
-      ],
-      "answer": 0,
-      "explain": "Spending the same coins twice is a real error. A leaderboard a few seconds behind is harmless."
-    },
-    {
-      "id": "h5-36",
-      "topic": "Mixed Needs",
-      "q": "A collaborative document editor has an edit lock and a comment counter. Which needs consistency?",
-      "options": [
-        "The comment counter, so every viewer sees the same number",
-        "Both, since collaborators expect identical data everywhere",
-        "Neither, since document edits can always be merged later",
-        "The edit lock, so two people can't both think they hold it"
-      ],
-      "answer": 3,
-      "explain": "A lock that two people both hold defeats its purpose. A count that lags by a moment does not."
-    },
-    {
-      "id": "h5-37",
-      "topic": "Consistency Levels",
-      "q": "After posting a photo, a user refreshes and doesn't see it, though friends may see it later. What is the cheapest consistency level that fixes this for the poster?",
-      "options": [
-        "Causal consistency, so the post appears after related earlier events",
-        "Eventual consistency, so the photo shows up once replicas converge",
-        "Read-your-own-writes, so the poster sees their own update at once",
-        "Strong consistency for all users, so everyone sees it immediately"
-      ],
-      "answer": 2,
-      "explain": "Read-your-own-writes guarantees users see their own updates immediately, while others may see them later. Strong for everyone would be overkill."
-    },
-    {
-      "id": "h5-38",
-      "topic": "Consistency Levels",
-      "q": "What does causal consistency guarantee?",
-      "options": [
-        "Related events, like a post and its replies, appear in the same order to all",
-        "Every read returns the most recent write made anywhere in the system",
-        "Each user always sees their own writes right away, others maybe later",
-        "All replicas converge to the same value within a fixed time bound"
-      ],
-      "answer": 0,
-      "explain": "Causal consistency keeps cause before effect, like a reply after its question. Unrelated events may still differ in order.",
-      "level": "easy"
-    },
-    {
-      "id": "h5-39",
-      "topic": "Consistency Levels",
-      "q": "Which consistency model is the most expensive to provide?",
-      "options": [
-        "Eventual consistency, since replicas must keep reconciling in the background",
-        "Strong consistency, since every read must reflect the latest write",
-        "Causal consistency, since it must track which events depend on which",
-        "Read-your-own-writes, since each user's session must be routed carefully"
-      ],
-      "answer": 1,
-      "explain": "Making every read reflect the latest write needs the most coordination, which costs latency and availability.",
-      "level": "easy"
-    },
-    {
-      "id": "h5-40",
-      "topic": "Consistency Levels",
-      "q": "Which consistency model are you implicitly choosing when you prioritize availability?",
-      "options": [
-        "Strong consistency, served from whichever replica responds first",
-        "Causal consistency, since replicas still keep events in order",
-        "Eventual consistency, where replicas converge over time",
-        "Read-your-own-writes, since each user is pinned to one replica"
-      ],
-      "answer": 2,
-      "explain": "Serving reads without waiting for every copy means copies differ for a while, then converge."
-    },
-    {
-      "id": "h5-41",
-      "topic": "Consistency Levels",
-      "q": "A banking app shows account balances. Which consistency level fits?",
-      "options": [
-        "Read-your-own-writes: only the account owner needs fresh data",
-        "Causal: only related transactions need to appear in order",
-        "Eventual: balances will converge within a few seconds anyway",
-        "Strong: every read must reflect the latest transaction"
-      ],
-      "answer": 3,
-      "explain": "A stale balance can lead to overdrafts or double spending, so balances need the strongest guarantee."
-    },
-    {
-      "id": "h5-42",
-      "topic": "Consistency Levels",
-      "q": "In a support-ticket thread, some users see an agent's reply before the customer's question. Which guarantee is broken?",
-      "options": [
-        "Read-your-own-writes, since the customer may not see their own question",
-        "Causal consistency, since the reply depends on the question",
-        "Eventual consistency, since the replicas have not converged yet",
-        "Availability, since some replicas failed to answer in time"
-      ],
-      "answer": 1,
-      "explain": "The reply depends on the question, so it must never appear first; that ordering is causal consistency. Eventual consistency alone allows this anomaly."
-    },
-    {
-      "id": "h5-43",
-      "topic": "Consistency Levels",
-      "q": "Why not simply use strong consistency for everything?",
-      "options": [
-        "It costs latency and availability, which most features gain nothing from paying",
-        "It can't be offered by relational databases once they are replicated",
-        "It still allows stale reads whenever a network partition happens",
-        "It only works on a single machine, so it can't scale past one server"
-      ],
-      "answer": 0,
-      "explain": "Strong consistency is the most expensive model. Spend it on the few features where staleness truly hurts."
-    },
-    {
-      "id": "h5-44",
-      "topic": "Mixed Needs",
-      "q": "One system can choose availability for some features and consistency for others.",
+      "q": "One system can favor consistency for some features and availability for others.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "Mixing is common: consistent for bookings or payments, available for browsing and profiles."
+      "explain": "Common in practice: consistent for bookings or payments, available for browsing and profiles."
     },
     {
-      "id": "h5-45",
-      "topic": "Choose Availability",
-      "q": "Choosing availability means the data may never become consistent again.",
+      "id": "h5-118",
+      "topic": "Consistency Levels",
+      "q": "Strong consistency is the cheapest consistency model to provide.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "Availability-first systems are eventually consistent: copies differ for a while, then converge once updates spread."
+      "explain": "It is the most expensive: every read must reflect the latest write, which takes coordination."
     },
     {
-      "id": "h5-46",
-      "topic": "Partitions",
-      "q": "A system spread across several data centers can treat partition tolerance as optional.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Links between data centers will fail at some point, so partition tolerance is required. The real choice is C or A."
-    },
-    {
-      "id": "h5-47",
+      "id": "h5-119",
       "topic": "Consistency Levels",
-      "q": "Under eventual consistency, two users can see different values for the same record at the same moment.",
+      "q": "DNS is an example of an eventually consistent system.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "Replicas update at different times, so readers may briefly disagree until the data converges."
+      "explain": "DNS changes take time to reach every resolver, and briefly using an old address is acceptable."
     },
     {
-      "id": "h5-48",
-      "topic": "Consistent Design",
-      "q": "Strong consistency usually adds latency because writes wait for confirmations from other nodes.",
+      "id": "h5-120",
+      "topic": "Choosing",
+      "q": "Most systems can tolerate briefly stale data and should favor availability.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "Keeping every copy in agreement means waiting for them, which is slower than replying right away."
-    },
-    {
-      "id": "h5-49",
-      "topic": "Choose Availability",
-      "q": "Showing a slightly stale like count is a fair price for keeping a feed available during a partition.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "A like count that lags by a few seconds harms no one, while an error on the feed does."
-    },
-    {
-      "id": "h5-50",
-      "topic": "Consistency Levels",
-      "q": "Read-your-own-writes consistency guarantees that every user sees every update immediately.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "It only guarantees that you see your own updates right away. Other users may still see older data for a while."
+      "explain": "Only a few operations, like bookings and payments, need consistency. Most features are better off staying up."
     }
   ]
 }

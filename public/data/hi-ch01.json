@@ -792,6 +792,83 @@
       ],
       "answer": 0,
       "explain": "JWTs carry per-user context for user sessions. An API key identifies an app, not a person, and is meant for services and developers."
+    },
+    {
+      "id": "h1-61",
+      "topic": "HTTP Methods",
+      "q": "GET, PUT and DELETE are idempotent.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Repeating them leaves the server in the same state. POST and PATCH carry no such guarantee."
+    },
+    {
+      "id": "h1-62",
+      "topic": "HTTP Methods",
+      "q": "PATCH is idempotent, just like PUT.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "PATCH has no idempotency guarantee: \"set email to X\" is safe to repeat, but \"append an item to a list\" adds more on every call."
+    },
+    {
+      "id": "h1-63",
+      "topic": "Passing Data",
+      "q": "A required relationship belongs in the URL path; an optional filter belongs in a query parameter.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "For example /events/{id}/tickets for the parent, and /tickets?event_id=123 for an optional filter."
+    },
+    {
+      "id": "h1-64",
+      "topic": "API Types",
+      "q": "GraphQL is the safe default API style in most system design interviews.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "REST is the default. Reach for GraphQL when different clients need different fields and over-fetch."
+    },
+    {
+      "id": "h1-65",
+      "topic": "Errors & Evolution",
+      "q": "Adding a new field to an API response usually breaks existing clients.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Old clients ignore fields they do not know. Renaming, removing or changing the meaning of a field is what breaks them."
+    },
+    {
+      "id": "h1-66",
+      "topic": "JWT",
+      "q": "A JWT's payload is encrypted, so the client cannot read it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A JWT is signed, not encrypted. Anyone can read it; the signature only stops anyone from changing it."
+    },
+    {
+      "id": "h1-67",
+      "topic": "Pagination",
+      "q": "When new items are added mid-paging, cursor pagination stays more stable than offset pagination.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The cursor points at the last item seen, so inserts elsewhere do not shift results the way offsets do."
     }
   ]
 }

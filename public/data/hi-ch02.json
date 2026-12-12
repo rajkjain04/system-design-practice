@@ -658,6 +658,83 @@
       ],
       "answer": 2,
       "explain": "Cache hot, expensive reads. The rest is simpler to serve from the database."
+    },
+    {
+      "id": "h2-51",
+      "topic": "Eviction",
+      "q": "A TTL on its own replaces the need for an eviction policy like LRU.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A TTL makes data expire so it gets refreshed. LRU or LFU still decides what to drop when memory fills up."
+    },
+    {
+      "id": "h2-52",
+      "topic": "Cache Patterns",
+      "q": "Cache-aside only stores data that has actually been read.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Data enters the cache on a miss, so unread data never takes up memory. The cost is a slow first read."
+    },
+    {
+      "id": "h2-53",
+      "topic": "Cache Patterns",
+      "q": "Write-behind caching can lose writes if the cache fails before flushing to the database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Writes go to the cache first and reach the database later in batches, so unflushed writes live only in memory."
+    },
+    {
+      "id": "h2-54",
+      "topic": "Hot Keys",
+      "q": "A high cache hit rate prevents the hot key problem.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Every request for a hot key still lands on one cache node. Copy the key to several nodes or keep a local copy."
+    },
+    {
+      "id": "h2-55",
+      "topic": "Where to Cache",
+      "q": "An in-process cache is faster than Redis because it needs no network call.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It reads from the server's own memory. The catch: each server has its own copy, with no shared invalidation."
+    },
+    {
+      "id": "h2-56",
+      "topic": "Stampede",
+      "q": "Request coalescing lets one request rebuild an expired key while the others wait for its result.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Only one query hits the database per key, so a popular key expiring no longer floods it."
+    },
+    {
+      "id": "h2-57",
+      "topic": "Cache Patterns",
+      "q": "Read-through is the caching pattern interviewers usually expect you to propose.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Cache-aside is the default. Read-through needs special support and is rarely the interview answer."
     }
   ]
 }

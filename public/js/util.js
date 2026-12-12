@@ -19,6 +19,12 @@ export function shuffledIndexes(count, random = Math.random) {
   return shuffle(indexes, random);
 }
 
+/** A True/False question: exactly the options ["True", "False"], always shown in that order. */
+export function isTrueFalse(question) {
+  return Boolean(question) && Array.isArray(question.options) && question.options.length === 2 &&
+    question.options[0] === 'True' && question.options[1] === 'False';
+}
+
 /** True when `order` is a valid arrangement of the indexes 0..count-1. */
 export function isPermutation(order, count) {
   if (!Array.isArray(order) || order.length !== count) return false;

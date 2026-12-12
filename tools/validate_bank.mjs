@@ -199,6 +199,8 @@ function validateBank(filePath, books, limits) {
   let keyedQuestions = 0;
   let keyStrictlyLongest = 0;
   let easyCount = 0;
+  let trueFalseCount = 0;
+  let trueFalseTrue = 0;
 
   questions.forEach(function (question, index) {
     if (question === null || typeof question !== 'object' || Array.isArray(question)) {
@@ -248,9 +250,16 @@ function validateBank(filePath, books, limits) {
       report.stems.push({ tag: tag, normalised: normalised });
     }
 
-    let optionsOk = Array.isArray(question.options) && question.options.length === 4;
+    const trueFalse = Array.isArray(question.options) && question.options.length === 2 &&
+      question.options[0] === 'True' && question.options[1] === 'False';
+    if (trueFalse) {
+      trueFalseCount++;
+      if (question.answer === 0) trueFalseTrue++;
+      if (typeof question.q === 'string' && question.q.trim().endsWith('?')) warn(tag, 'a True/False stem should be a statement, not a question');
+    }
+    let optionsOk = Array.isArray(question.options) && (question.options.length === 4 || trueFalse);
     if (!optionsOk) {
-      error(tag, 'options must be an array of exactly 4 strings');
+      error(tag, 'options must be exactly 4 strings, or exactly ["True", "False"]');
     } else {
       const seenOptions = new Map();
       question.options.forEach(function (option, optionIndex) {
@@ -271,9 +280,10 @@ function validateBank(filePath, books, limits) {
       });
     }
 
-    const answerOk = Number.isInteger(question.answer) && question.answer >= 0 && question.answer <= 3;
-    if (!answerOk) error(tag, 'answer must be an integer 0 to 3 (0-based index into options)');
-    else keyCounts[question.answer]++;
+    const optionCount = trueFalse ? 2 : 4;
+    const answerOk = Number.isInteger(question.answer) && question.answer >= 0 && question.answer < optionCount;
+    if (!answerOk) error(tag, 'answer must be an integer 0 to ' + (optionCount - 1) + ' (0-based index into options)');
+    else if (!trueFalse) keyCounts[question.answer]++;
 
     if (typeof question.explain !== 'string' || !question.explain.trim()) {
       error(tag, 'explain must be a non-empty string');
@@ -292,7 +302,7 @@ function validateBank(filePath, books, limits) {
       if (!QUESTION_KEYS.includes(key)) warn(tag, 'unknown key "' + key + '"');
     }
 
-    if (optionsOk && answerOk) {
+    if (optionsOk && answerOk && !trueFalse) {
       keyedQuestions++;
       const lengths = question.options.map(function (option) { return charLength(option.trim()); });
       const keyLength = lengths[question.answer];
@@ -354,6 +364,8 @@ function validateBank(filePath, books, limits) {
     }
     if (easyCount === 0) warn('bank', 'no question is flagged "level": "easy"');
     if (easyCount / total > 0.3) warn('bank', percent(easyCount, total) + '% of questions are easy (max 30%)');
+    if (trueFalseCount > 10) warn('bank', trueFalseCount + ' True/False questions (aim for 5 to 10)');
+    if (trueFalseCount >= 4 && (trueFalseTrue === 0 || trueFalseTrue === trueFalseCount)) warn('bank', 'every True/False answer is the same; mix True and False');
   }
 
   if (text !== canonicalJson(bank)) {
@@ -369,6 +381,7 @@ function validateBank(filePath, books, limits) {
   report.summary.push('Key positions: ' + spread);
   report.summary.push('Key is the strictly longest option: ' + keyStrictlyLongest + ' of ' + keyedQuestions + ' (' + percent(keyStrictlyLongest, keyedQuestions) + '%)');
   report.summary.push('Easy: ' + easyCount + ' of ' + total + ' (' + percent(easyCount, total) + '%)');
+  report.summary.push('True/False: ' + trueFalseCount + ' (' + trueFalseTrue + ' true, ' + (trueFalseCount - trueFalseTrue) + ' false)');
   return report;
 }
 

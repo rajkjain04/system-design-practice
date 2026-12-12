@@ -657,6 +657,83 @@
       ],
       "answer": 2,
       "explain": "Consistent hashing limits how much data moves when you add capacity."
+    },
+    {
+      "id": "h3-51",
+      "topic": "Partition vs Shard",
+      "q": "Partitioning, like sharding, spreads a table across several machines.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Only sharding spans machines. Partitioning splits a table inside one database server, with no new machines."
+    },
+    {
+      "id": "h3-52",
+      "topic": "Hash",
+      "q": "Hash-based sharding is the default most interviewers assume.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It spreads keys evenly. Range and directory sharding are for specific needs."
+    },
+    {
+      "id": "h3-53",
+      "topic": "Hash",
+      "q": "With shard = hash(key) % N, adding one shard moves only a small fraction of keys.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Changing N remaps almost every key. Consistent hashing is what limits the movement to a small fraction."
+    },
+    {
+      "id": "h3-54",
+      "topic": "Hot Spots",
+      "q": "A better hash function fixes the celebrity hot-spot problem.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "One key always maps to one shard, however good the hash. Isolate the key or split it with a compound key."
+    },
+    {
+      "id": "h3-55",
+      "topic": "Directory",
+      "q": "Directory-based sharding adds a lookup to every request.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each request must ask the directory where the data lives, which adds latency and a critical point of failure."
+    },
+    {
+      "id": "h3-56",
+      "topic": "Transactions",
+      "q": "Two-phase commit is the preferred way to handle frequent cross-shard transactions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Keep related data on one shard so transactions stay local. Use sagas when you must cross shards; 2PC is slow and fragile."
+    },
+    {
+      "id": "h3-57",
+      "topic": "Shard Key",
+      "q": "A boolean column makes a poor shard key because it allows at most two shards.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Low cardinality caps how far the data can spread. A key like user_id has plenty of values."
     }
   ]
 }

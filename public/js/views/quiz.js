@@ -5,7 +5,7 @@
 import { h } from '../dom.js';
 import { currentId, isCurrentAnswered, isLastQuestion, tally, validOrder, withOrder } from '../session.js';
 import { describeOutcome } from '../srs.js';
-import { percent, plural, shuffledIndexes } from '../util.js';
+import { isTrueFalse, percent, plural, shuffledIndexes } from '../util.js';
 
 const AUTO_ADVANCE_MS = 1100;
 // A tap that comes right after the tap that changed the screen was not meant for what is there
@@ -72,7 +72,9 @@ export function quizView(ctx) {
   }
 
   // Options are shuffled every time a question is shown; the order is saved so a reload matches.
+  // True/False questions always read True, then False.
   let order = validOrder(session, question.options.length);
+  if (isTrueFalse(question)) order = [0, 1];
   if (!order) {
     order = shuffledIndexes(question.options.length);
     session = withOrder(session, order);

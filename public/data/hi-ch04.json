@@ -659,6 +659,83 @@
       ],
       "answer": 1,
       "explain": "Each step builds on the last. Denormalizing and sharding come at the end, and only if needed."
+    },
+    {
+      "id": "h4-51",
+      "topic": "DB Choice",
+      "q": "Most system design problems are best served by a relational database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "SQL is the default. Pick a specialized database only when a requirement clearly calls for it."
+    },
+    {
+      "id": "h4-52",
+      "topic": "Graph DB",
+      "q": "A social graph at Facebook scale can run on a relational database such as MySQL.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Facebook keeps its social graph in MySQL, which is why a graph database is almost never needed in an interview."
+    },
+    {
+      "id": "h4-53",
+      "topic": "Document DB",
+      "q": "With well-scoped interview requirements, an evolving schema is a strong reason to pick a document database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Scoped requirements mean the schema rarely evolves, so a relational database stays the default unless the interviewer says otherwise."
+    },
+    {
+      "id": "h4-54",
+      "topic": "Keys & Relations",
+      "q": "An email address makes a better primary key than a generated user ID.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Emails can change. A system-generated ID stays stable whatever happens to the business data."
+    },
+    {
+      "id": "h4-55",
+      "topic": "Keys & Relations",
+      "q": "A one-to-one relationship between two tables often means they should be merged.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "One-to-one relationships are rare and usually mean a table was split without need."
+    },
+    {
+      "id": "h4-56",
+      "topic": "Normalization",
+      "q": "In an interview, start with a denormalized schema and normalize only if needed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Start normalized and denormalize only when a real read problem needs it. Duplicated data is hard to keep consistent."
+    },
+    {
+      "id": "h4-57",
+      "topic": "Sharding",
+      "q": "Sharding by time range spreads writes evenly across shards.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "All new writes land on the newest range, making it a hot shard. Time ranges suit archival or analytics better."
     }
   ]
 }

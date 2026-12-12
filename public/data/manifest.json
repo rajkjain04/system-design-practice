@@ -126,29 +126,29 @@
           "chapter": 1,
           "title": "API Design",
           "file": "hi-ch01.json",
-          "count": 60,
-          "hash": "65f4039f"
+          "count": 67,
+          "hash": "ecef4c43"
         },
         {
           "chapter": 2,
           "title": "Caching",
           "file": "hi-ch02.json",
-          "count": 50,
-          "hash": "576587a8"
+          "count": 57,
+          "hash": "1ef70243"
         },
         {
           "chapter": 3,
           "title": "Sharding",
           "file": "hi-ch03.json",
-          "count": 50,
-          "hash": "6c22ea83"
+          "count": 57,
+          "hash": "104aaf50"
         },
         {
           "chapter": 4,
           "title": "Data Modeling",
           "file": "hi-ch04.json",
-          "count": 50,
-          "hash": "2e532bef"
+          "count": 57,
+          "hash": "c5350fab"
         }
       ]
     }

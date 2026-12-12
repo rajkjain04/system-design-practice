@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daysBetween, isPermutation, localDateKey, percent, plural, shuffle, shuffledIndexes, uuid } from '../../public/js/util.js';
+import { daysBetween, isPermutation, isTrueFalse, localDateKey, percent, plural, shuffle, shuffledIndexes, uuid } from '../../public/js/util.js';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -58,4 +58,12 @@ test('localDateKey is the device-local calendar day', () => {
   const date = new Date(2026, 0, 5, 23, 59, 59); // local time
   assert.equal(localDateKey(date.getTime()), '2026-01-05');
   assert.equal(localDateKey(date.getTime() + 1000), '2026-01-06');
+});
+
+test('isTrueFalse: only exactly ["True", "False"] counts, so those are never shuffled', () => {
+  assert.equal(isTrueFalse({ options: ['True', 'False'] }), true);
+  assert.equal(isTrueFalse({ options: ['False', 'True'] }), false);
+  assert.equal(isTrueFalse({ options: ['True', 'False', 'Maybe', 'Never'] }), false);
+  assert.equal(isTrueFalse({ options: ['true', 'false'] }), false);
+  assert.equal(isTrueFalse(null), false);
 });

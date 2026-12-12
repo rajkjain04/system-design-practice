@@ -3,33 +3,34 @@ import { expect, test } from '../helpers/fixtures.mjs';
 import { answer, chapterHash, expectView, finishSession, firstChapter, loadBank, loopCount, next, openApp, readQuiz, stored } from '../helpers/app.mjs';
 import { seedMixed } from '../helpers/seed.mjs';
 
-test('round size: 10 by default, 20 or All when chosen, and it sticks', async ({ page }) => {
+test('round size sets Practice new (10 by default, 20 or All); Practice all is always the whole chapter', async ({ page }) => {
   await openApp(page);
   const bank = await loadBank(page);
   const chapter = firstChapter(bank);
   const count = chapter.questions.length;
 
-  const lengthOfPracticeAll = async () => {
+  const lengthOf = async (button) => {
     await page.goto('/' + chapterHash(chapter));
     await expectView(page, 'chapter');
-    await page.getByRole('button', { name: /Practice all/ }).click();
+    await page.getByRole('button', { name: button }).click();
     const total = (await readQuiz(page)).total;
     await page.getByRole('button', { name: 'End session' }).click();
     await expectView(page, 'home');
     return total;
   };
 
-  expect(await lengthOfPracticeAll()).toBe(Math.min(10, count));
+  expect(await lengthOf(/Practice new/)).toBe(Math.min(10, count));
+  expect(await lengthOf(/Practice all/), 'Practice all ignores the round size').toBe(count);
 
   await page.goto('/#/settings');
   await expect(page.getByRole('group', { name: 'Round size' }).getByRole('button', { pressed: true })).toHaveText('10');
   await page.getByRole('group', { name: 'Round size' }).getByRole('button', { name: '20' }).click();
   await expect(page.getByRole('group', { name: 'Round size' }).getByRole('button', { pressed: true })).toHaveText('20');
-  expect(await lengthOfPracticeAll()).toBe(Math.min(20, count));
+  expect(await lengthOf(/Practice new/)).toBe(Math.min(20, count));
 
   await page.goto('/#/settings');
   await page.getByRole('group', { name: 'Round size' }).getByRole('button', { name: 'All' }).click();
-  expect(await lengthOfPracticeAll()).toBe(count);
+  expect(await lengthOf(/Practice new/)).toBe(count);
 
   await page.reload();
   expect((await stored(page, 'settings')).roundSize).toBe('all');

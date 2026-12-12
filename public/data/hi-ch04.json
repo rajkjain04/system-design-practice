@@ -1,0 +1,664 @@
+{
+  "book": "hi",
+  "chapter": 4,
+  "title": "Data Modeling",
+  "questions": [
+    {
+      "id": "h4-01",
+      "topic": "Interview Role",
+      "q": "In a system design interview, how complete should your data model be?",
+      "options": [
+        "Fully normalized, every column listed",
+        "A complete diagram with every constraint",
+        "Clear and enough for the requirements",
+        "Just entity names, with no fields or keys"
+      ],
+      "answer": 2,
+      "explain": "The bar is a schema that supports the design. A full schema belongs in a dedicated data modeling interview, not here."
+    },
+    {
+      "id": "h4-02",
+      "topic": "Interview Role",
+      "q": "When do core entities first come up in a system design interview?",
+      "options": [
+        "During the scaling deep dive",
+        "During requirements gathering",
+        "Right after picking the database",
+        "In the wrap-up at the very end"
+      ],
+      "answer": 1,
+      "explain": "You list core entities early. They usually map one-to-one to tables and become the backbone of the schema."
+    },
+    {
+      "id": "h4-03",
+      "topic": "Interview Role",
+      "q": "When you add a database in the high-level design, what should its schema sketch show?",
+      "options": [
+        "Every column with its exact SQL data type",
+        "The full CREATE TABLE statements for every table",
+        "Key fields, relationships, and indexing or partitioning",
+        "Sample rows of data for every single table"
+      ],
+      "answer": 2,
+      "explain": "That is enough to show the model will hold up under the main queries, without wasting time on detail."
+    },
+    {
+      "id": "h4-04",
+      "topic": "DB Choice",
+      "q": "Which database should you default to in a system design interview?",
+      "options": [
+        "A document database like MongoDB",
+        "A graph database like Neo4j",
+        "A wide-column store like Cassandra",
+        "A relational database like PostgreSQL"
+      ],
+      "answer": 3,
+      "explain": "SQL fits most problems. Switch only when a requirement clearly calls for a specialized model.",
+      "level": "easy"
+    },
+    {
+      "id": "h4-05",
+      "topic": "DB Choice",
+      "q": "Why is choosing an exotic database often a mistake in interviews?",
+      "options": [
+        "Interviewers will not discuss other databases",
+        "Exotic databases cannot hold related data",
+        "It adds complexity no requirement asked for",
+        "They are always slower than SQL for reads"
+      ],
+      "answer": 2,
+      "explain": "Knowing when other models fit shows judgement, but pick one only when a requirement points to it."
+    },
+    {
+      "id": "h4-06",
+      "topic": "Relational DB",
+      "q": "What makes relational databases the right tool for payments and inventory?",
+      "options": [
+        "Schema-less documents",
+        "Lookups by a single key",
+        "ACID transactions",
+        "Built-in graph traversal"
+      ],
+      "answer": 2,
+      "explain": "ACID guarantees stop double charges and overselling when strong consistency is required.",
+      "level": "easy"
+    },
+    {
+      "id": "h4-07",
+      "topic": "Relational DB",
+      "q": "How does a relational database enforce links between tables?",
+      "options": [
+        "With embedded documents",
+        "With column families",
+        "With duplicated rows",
+        "With foreign keys"
+      ],
+      "answer": 3,
+      "explain": "A foreign key points a row at another table's primary key, for example posts.user_id to users.id."
+    },
+    {
+      "id": "h4-08",
+      "topic": "Relational DB",
+      "q": "A feed query joins users, follows and posts, sorted by time. What is the risk at scale?",
+      "options": [
+        "SQL cannot sort joined rows by time",
+        "SQL cannot express this query at all",
+        "Joins break the ACID guarantees",
+        "Multi-table joins can get slow"
+      ],
+      "answer": 3,
+      "explain": "Joins make the query easy to write but costly at scale. Consider denormalized views, caching or precomputed results."
+    },
+    {
+      "id": "h4-09",
+      "topic": "Relational DB",
+      "q": "What is the usual criticism of relational databases, and is it fair?",
+      "options": [
+        "Scalability, but it is often exaggerated",
+        "Consistency, and it is a serious flaw in practice",
+        "Query power, which is very limited",
+        "Durability, since data is often lost"
+      ],
+      "answer": 0,
+      "explain": "Read replicas, sharding, connection pooling and caching let SQL scale. Facebook and Airbnb run on relational foundations."
+    },
+    {
+      "id": "h4-10",
+      "topic": "Relational DB",
+      "q": "Which techniques help a relational database scale?",
+      "options": [
+        "Dropping indexes, foreign keys and constraints",
+        "Moving every query to a graph database",
+        "Putting all rows into one giant table",
+        "Read replicas, sharding, pooling, caching"
+      ],
+      "answer": 3,
+      "explain": "Scaling depends on how you architect around the database, not only on which database you pick."
+    },
+    {
+      "id": "h4-11",
+      "topic": "Document DB",
+      "q": "How does data modeling change in a document database?",
+      "options": [
+        "Related data is nested inside documents",
+        "Each field becomes its own keyed table",
+        "Data is stored as nodes and edges",
+        "Every record must share fixed fields"
+      ],
+      "answer": 0,
+      "explain": "Embedding removes joins, but changing one embedded item means rewriting the document that holds it."
+    },
+    {
+      "id": "h4-12",
+      "topic": "Document DB",
+      "q": "Posts are embedded inside each user's document. What is the cost?",
+      "options": [
+        "Editing one post rewrites the user's document",
+        "Reading a user's posts now needs a join across tables",
+        "Posts can no longer hold a timestamp",
+        "Each user can now have only one post"
+      ],
+      "answer": 0,
+      "explain": "Embedding trades update complexity and extra storage for faster reads."
+    },
+    {
+      "id": "h4-13",
+      "topic": "Document DB",
+      "q": "Why is \"evolving schemas\" rarely a reason to choose a document DB in an interview?",
+      "options": [
+        "Document databases cannot change their schema later",
+        "SQL schemas can never be changed later",
+        "Interviewers do not allow NoSQL designs",
+        "The requirements are scoped to a fixed set"
+      ],
+      "answer": 3,
+      "explain": "Interview problems have a clear, small scope. Only consider a document DB if the interviewer says data shapes change often."
+    },
+    {
+      "id": "h4-14",
+      "topic": "Document DB",
+      "q": "Which data fits a document database better than SQL?",
+      "options": [
+        "Profiles whose shape varies a lot by user",
+        "Payments that must never double-charge",
+        "Sessions looked up by a single ID",
+        "Huge streams of time-ordered sensor data from devices"
+      ],
+      "answer": 0,
+      "explain": "Very different or deeply nested records would need many joins or sparse tables in SQL."
+    },
+    {
+      "id": "h4-15",
+      "topic": "Key-Value",
+      "q": "What is a key-value store good at?",
+      "options": [
+        "Queries that join many tables",
+        "Very fast lookups by an exact key",
+        "Walking relationships between entities",
+        "Aggregating data across time ranges"
+      ],
+      "answer": 1,
+      "explain": "It fetches a value by key extremely fast, but offers little querying beyond that.",
+      "level": "easy"
+    },
+    {
+      "id": "h4-16",
+      "topic": "Key-Value",
+      "q": "How is a key-value store like Redis usually used with SQL?",
+      "options": [
+        "As a cache in front, with SQL as the truth",
+        "As a full replacement for SQL tables",
+        "As the place where cross-table joins get computed",
+        "As a backup copy written once a day"
+      ],
+      "answer": 0,
+      "explain": "You get fast reads of hot data without giving up durability or rich queries."
+    },
+    {
+      "id": "h4-17",
+      "topic": "Key-Value",
+      "q": "How does using a key-value store shape your data model?",
+      "options": [
+        "Flat, with data copied under several keys",
+        "Normalized, with joins across keys",
+        "Nested, with secondary indexes",
+        "Nodes and edges with typed links"
+      ],
+      "answer": 0,
+      "explain": "Without joins you duplicate data for each access pattern. Reads are fast, but keeping copies consistent is hard."
+    },
+    {
+      "id": "h4-18",
+      "topic": "Key-Value",
+      "q": "Which data fits a key-value store best?",
+      "options": [
+        "Orders joining users, products, payments",
+        "Reports summing sales across months",
+        "Sessions and feature flags fetched by ID",
+        "Friend-of-friend queries on a social graph"
+      ],
+      "answer": 2,
+      "explain": "Anything fetched only by one identifier is a natural fit for a key-value store."
+    },
+    {
+      "id": "h4-19",
+      "topic": "Wide-Column",
+      "q": "Which workload suits a wide-column database like Cassandra?",
+      "options": [
+        "Payments needing transactions across many rows",
+        "Fetching one session by its ID",
+        "Small apps with a few complex joins",
+        "Huge write volumes, like event logs or IoT"
+      ],
+      "answer": 3,
+      "explain": "Wide-column stores are built for append-heavy, time-series and telemetry data."
+    },
+    {
+      "id": "h4-20",
+      "topic": "Wide-Column",
+      "q": "In a wide-column store, posts are keyed by (user_id, timestamp). Why are reads fast?",
+      "options": [
+        "Every post is copied to every node",
+        "Timestamps live in a separate secondary index table",
+        "Each post gets its own partition",
+        "A user's posts sit together, ready to scan"
+      ],
+      "answer": 3,
+      "explain": "Rows sharing a partition key are stored together, so writes append and reads scan one contiguous range."
+    },
+    {
+      "id": "h4-21",
+      "topic": "Wide-Column",
+      "q": "How is modeling for a wide-column store different from SQL?",
+      "options": [
+        "Fully normalized, with foreign keys between tables",
+        "Designed without looking at queries",
+        "Even more query-driven, with time central",
+        "Relationships stored as graph edges"
+      ],
+      "answer": 2,
+      "explain": "You often duplicate data across column families so each query has its own layout."
+    },
+    {
+      "id": "h4-22",
+      "topic": "Graph DB",
+      "q": "When should you pick a graph database in an interview?",
+      "options": [
+        "Almost never: SQL handles this well",
+        "Whenever users can follow each other",
+        "Whenever there are more than two tables",
+        "Whenever recommendations come up"
+      ],
+      "answer": 0,
+      "explain": "Even Facebook keeps its social graph in MySQL. A graph database adds complexity the interview rarely needs."
+    },
+    {
+      "id": "h4-23",
+      "topic": "Graph DB",
+      "q": "What does a graph database optimize for?",
+      "options": [
+        "Appending time-series data",
+        "Lookups by a single key",
+        "Traversing relationships",
+        "Flexible nested documents"
+      ],
+      "answer": 2,
+      "explain": "Data is stored as nodes and edges, so following links between entities is fast.",
+      "level": "easy"
+    },
+    {
+      "id": "h4-24",
+      "topic": "Requirements",
+      "q": "Which three factors drive schema design?",
+      "options": [
+        "Table count, column count, row count",
+        "Data volume, access patterns, consistency",
+        "Language, framework, cloud provider",
+        "Team size, budget, launch date"
+      ],
+      "answer": 1,
+      "explain": "Every schema technique, from keys to sharding, exists to serve these three factors."
+    },
+    {
+      "id": "h4-25",
+      "topic": "Requirements",
+      "q": "Which factor matters most when designing a schema?",
+      "options": [
+        "How the data will be queried",
+        "How many entities the system has",
+        "Which language the backend uses",
+        "How many engineers maintain it"
+      ],
+      "answer": 0,
+      "explain": "Access patterns decide your indexes, denormalization and shard keys."
+    },
+    {
+      "id": "h4-26",
+      "topic": "Requirements",
+      "q": "How do you work out which access patterns a schema must support?",
+      "options": [
+        "Count the columns in each table",
+        "Write out every possible SQL query",
+        "Copy the schema of a similar product",
+        "Ask what queries each API endpoint needs"
+      ],
+      "answer": 3,
+      "explain": "Your API endpoints already say what the data has to answer."
+    },
+    {
+      "id": "h4-27",
+      "topic": "Requirements",
+      "q": "An app has payments and an activity feed. How should their consistency needs shape the data?",
+      "options": [
+        "Payments keep ACID; the feed can be eventual",
+        "Both need strong consistency in one single database",
+        "Both can be eventually consistent anywhere",
+        "The feed needs ACID; payments can be eventual"
+      ],
+      "answer": 0,
+      "explain": "Strong consistency keeps related data together. Eventual consistency lets data spread across separate systems."
+    },
+    {
+      "id": "h4-28",
+      "topic": "Requirements",
+      "q": "How does data volume affect schema design?",
+      "options": [
+        "Large data always needs a graph database to scale",
+        "Small data should be fully denormalized",
+        "Volume only changes the backup schedule",
+        "Data split across stores needs separate schemas"
+      ],
+      "answer": 3,
+      "explain": "When parts of the data live on different systems, each needs its own schema and careful cross-references."
+    },
+    {
+      "id": "h4-29",
+      "topic": "Requirements",
+      "q": "Which is the strongest way to justify a schema choice in an interview?",
+      "options": [
+        "\"Likes can lag, so I'll store counts on posts\"",
+        "\"Big companies like Facebook usually design it this way\"",
+        "\"This is the most normalized option there is\"",
+        "\"This uses the newest kind of database\""
+      ],
+      "answer": 0,
+      "explain": "Tying a choice to access patterns or consistency needs shows reasoning instead of memorized patterns."
+    },
+    {
+      "id": "h4-30",
+      "topic": "Keys & Relations",
+      "q": "Why use a generated ID like user_id as a primary key instead of an email?",
+      "options": [
+        "Emails cannot be stored as primary keys",
+        "It stays stable when business data changes",
+        "A generated ID never needs an index",
+        "Emails are too short to stay unique"
+      ],
+      "answer": 1,
+      "explain": "Business data such as an email can change; a system-generated ID never needs to."
+    },
+    {
+      "id": "h4-31",
+      "topic": "Keys & Relations",
+      "q": "A user has many posts. What relationship is this?",
+      "options": [
+        "Many-to-many",
+        "One-to-one",
+        "One-to-many",
+        "Many-to-one-to-many"
+      ],
+      "answer": 2,
+      "explain": "One user row is referenced by many post rows through posts.user_id.",
+      "level": "easy"
+    },
+    {
+      "id": "h4-32",
+      "topic": "Keys & Relations",
+      "q": "Users like many posts, and posts are liked by many users. How is this modeled?",
+      "options": [
+        "A likes column on the users table",
+        "A user_id column on the posts table",
+        "A likes table holding user_id and post_id",
+        "A copy of every liked post stored on each user"
+      ],
+      "answer": 2,
+      "explain": "A many-to-many relationship needs a join table that references both sides."
+    },
+    {
+      "id": "h4-33",
+      "topic": "Keys & Relations",
+      "q": "Two tables have a one-to-one relationship. What does that often suggest?",
+      "options": [
+        "They need a join table between them",
+        "They must live on separate shards",
+        "They should both be denormalized",
+        "They should probably be merged"
+      ],
+      "answer": 3,
+      "explain": "One-to-one relationships are rare and usually mean a table was split without need."
+    },
+    {
+      "id": "h4-34",
+      "topic": "Keys & Relations",
+      "q": "What do foreign keys protect against?",
+      "options": [
+        "Slow reads on very large tables",
+        "Two users signing up with the same email address",
+        "Losing writes during a crash",
+        "Rows pointing at records that don't exist"
+      ],
+      "answer": 3,
+      "explain": "They enforce referential integrity, at the cost of a check on every insert and update."
+    },
+    {
+      "id": "h4-35",
+      "topic": "Keys & Relations",
+      "q": "Why do some companies drop foreign keys at very large scale?",
+      "options": [
+        "They stop indexes from being used on those columns",
+        "They only work on small tables",
+        "They create duplicate rows",
+        "Checking them on every write costs too much"
+      ],
+      "answer": 3,
+      "explain": "Integrity checks move into the application in exchange for faster writes."
+    },
+    {
+      "id": "h4-36",
+      "topic": "Keys & Relations",
+      "q": "Which tool makes the database reject a second account with the same email?",
+      "options": [
+        "A foreign key",
+        "An index on created_at",
+        "A UNIQUE constraint",
+        "A NOT NULL constraint"
+      ],
+      "answer": 2,
+      "explain": "UNIQUE, NOT NULL and CHECK keep data correct in the database itself, adding a little write overhead."
+    },
+    {
+      "id": "h4-37",
+      "topic": "Indexing",
+      "q": "What does a database index do?",
+      "options": [
+        "Finds rows without scanning the table",
+        "Copies the table to another machine",
+        "Keeps two tables in sync",
+        "Compresses rows to save disk"
+      ],
+      "answer": 0,
+      "explain": "Like the index of a book, it jumps straight to the matching rows.",
+      "level": "easy"
+    },
+    {
+      "id": "h4-38",
+      "topic": "Indexing",
+      "q": "How should you decide which columns to index in an interview?",
+      "options": [
+        "Index every column, just to be safe",
+        "Index what key queries filter or sort on",
+        "Index only each table's primary key",
+        "Index the columns that are rarely read"
+      ],
+      "answer": 1,
+      "explain": "Each index should back a real query, ideally one tied to an API endpoint."
+    },
+    {
+      "id": "h4-39",
+      "topic": "Indexing",
+      "q": "The endpoint GET /users/{id}/posts needs which index?",
+      "options": [
+        "posts.user_id",
+        "users.email",
+        "posts.content",
+        "likes.created_at"
+      ],
+      "answer": 0,
+      "explain": "The endpoint filters posts by their author, so posts.user_id is the column to index."
+    },
+    {
+      "id": "h4-40",
+      "topic": "Indexing",
+      "q": "Which index best serves \"a user's most recent posts\"?",
+      "options": [
+        "Two separate ones on content and email",
+        "A single index on posts.id",
+        "Composite on (user_id, created_at)",
+        "A UNIQUE constraint on created_at"
+      ],
+      "answer": 2,
+      "explain": "The composite index finds one user's posts already ordered by time."
+    },
+    {
+      "id": "h4-41",
+      "topic": "Normalization",
+      "q": "What does normalization mean?",
+      "options": [
+        "Copying data to wherever it is read",
+        "Storing each fact in exactly one place",
+        "Splitting tables across machines",
+        "Merging all data into one wide table"
+      ],
+      "answer": 1,
+      "explain": "Normalization prevents anomalies where one copy is updated and another is not.",
+      "level": "easy"
+    },
+    {
+      "id": "h4-42",
+      "topic": "Normalization",
+      "q": "A username is copied onto every post. What happens when the user renames?",
+      "options": [
+        "Only the users table needs to change",
+        "Every post must change, or data goes stale",
+        "The database cascades the new name to posts on its own",
+        "Posts keep the old name, which is fine"
+      ],
+      "answer": 1,
+      "explain": "This is the main cost of denormalization: updates fan out, and missing one leaves data inconsistent."
+    },
+    {
+      "id": "h4-43",
+      "topic": "Normalization",
+      "q": "What is the recommended starting point for a schema in an interview?",
+      "options": [
+        "Fully denormalized for fast reads",
+        "One table holding every entity",
+        "A key-value layout for every entity",
+        "Normalized, denormalizing only when needed"
+      ],
+      "answer": 3,
+      "explain": "Duplicated data causes consistency problems that are harder than the speed problems it solves."
+    },
+    {
+      "id": "h4-44",
+      "topic": "Normalization",
+      "q": "Which is a sensible place for denormalized data?",
+      "options": [
+        "A user's account balance",
+        "An audit log that snapshots data in time",
+        "The main users table",
+        "A stock count read at checkout to prevent overselling"
+      ],
+      "answer": 1,
+      "explain": "Snapshots and slow-changing aggregates do not suffer from update anomalies."
+    },
+    {
+      "id": "h4-45",
+      "topic": "Normalization",
+      "q": "You need fast denormalized reads but want a clean source of truth. What fits?",
+      "options": [
+        "Denormalizing the main database tables directly for reads",
+        "Dropping foreign keys from every table",
+        "Moving the data to a graph database",
+        "A denormalized cache in front of a normalized DB"
+      ],
+      "answer": 3,
+      "explain": "The cache holds precomputed joins and aggregates while the database stays normalized."
+    },
+    {
+      "id": "h4-46",
+      "topic": "Sharding",
+      "q": "Most queries are \"posts by user.\" Which shard key fits?",
+      "options": [
+        "created_at",
+        "post content",
+        "user_id",
+        "like count"
+      ],
+      "answer": 2,
+      "explain": "Sharding by the main access pattern keeps each user's posts on one database and avoids cross-shard queries."
+    },
+    {
+      "id": "h4-47",
+      "topic": "Sharding",
+      "q": "Why is sharding by time range risky for a write-heavy app?",
+      "options": [
+        "New writes all hit the latest shard",
+        "Old shards get every new write",
+        "Time values cannot be compared",
+        "Every read then needs a join"
+      ],
+      "answer": 0,
+      "explain": "The newest range becomes a hot shard. Time ranges suit archival or analytics workloads better."
+    },
+    {
+      "id": "h4-48",
+      "topic": "Sharding",
+      "q": "Posts are sharded by user_id. Why is a \"posts from people I follow\" timeline costly?",
+      "options": [
+        "It can only read from one shard",
+        "It must query many shards and merge them",
+        "It needs a graph database to work",
+        "It needs one global transaction across all shards"
+      ],
+      "answer": 1,
+      "explain": "The followed users live on different shards, so the feed becomes a fan-out query."
+    },
+    {
+      "id": "h4-49",
+      "topic": "Sharding",
+      "q": "Why must a shard key be chosen carefully up front?",
+      "options": [
+        "It can be swapped freely on each deploy",
+        "It only affects how fast writes are, not reads",
+        "It is hard to change and shapes every query",
+        "It only matters for taking backups"
+      ],
+      "answer": 2,
+      "explain": "Changing it later means moving data, so pick it from the primary access pattern."
+    },
+    {
+      "id": "h4-50",
+      "topic": "Interview Role",
+      "q": "In the high-level design, what order do you build the data model in?",
+      "options": [
+        "Shard key, indexes, DB type, then columns",
+        "DB type, columns, keys, indexes, then scale",
+        "Indexes, keys, columns, then the DB type",
+        "Denormalize, shard, then list the columns"
+      ],
+      "answer": 1,
+      "explain": "Each step builds on the last. Denormalizing and sharding come at the end, and only if needed."
+    }
+  ]
+}

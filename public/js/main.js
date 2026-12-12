@@ -203,7 +203,8 @@ function startSession(kind, bookKey, chapterNumber, after) {
     chapter: chapterNumber,
     title: sessionTitle(kind, chapterNumber),
     pool: pool,
-    roundSize: store.get('settings').roundSize,
+    // "Practice all" means the whole chapter in one go; the round-size setting applies to the rest.
+    roundSize: kind === 'all' ? 'all' : store.get('settings').roundSize,
     offset: offset,
     startedAt: new Date(sync.now()).toISOString(),
   });

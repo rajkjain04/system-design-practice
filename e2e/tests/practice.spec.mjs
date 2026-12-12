@@ -14,7 +14,7 @@ test('practice from scratch: a wrong first answer never comes back and the sessi
 
   const first = await readQuiz(page);
   const sessionLength = first.total;
-  expect(sessionLength).toBe(Math.min(10, chapter.questions.length)); // default round size
+  expect(sessionLength).toBe(chapter.questions.length); // Practice all = the whole chapter
   expect(first.position).toBe(1);
   expect(first.id, 'practising from scratch starts at the first question of the chapter').toBe(chapter.questions[0].id);
 

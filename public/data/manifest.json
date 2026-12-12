@@ -142,6 +142,13 @@
           "file": "hi-ch03.json",
           "count": 50,
           "hash": "6c22ea83"
+        },
+        {
+          "chapter": 4,
+          "title": "Data Modeling",
+          "file": "hi-ch04.json",
+          "count": 50,
+          "hash": "2e532bef"
         }
       ]
     }

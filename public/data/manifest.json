@@ -156,6 +156,13 @@
           "file": "hi-ch05.json",
           "count": 20,
           "hash": "99bc5331"
+        },
+        {
+          "chapter": 6,
+          "title": "Consistent Hashing",
+          "file": "hi-ch06.json",
+          "count": 20,
+          "hash": "add7c060"
         }
       ]
     }

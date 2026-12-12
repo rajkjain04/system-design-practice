@@ -1,0 +1,260 @@
+{
+  "book": "hi",
+  "chapter": 6,
+  "title": "Consistent Hashing",
+  "questions": [
+    {
+      "id": "h6-01",
+      "topic": "The Problem",
+      "q": "What problem does consistent hashing solve?",
+      "options": [
+        "Reshuffling data when servers change",
+        "Choosing which column to shard by",
+        "Keeping replicas strongly consistent",
+        "Encrypting data spread across servers"
+      ],
+      "answer": 0,
+      "explain": "With plain modulo hashing, adding or removing a server reshuffles almost every key. Consistent hashing keeps most keys where they are.",
+      "level": "easy"
+    },
+    {
+      "id": "h6-02",
+      "topic": "Modulo Hashing",
+      "q": "With hash(key) % N, what happens when one server fails?",
+      "options": [
+        "Only the failed server's keys move",
+        "Nothing moves until the server recovers",
+        "Most keys map to a different server",
+        "Keys shift to the next server only"
+      ],
+      "answer": 2,
+      "explain": "N changes, so the result of the modulo changes for nearly every key, not just the failed server's."
+    },
+    {
+      "id": "h6-03",
+      "topic": "Modulo Hashing",
+      "q": "Why is moving most of the data at once a problem?",
+      "options": [
+        "It permanently deletes the data",
+        "It spikes load and slows requests",
+        "It changes the hash function",
+        "It forces you to pick a new shard key"
+      ],
+      "answer": 1,
+      "explain": "Every server is busy copying data at the same time, so users see slow responses or errors."
+    },
+    {
+      "id": "h6-04",
+      "topic": "Hash Ring",
+      "q": "On a hash ring, how do you find which server owns a key?",
+      "options": [
+        "Hash it and take it mod the server count",
+        "Look it up in a directory table",
+        "Walk counterclockwise to any server",
+        "Hash it, then walk clockwise to a server"
+      ],
+      "answer": 3,
+      "explain": "Keys and servers share one circle. A key belongs to the first server found moving clockwise from its hash.",
+      "level": "easy"
+    },
+    {
+      "id": "h6-05",
+      "topic": "Hash Ring",
+      "q": "When a server is added to a hash ring, which keys move?",
+      "options": [
+        "All keys on every server",
+        "Only keys in its slice of the ring",
+        "Half the keys on each existing server",
+        "Every key with an even hash value"
+      ],
+      "answer": 1,
+      "explain": "The new server only takes the keys between itself and the server before it. Everything else stays put."
+    },
+    {
+      "id": "h6-06",
+      "topic": "Virtual Nodes",
+      "q": "What are virtual nodes?",
+      "options": [
+        "Idle backup servers",
+        "Servers running as VMs",
+        "Several ring positions per server",
+        "Copies of each key on every server"
+      ],
+      "answer": 2,
+      "explain": "Each physical server appears at many points on the ring, so its share of keys is spread around the circle.",
+      "level": "easy"
+    },
+    {
+      "id": "h6-07",
+      "topic": "Virtual Nodes",
+      "q": "How are a server's virtual node positions usually created?",
+      "options": [
+        "By picking evenly spaced points by hand",
+        "By hashing its IP address once",
+        "By assigning it random keys",
+        "By hashing variants of its name"
+      ],
+      "answer": 3,
+      "explain": "Hashing names like DB1-vn1, DB1-vn2 scatters a server's positions so they mix with other servers' positions."
+    },
+    {
+      "id": "h6-08",
+      "topic": "Virtual Nodes",
+      "q": "With virtual nodes, where does a newly added server get its data from?",
+      "options": [
+        "Everything from its one clockwise neighbor",
+        "A small slice from many servers",
+        "Nothing until a server fails",
+        "An equal copy of every key"
+      ],
+      "answer": 1,
+      "explain": "Its many positions sit all around the ring, so it relieves many servers a little instead of one server a lot."
+    },
+    {
+      "id": "h6-09",
+      "topic": "Hot Spots",
+      "q": "Keys are spread evenly, but one key gets huge traffic. Why doesn't consistent hashing fix that?",
+      "options": [
+        "It balances where keys go, not traffic",
+        "It only balances writes",
+        "Hot keys get rehashed each request",
+        "The ring is too small for hot keys"
+      ],
+      "answer": 0,
+      "explain": "One key always lands on one server. Even key placement says nothing about how often each key is read."
+    },
+    {
+      "id": "h6-10",
+      "topic": "Hot Spots",
+      "q": "Which pairing is right?",
+      "options": [
+        "Virtual nodes fix uneven traffic; replication fixes uneven keys",
+        "Both virtual nodes and replication fix uneven traffic",
+        "Both virtual nodes and replication fix uneven keys",
+        "Virtual nodes fix uneven keys; replication fixes uneven traffic"
+      ],
+      "answer": 3,
+      "explain": "Virtual nodes prevent structural imbalance. Replicating or salting hot keys prevents workload imbalance."
+    },
+    {
+      "id": "h6-11",
+      "topic": "Hot Spots",
+      "q": "A hot key is salted into 10 sub-keys on different servers. What is the cost?",
+      "options": [
+        "Writes can no longer be hashed",
+        "The ring must be rebuilt",
+        "Reads must gather all 10 sub-keys",
+        "Each sub-key needs its own new server"
+      ],
+      "answer": 2,
+      "explain": "Salting spreads the load, but a read now scatters across the sub-keys and combines the results."
+    },
+    {
+      "id": "h6-12",
+      "topic": "Replication",
+      "q": "Why do systems like Cassandra pair consistent hashing with replication?",
+      "options": [
+        "Replicas serve reads if a node fails",
+        "The ring then needs fewer positions on it",
+        "Keys no longer need to be hashed",
+        "Writes can skip the ring entirely"
+      ],
+      "answer": 0,
+      "explain": "With copies on nearby nodes, a failure doesn't require moving data before reads continue."
+    },
+    {
+      "id": "h6-13",
+      "topic": "Real World",
+      "q": "Besides databases, where else is consistent hashing used?",
+      "options": [
+        "Storing user passwords",
+        "Caches, message brokers and CDNs",
+        "Checking file downloads",
+        "Building B-tree indexes"
+      ],
+      "answer": 1,
+      "explain": "Anything that spreads data or requests over a changing set of servers can use it."
+    },
+    {
+      "id": "h6-14",
+      "topic": "Interview Use",
+      "q": "Your design uses DynamoDB. How much should you say about consistent hashing?",
+      "options": [
+        "Build the ring step by step",
+        "Derive the virtual node math",
+        "Skip it: DynamoDB doesn't shard",
+        "Just note it's used under the hood"
+      ],
+      "answer": 3,
+      "explain": "Managed databases handle data distribution. Save the deep dive for infrastructure questions."
+    },
+    {
+      "id": "h6-15",
+      "topic": "Interview Use",
+      "q": "Which interview question most calls for a deep dive on consistent hashing?",
+      "options": [
+        "Design a URL shortener on DynamoDB",
+        "Design a to-do list app",
+        "Design a blog on one Postgres",
+        "Design a distributed cache from scratch"
+      ],
+      "answer": 3,
+      "explain": "When you build the distributed storage layer yourself, how keys map to nodes is the core of the design."
+    },
+    {
+      "id": "h6-16",
+      "topic": "Hot Spots",
+      "q": "Consistent hashing balances request traffic, not just how keys are spread.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It only spreads keys. A popular key still sends all its traffic to one server."
+    },
+    {
+      "id": "h6-17",
+      "topic": "Virtual Nodes",
+      "q": "Without virtual nodes, one server failing can double its neighbor's load.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "All of the failed server's keys go to the next server clockwise, which then holds two shares."
+    },
+    {
+      "id": "h6-18",
+      "topic": "Real World",
+      "q": "Consistent hashing is only useful for databases.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is also used for caches, message brokers, CDNs and groups of app servers."
+    },
+    {
+      "id": "h6-19",
+      "topic": "Virtual Nodes",
+      "q": "More virtual nodes per server generally gives a more even spread of data.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "More positions per server smooth out each server's share of the ring."
+    },
+    {
+      "id": "h6-20",
+      "topic": "Interview Use",
+      "q": "In most system design interviews, you need to implement consistent hashing yourself.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Usually you just note that the database uses it. Go deep only when designing the storage layer yourself."
+    }
+  ]
+}

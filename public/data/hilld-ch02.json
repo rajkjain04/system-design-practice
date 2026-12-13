@@ -1,0 +1,637 @@
+{
+  "book": "hilld",
+  "chapter": 2,
+  "title": "Correctness",
+  "questions": [
+    {
+      "id": "l2-01",
+      "topic": "Core Problem",
+      "q": "What is a correctness problem in concurrent code?",
+      "options": [
+        "Threads running too slowly",
+        "Threads waiting on each other forever",
+        "Threads corrupting shared state",
+        "Running out of threads to use"
+      ],
+      "answer": 2,
+      "explain": "Correctness is about wrong results: double bookings, lost updates, missing deposits. Waiting forever is deadlock, a different problem.",
+      "level": "easy"
+    },
+    {
+      "id": "l2-02",
+      "topic": "Core Problem",
+      "q": "Why do correctness bugs often slip into production unnoticed?",
+      "options": [
+        "They always crash the program",
+        "Wrong results, with no errors",
+        "They only appear at startup",
+        "The compiler rejects them"
+      ],
+      "answer": 1,
+      "explain": "Nothing errors out. A counter just reads 847 instead of 1000, so the bug can hide until someone checks the numbers.",
+      "level": "easy"
+    },
+    {
+      "id": "l2-03",
+      "topic": "Core Problem",
+      "q": "Which of these is NOT a check-then-act situation?",
+      "options": [
+        "Booking a seat if it is free",
+        "Admitting a request if under the limit",
+        "Incrementing a page-view counter",
+        "Adding to a cache if there is room"
+      ],
+      "answer": 2,
+      "explain": "A counter always writes (read-modify-write). The others act only if a check passed, and the check can go stale."
+    },
+    {
+      "id": "l2-04",
+      "topic": "Coarse Locks",
+      "q": "What does Python's `with lock:` guarantee?",
+      "options": [
+        "The lock is never contended",
+        "It always unlocks on exit",
+        "The block runs on its own thread",
+        "The block is retried if it fails"
+      ],
+      "answer": 1,
+      "explain": "The context manager acquires on entry and always releases on exit, so you can't forget to unlock.",
+      "level": "easy"
+    },
+    {
+      "id": "l2-05",
+      "topic": "Coarse Locks",
+      "q": "What is the main downside of one lock guarding all seat bookings?",
+      "options": [
+        "Unrelated bookings still wait",
+        "Two users can book the same seat",
+        "The lock can deadlock with itself",
+        "It uses too much memory"
+      ],
+      "answer": 0,
+      "explain": "One lock serializes everything, even operations that don't conflict. That costs throughput, not correctness."
+    },
+    {
+      "id": "l2-06",
+      "topic": "Coarse Locks",
+      "q": "When does coarse-grained locking fit best?",
+      "options": [
+        "Operations that take several seconds each",
+        "Short critical sections, moderate contention",
+        "Thousands of machine requests per second",
+        "Code that only ever runs on one thread"
+      ],
+      "answer": 1,
+      "explain": "Milliseconds of work and modest concurrency, which covers most human-triggered features, is exactly what one lock handles well."
+    },
+    {
+      "id": "l2-07",
+      "topic": "Coarse Locks",
+      "q": "A parking lot assigns spots to arriving cars. Which locking choice fits?",
+      "options": [
+        "A lock per spot from the start",
+        "An atomic flag for each spot",
+        "One lock around find-and-assign",
+        "No lock, since cars arrive seconds apart"
+      ],
+      "answer": 2,
+      "explain": "Cars arrive slowly, so one lock is plenty. Skipping the lock still allows two threads to grab one spot at the same instant."
+    },
+    {
+      "id": "l2-08",
+      "topic": "Lock Mistakes",
+      "q": "What is the rule for which lock protects an invariant?",
+      "options": [
+        "All operations on it share one lock",
+        "Each method gets its own lock",
+        "Only writes need the lock, not reads",
+        "Use whichever lock is fastest"
+      ],
+      "answer": 0,
+      "explain": "Different locks don't exclude each other. If two operations share an invariant, they must share a lock."
+    },
+    {
+      "id": "l2-09",
+      "topic": "Lock Mistakes",
+      "q": "A method reads shared state without the lock because \"it is only a read.\" What can go wrong?",
+      "options": [
+        "Reads always see the latest value",
+        "It will cause a deadlock",
+        "It may see half-updated data",
+        "Nothing: reads can't cause bugs"
+      ],
+      "answer": 2,
+      "explain": "A reader that skips the lock can observe the state in the middle of another thread's update."
+    },
+    {
+      "id": "l2-10",
+      "topic": "Read-Write Locks",
+      "q": "Which workload suits a read-write lock?",
+      "options": [
+        "A counter updated on every request",
+        "Config read often, changed daily",
+        "A queue with equal puts and takes",
+        "A balance updated as often as read"
+      ],
+      "answer": 1,
+      "explain": "Read-write locks pay off when reads vastly outnumber writes, so readers rarely wait.",
+      "level": "easy"
+    },
+    {
+      "id": "l2-11",
+      "topic": "Read-Write Locks",
+      "q": "Reads and writes are roughly 50/50. Which lock is usually faster?",
+      "options": [
+        "A read-write lock",
+        "A semaphore",
+        "A plain mutex",
+        "One lock per reader"
+      ],
+      "answer": 2,
+      "explain": "With frequent writes, the extra bookkeeping of a read-write lock costs more than it saves."
+    },
+    {
+      "id": "l2-12",
+      "topic": "Read-Write Locks",
+      "q": "Why can many readers share a read-write lock at once?",
+      "options": [
+        "Readers copy all the data first",
+        "Readers run one at a time anyway",
+        "Writers are disabled while it exists",
+        "Reads don't change the data"
+      ],
+      "answer": 3,
+      "explain": "Readers don't modify anything, so they can overlap. Only a writer needs the lock to itself."
+    },
+    {
+      "id": "l2-13",
+      "topic": "Fine-Grained Locks",
+      "q": "What does fine-grained locking buy you?",
+      "options": [
+        "No chance of deadlock",
+        "Unrelated items run in parallel",
+        "Simpler code than one lock",
+        "Faster updates of a single item"
+      ],
+      "answer": 1,
+      "explain": "Threads only wait when they want the same item. The cost is more complexity and deadlock risk."
+    },
+    {
+      "id": "l2-14",
+      "topic": "Fine-Grained Locks",
+      "q": "Locks are created per seat on demand. What extra work does that bring?",
+      "options": [
+        "The map of locks keeps growing",
+        "Every booking now needs two locks",
+        "Reading a seat becomes impossible",
+        "Seats can be double-booked again"
+      ],
+      "answer": 0,
+      "explain": "A map of locks grows with each new key. For unbounded keys you may need to clean up unused locks."
+    },
+    {
+      "id": "l2-15",
+      "topic": "Fine-Grained Locks",
+      "q": "A connection pool serves thousands of queries per second. Which locking fits?",
+      "options": [
+        "One global lock",
+        "Per-connection locks",
+        "No locks at all",
+        "A read-write lock"
+      ],
+      "answer": 1,
+      "explain": "High machine-driven traffic on independent connections is where one global lock becomes a bottleneck."
+    },
+    {
+      "id": "l2-16",
+      "topic": "Deadlock",
+      "q": "What is a deadlock?",
+      "options": [
+        "Threads stuck waiting on each other",
+        "A thread that keeps losing the lock",
+        "Two threads updating one counter",
+        "A lock released too early"
+      ],
+      "answer": 0,
+      "explain": "Each thread holds something the other needs, so neither can proceed. Repeatedly losing the lock is starvation.",
+      "level": "easy"
+    },
+    {
+      "id": "l2-17",
+      "topic": "Deadlock",
+      "q": "Thread A holds lock X and wants Y, while thread B holds Y and wants X. What prevents this?",
+      "options": [
+        "Add a third lock, Z",
+        "Release X right after taking Y",
+        "Switch X to a read-write lock",
+        "Every thread takes X before Y"
+      ],
+      "answer": 3,
+      "explain": "A single global order for taking locks makes the circular wait impossible."
+    },
+    {
+      "id": "l2-18",
+      "topic": "Deadlock",
+      "q": "Money transfers lock both accounts. Which order avoids deadlock?",
+      "options": [
+        "Lock the sender's account first",
+        "Lock the smaller account ID first",
+        "Lock the receiver's account first",
+        "Lock the less busy account first"
+      ],
+      "answer": 1,
+      "explain": "Sender-first deadlocks when two transfers go in opposite directions. A fixed order based on the IDs never does."
+    },
+    {
+      "id": "l2-19",
+      "topic": "Deadlock",
+      "q": "How does deadlock differ from starvation?",
+      "options": [
+        "Deadlock: one keeps losing. Starvation: no one moves",
+        "They are two names for one problem",
+        "Deadlock only happens with read locks",
+        "Deadlock: no one moves. Starvation: one keeps losing"
+      ],
+      "answer": 3,
+      "explain": "In a deadlock nobody progresses. In starvation others progress while one thread never gets its turn."
+    },
+    {
+      "id": "l2-20",
+      "topic": "Atomics & CAS",
+      "q": "Which job suits an atomic integer?",
+      "options": [
+        "Reserving a seat and charging a card",
+        "Counting total bookings",
+        "Moving money between accounts",
+        "Updating a balance and its history"
+      ],
+      "answer": 1,
+      "explain": "Atomics protect one variable. The others need several values changed together, which takes a lock.",
+      "level": "easy"
+    },
+    {
+      "id": "l2-21",
+      "topic": "Atomics & CAS",
+      "q": "A compare-and-swap fails. What does that tell you?",
+      "options": [
+        "The CPU doesn't support atomics",
+        "The value has been corrupted",
+        "Someone changed it first",
+        "Another thread holds a lock on it"
+      ],
+      "answer": 2,
+      "explain": "CAS writes only if the value still matches what you read. A failure means someone got there first, so re-read and decide again."
+    },
+    {
+      "id": "l2-22",
+      "topic": "Atomics & CAS",
+      "q": "Why are CAS-based updates called optimistic?",
+      "options": [
+        "They retry only if a conflict occurs",
+        "They always succeed on the first try",
+        "They lock before every read",
+        "They skip checking the current value"
+      ],
+      "answer": 0,
+      "explain": "You do the work assuming nobody interferes and only retry when the CAS shows someone did."
+    },
+    {
+      "id": "l2-23",
+      "topic": "Atomics & CAS",
+      "q": "When does a CAS retry loop perform poorly?",
+      "options": [
+        "Under low contention",
+        "On a single variable",
+        "Under heavy contention",
+        "When values rarely change"
+      ],
+      "answer": 2,
+      "explain": "Many threads racing for one value make most CAS attempts fail and retry. Under low contention most succeed at once."
+    },
+    {
+      "id": "l2-24",
+      "topic": "Atomics & CAS",
+      "q": "Why does Python code need a lock to safely increment a shared counter?",
+      "options": [
+        "The GIL makes += atomic anyway",
+        "Python threads can't share memory",
+        "Locks are faster than atomics there",
+        "Python has no built-in atomics"
+      ],
+      "answer": 3,
+      "explain": "The GIL does not make += atomic, and Python lacks native atomic integers, so a lock stands in for one."
+    },
+    {
+      "id": "l2-25",
+      "topic": "Atomics & CAS",
+      "q": "A hit counter is the only shared field. What is the lightest safe choice?",
+      "options": [
+        "A read-write lock",
+        "A new lock per request",
+        "Thread confinement",
+        "An atomic increment"
+      ],
+      "answer": 3,
+      "explain": "One variable, one operation: an atomic does it without lock overhead."
+    },
+    {
+      "id": "l2-26",
+      "topic": "Confinement",
+      "q": "How does thread confinement avoid race conditions?",
+      "options": [
+        "Threads take turns using one lock",
+        "Data is copied on every read",
+        "Data is never shared",
+        "Threads run on separate machines"
+      ],
+      "answer": 2,
+      "explain": "If data is never shared, there is nothing to race on, so no locks are needed for it."
+    },
+    {
+      "id": "l2-27",
+      "topic": "Confinement",
+      "q": "Thread 1 owns sections A-M and thread 2 owns N-Z. What still needs coordination?",
+      "options": [
+        "Booking two seats in section C",
+        "Reading one seat in section P",
+        "Nothing, since there are no locks",
+        "Booking seats in both halves at once"
+      ],
+      "answer": 3,
+      "explain": "Work inside one partition is safe. Anything spanning partitions brings coordination back."
+    },
+    {
+      "id": "l2-28",
+      "topic": "Confinement",
+      "q": "When is thread confinement worth raising in an LLD interview?",
+      "options": [
+        "As the default first answer",
+        "When pushed hard on lock contention",
+        "For a single shared counter",
+        "For any user-triggered feature"
+      ],
+      "answer": 1,
+      "explain": "It trades locking for architectural complexity, so it is usually overkill unless scale is the topic."
+    },
+    {
+      "id": "l2-29",
+      "topic": "Check-Then-Act",
+      "q": "An LRU cache capped at 1,000 items checks its size, then inserts. Two threads insert at 999. What happens?",
+      "options": [
+        "The cache ends up with 1,001 items",
+        "One insert fails with an error",
+        "The cache evicts both new items",
+        "The two threads deadlock"
+      ],
+      "answer": 0,
+      "explain": "Both threads saw room before either inserted, so the cap was exceeded."
+    },
+    {
+      "id": "l2-30",
+      "topic": "Check-Then-Act",
+      "q": "Two threads both see a file is not downloading, and both start downloading it. Which bug is this?",
+      "options": [
+        "Read-modify-write",
+        "Deadlock",
+        "Starvation",
+        "Check-then-act"
+      ],
+      "answer": 3,
+      "explain": "The action depended on a check that another thread made false in the meantime.",
+      "level": "easy"
+    },
+    {
+      "id": "l2-31",
+      "topic": "Check-Then-Act",
+      "q": "Lazily creating a singleton without a lock is which kind of bug?",
+      "options": [
+        "Read-modify-write",
+        "Deadlock",
+        "Busy-waiting",
+        "Check-then-act"
+      ],
+      "answer": 3,
+      "explain": "\"If no instance, create one\" can run in two threads at once and create two instances.",
+      "level": "easy"
+    },
+    {
+      "id": "l2-32",
+      "topic": "Check-Then-Act",
+      "q": "What is the general fix for a check-then-act bug?",
+      "options": [
+        "Re-check after acting",
+        "One lock held across check and action",
+        "A separate lock for each step",
+        "A short sleep between the steps"
+      ],
+      "answer": 1,
+      "explain": "The check must still be true when you act, so both steps run under the same held lock."
+    },
+    {
+      "id": "l2-33",
+      "topic": "Read-Modify-Write",
+      "q": "What goes wrong in a read-modify-write race?",
+      "options": [
+        "One update overwrites another",
+        "A thread waits forever",
+        "A lock is never released",
+        "A thread acts on a stale condition"
+      ],
+      "answer": 0,
+      "explain": "Two threads compute from the same old value, so one update vanishes. Acting on a stale condition is check-then-act."
+    },
+    {
+      "id": "l2-34",
+      "topic": "Read-Modify-Write",
+      "q": "Deposits of $50 and $500 hit a $100 balance at once, with no lock. Which final balance shows a lost update?",
+      "options": [
+        "$650",
+        "$700",
+        "$750",
+        "$600"
+      ],
+      "answer": 3,
+      "explain": "$650 is correct. $600 means the $50 deposit read $100 and was then overwritten by the $500 deposit."
+    },
+    {
+      "id": "l2-35",
+      "topic": "Read-Modify-Write",
+      "q": "Two threads sell the last t-shirt: both read a quantity of 1 and both decrement. Which bugs are combined?",
+      "options": [
+        "Check-then-act and read-modify-write",
+        "Deadlock and starvation",
+        "Only read-modify-write",
+        "Only check-then-act"
+      ],
+      "answer": 0,
+      "explain": "Checking the stock and then decrementing it combines both patterns, so one lock must cover the whole thing."
+    },
+    {
+      "id": "l2-36",
+      "topic": "Interview Use",
+      "q": "In an interview, which question best uncovers correctness bugs?",
+      "options": [
+        "How many threads will we need?",
+        "Which language should we use?",
+        "Can we add more servers?",
+        "What if two threads run this at once?"
+      ],
+      "answer": 3,
+      "explain": "Asking what happens when two threads hit the same code at the same moment exposes lost updates and double bookings."
+    },
+    {
+      "id": "l2-37",
+      "topic": "Core Problem",
+      "q": "A correctness bug can produce wrong results without any error or crash.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is what makes them dangerous: the program keeps running with corrupted data."
+    },
+    {
+      "id": "l2-38",
+      "topic": "Read-Modify-Write",
+      "q": "count++ is a single, uninterruptible step on most CPUs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is a read, an add and a write. Two threads can interleave those steps and lose an increment."
+    },
+    {
+      "id": "l2-39",
+      "topic": "Read-Write Locks",
+      "q": "A read-write lock lets a writer and readers hold the lock at the same time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Readers can share it with each other, but a writer needs it exclusively."
+    },
+    {
+      "id": "l2-40",
+      "topic": "Deadlock",
+      "q": "Fine-grained locking makes deadlock possible when one operation needs two locks.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Two threads can take the same two locks in opposite orders and wait on each other forever."
+    },
+    {
+      "id": "l2-41",
+      "topic": "Coarse Locks",
+      "q": "Coarse-grained locking is a reasonable default for most LLD interview problems.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is simple and correct, and fast enough for anything a human triggers."
+    },
+    {
+      "id": "l2-42",
+      "topic": "Atomics & CAS",
+      "q": "Atomics are a good fit for enforcing a business rule across several fields.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Atomics cover one variable each. Rules spanning several values need a lock."
+    },
+    {
+      "id": "l2-43",
+      "topic": "Atomics & CAS",
+      "q": "Under low contention, atomic operations are usually faster than locks.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Most compare-and-swaps succeed at once, with no lock to acquire or wait on."
+    },
+    {
+      "id": "l2-44",
+      "topic": "Confinement",
+      "q": "Data owned by a single thread needs no lock.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Races need at least two threads touching the same data. Confined data has only one."
+    },
+    {
+      "id": "l2-45",
+      "topic": "Coarse Locks",
+      "q": "Holding a lock across a slow network call is a good way to keep a critical section safe.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Critical sections should be short. Holding a lock for seconds makes every other thread wait."
+    },
+    {
+      "id": "l2-46",
+      "topic": "Read-Modify-Write",
+      "q": "In a read-modify-write race, two threads can both read 5 and both write 6.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each computes from the same old value, so one increment is lost."
+    },
+    {
+      "id": "l2-47",
+      "topic": "Check-Then-Act",
+      "q": "A check-then-act bug is fixed by making the check run faster.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Speed only narrows the window. The fix is one lock held across the check and the action."
+    },
+    {
+      "id": "l2-48",
+      "topic": "Coarse Locks",
+      "q": "With one lock for all seats, two different seats can't be booked at the same instant.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The single lock serializes every booking, even ones that don't conflict."
+    },
+    {
+      "id": "l2-49",
+      "topic": "Lock Mistakes",
+      "q": "With optimistic locking, a save is rejected if the version changed since it was read.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The version check catches a write that happened in between, so the caller re-reads and retries."
+    },
+    {
+      "id": "l2-50",
+      "topic": "Deadlock",
+      "q": "Deadlock can only happen when three or more threads are involved.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Two threads are enough: each holds one lock and waits for the other's."
+    }
+  ]
+}

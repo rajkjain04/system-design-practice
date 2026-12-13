@@ -179,6 +179,13 @@
           "file": "hilld-ch01.json",
           "count": 50,
           "hash": "88661c60"
+        },
+        {
+          "chapter": 2,
+          "title": "Correctness",
+          "file": "hilld-ch02.json",
+          "count": 50,
+          "hash": "17c58fac"
         }
       ]
     }

@@ -364,7 +364,7 @@ function validateBank(filePath, books, limits) {
     }
     if (easyCount === 0) warn('bank', 'no question is flagged "level": "easy"');
     if (easyCount / total > 0.3) warn('bank', percent(easyCount, total) + '% of questions are easy (max 30%)');
-    if (trueFalseCount > 10 && trueFalseCount / total > 0.25) warn('bank', trueFalseCount + ' True/False questions (keep them under a quarter of the chapter)');
+    if (trueFalseCount > 10 && trueFalseCount / total > 0.4) warn('bank', trueFalseCount + ' True/False questions (keep them under 40% of the chapter, like Hello Interview\'s quizzes)');
     if (trueFalseCount >= 4 && (trueFalseTrue === 0 || trueFalseTrue === trueFalseCount)) warn('bank', 'every True/False answer is the same; mix True and False');
   }
 

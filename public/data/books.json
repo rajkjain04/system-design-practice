@@ -10,5 +10,11 @@
     "author": "hellointerview.com",
     "short": "Hello Interview",
     "idPrefix": "h"
+  },
+  "hilld": {
+    "title": "Hello Interview: Low Level Design",
+    "author": "hellointerview.com",
+    "short": "Hello Interview - LLD",
+    "idPrefix": "l"
   }
 }

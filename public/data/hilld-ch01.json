@@ -1,0 +1,260 @@
+{
+  "book": "hilld",
+  "chapter": 1,
+  "title": "Concurrency",
+  "questions": [
+    {
+      "id": "l1-01",
+      "topic": "Threads & Memory",
+      "q": "What do threads in the same process share?",
+      "options": [
+        "The heap and globals",
+        "Their call stacks",
+        "Their program counters",
+        "Their CPU registers"
+      ],
+      "answer": 0,
+      "explain": "Each thread has its own stack, program counter and registers, but all threads share the heap and globals. Shared memory is where bugs come from.",
+      "level": "easy"
+    },
+    {
+      "id": "l1-02",
+      "topic": "Threads & Memory",
+      "q": "Can threads on a single CPU core still hit concurrency bugs?",
+      "options": [
+        "No: only one runs at a time",
+        "Only on multi-core machines",
+        "Yes: the OS interleaves them",
+        "Only when the code uses atomics"
+      ],
+      "answer": 2,
+      "explain": "On one core the OS switches between threads mid-operation, so their steps interleave just like on many cores."
+    },
+    {
+      "id": "l1-03",
+      "topic": "Race Conditions",
+      "q": "Why can count += 1 go wrong when two threads run it at once?",
+      "options": [
+        "Integers can't be shared by threads",
+        "It is a read, an add and a write",
+        "The CPU may skip the addition",
+        "Threads can't read global variables"
+      ],
+      "answer": 1,
+      "explain": "One line of code is several machine steps. Both threads can read the same old value, so one increment is lost."
+    },
+    {
+      "id": "l1-04",
+      "topic": "Race Conditions",
+      "q": "Why are concurrency bugs often hard to reproduce?",
+      "options": [
+        "They only happen on single-core machines",
+        "Debuggers fix them automatically",
+        "They only occur in JavaScript",
+        "They depend on timing and scheduling"
+      ],
+      "answer": 3,
+      "explain": "Whether threads collide depends on exact timing, which changes from run to run and under different load."
+    },
+    {
+      "id": "l1-05",
+      "topic": "Atomics & Locks",
+      "q": "Which tool best fits a shared request counter?",
+      "options": [
+        "A semaphore",
+        "An atomic integer",
+        "A blocking queue",
+        "A condition variable"
+      ],
+      "answer": 1,
+      "explain": "Atomics update one variable safely in a single uninterruptible step, with no lock needed.",
+      "level": "easy"
+    },
+    {
+      "id": "l1-06",
+      "topic": "Atomics & Locks",
+      "q": "Why don't atomics help when two fields must change together?",
+      "options": [
+        "They are slower than locks",
+        "They only exist in Python",
+        "They cover only one variable",
+        "They block every other thread"
+      ],
+      "answer": 2,
+      "explain": "Atomics make one variable's update safe. Changing two things as a unit needs a lock around both."
+    },
+    {
+      "id": "l1-07",
+      "topic": "Atomics & Locks",
+      "q": "What does a lock (mutex) guarantee?",
+      "options": [
+        "Threads run in the order they started",
+        "Up to N threads run the code at once",
+        "Waiting threads never have to block",
+        "Only one thread holds it at a time"
+      ],
+      "answer": 3,
+      "explain": "Mutual exclusion: while one thread holds the lock, others trying to take it wait.",
+      "level": "easy"
+    },
+    {
+      "id": "l1-08",
+      "topic": "Atomics & Locks",
+      "q": "What does a read-write lock allow?",
+      "options": [
+        "One reader and one writer",
+        "Many readers or one writer",
+        "Many writers at once",
+        "Readers only after every write"
+      ],
+      "answer": 1,
+      "explain": "Readers can share the lock, but a writer needs it alone. It helps when reads far outnumber writes."
+    },
+    {
+      "id": "l1-09",
+      "topic": "Semaphores",
+      "q": "Your app may run at most 5 downloads at once. Which tool fits?",
+      "options": [
+        "A semaphore with 5 permits",
+        "A single mutex",
+        "An atomic flag",
+        "A read-write lock"
+      ],
+      "answer": 0,
+      "explain": "Each download takes a permit and returns it when done. A sixth download waits until a permit is free."
+    },
+    {
+      "id": "l1-10",
+      "topic": "Semaphores",
+      "q": "Why release a semaphore permit in a finally block?",
+      "options": [
+        "So other threads skip the wait",
+        "So the permit count can grow",
+        "So the work runs faster",
+        "So it is returned even on errors"
+      ],
+      "answer": 3,
+      "explain": "If an exception skips the release, that permit is lost for good and capacity shrinks over time."
+    },
+    {
+      "id": "l1-11",
+      "topic": "Queues",
+      "q": "Producers create tasks and worker threads process them. Which tool fits best?",
+      "options": [
+        "An atomic integer",
+        "A read-write lock",
+        "A blocking queue",
+        "A semaphore with one permit"
+      ],
+      "answer": 2,
+      "explain": "A blocking queue hands work between threads safely and makes each side wait when it should."
+    },
+    {
+      "id": "l1-12",
+      "topic": "Queues",
+      "q": "A consumer calls take() on an empty blocking queue. What happens?",
+      "options": [
+        "It waits until an item arrives",
+        "It gets null right away",
+        "It throws an error",
+        "It spins, checking in a loop"
+      ],
+      "answer": 0,
+      "explain": "Blocking queues put waiting threads to sleep instead of burning CPU, and wake them when there is work."
+    },
+    {
+      "id": "l1-13",
+      "topic": "Problem Types",
+      "q": "Two threads both see a seat as free and both book it. Which type of problem is this?",
+      "options": [
+        "Coordination",
+        "Correctness",
+        "Scarcity",
+        "Throughput"
+      ],
+      "answer": 1,
+      "explain": "Shared state was checked and then changed without protection (check-then-act), so it got corrupted."
+    },
+    {
+      "id": "l1-14",
+      "topic": "Problem Types",
+      "q": "You have 10 database connections but 100 concurrent requests. Which type of problem is this?",
+      "options": [
+        "Correctness",
+        "Coordination",
+        "Consistency",
+        "Scarcity"
+      ],
+      "answer": 3,
+      "explain": "A limited resource must be shared, so some requests wait. Semaphores and pools address it."
+    },
+    {
+      "id": "l1-15",
+      "topic": "Problem Types",
+      "q": "Workers must wait efficiently while a task queue is empty. Which type of problem is this?",
+      "options": [
+        "Correctness",
+        "Scarcity",
+        "Contention",
+        "Coordination"
+      ],
+      "answer": 3,
+      "explain": "Threads handing off work and waiting for each other is coordination. Blocking queues handle it."
+    },
+    {
+      "id": "l1-16",
+      "topic": "Interview Scope",
+      "q": "Concurrency in a low-level design interview means threads sharing memory inside one program.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "LLD interviews focus on a single process. Concurrency across many servers belongs to system design interviews."
+    },
+    {
+      "id": "l1-17",
+      "topic": "Threads & Memory",
+      "q": "JavaScript user code runs on a single main thread.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "JavaScript handles concurrency with an event loop and async callbacks, not shared-memory threads."
+    },
+    {
+      "id": "l1-18",
+      "topic": "Threads & Memory",
+      "q": "Python threads speed up CPU-heavy work thanks to the GIL.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The GIL lets only one thread run Python code at a time, so threads help I/O-bound work, not CPU-bound work."
+    },
+    {
+      "id": "l1-19",
+      "topic": "Problem Types",
+      "q": "Most interview concurrency questions start with a correctness problem.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Shared state comes first. Coordination and scarcity usually show up as follow-ups."
+    },
+    {
+      "id": "l1-20",
+      "topic": "Queues",
+      "q": "You usually build blocking queues from condition variables yourself in an interview.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Condition variables underpin blocking queues, but you rarely use them directly. Use the language's ready-made blocking queue."
+    }
+  ]
+}

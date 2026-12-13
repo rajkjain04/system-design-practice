@@ -128,7 +128,7 @@ export async function showBook(page, bank, bookKey) {
   await expect(page.locator('.chapter-row').first()).toBeVisible();
   if (bank.books.length < 2) return;
   const book = bank.books.find((entry) => entry.key === bookKey);
-  const tab = page.locator('.books button', { hasText: book.short });
+  const tab = page.locator('.books').getByRole('tab', { name: book.short, exact: true });
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
 }

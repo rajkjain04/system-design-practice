@@ -165,6 +165,22 @@
           "hash": "add7c060"
         }
       ]
+    },
+    {
+      "key": "hilld",
+      "title": "Hello Interview: Low Level Design",
+      "author": "hellointerview.com",
+      "short": "Hello Interview - LLD",
+      "idPrefix": "l",
+      "chapters": [
+        {
+          "chapter": 1,
+          "title": "Concurrency",
+          "file": "hilld-ch01.json",
+          "count": 20,
+          "hash": "f3dfbac6"
+        }
+      ]
     }
   ]
 }

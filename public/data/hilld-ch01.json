@@ -255,6 +255,382 @@
       ],
       "answer": 1,
       "explain": "Condition variables underpin blocking queues, but you rarely use them directly. Use the language's ready-made blocking queue."
+    },
+    {
+      "id": "l1-21",
+      "topic": "Atomics & Locks",
+      "q": "A booking method checks a seat under a lock, releases it, then books the seat. What is wrong?",
+      "options": [
+        "The lock is held for too long",
+        "Others can book in between",
+        "It will always deadlock",
+        "Nothing: the check was locked"
+      ],
+      "answer": 1,
+      "explain": "The check and the update must happen under the same held lock. Releasing it in between reopens the double-booking race."
+    },
+    {
+      "id": "l1-22",
+      "topic": "Atomics & Locks",
+      "q": "is_available() and mark_booked() each use a different lock. What is wrong?",
+      "options": [
+        "The two locks don't coordinate",
+        "Two locks always deadlock",
+        "It is slower than no lock",
+        "Nothing: both steps are locked"
+      ],
+      "answer": 0,
+      "explain": "Threads can hold different locks at the same time. Every operation on one invariant must use the same lock."
+    },
+    {
+      "id": "l1-23",
+      "topic": "Atomics & Locks",
+      "q": "What is the default fix for shared state in an LLD interview?",
+      "options": [
+        "A separate lock for every item",
+        "Giving each thread its own data",
+        "One lock over check and update",
+        "An atomic for every field"
+      ],
+      "answer": 2,
+      "explain": "Coarse-grained locking is simple, correct and fast enough for anything a human triggers."
+    },
+    {
+      "id": "l1-24",
+      "topic": "Atomics & Locks",
+      "q": "When is one lock per seat (fine-grained locking) worth it?",
+      "options": [
+        "Any feature a human triggers",
+        "Heavy machine traffic on independent items",
+        "Protecting a single counter",
+        "When reads and writes are equal"
+      ],
+      "answer": 1,
+      "explain": "Per-item locks let unrelated operations run in parallel, which matters at thousands of operations per second. Otherwise they add risk for little gain."
+    },
+    {
+      "id": "l1-25",
+      "topic": "Deadlock",
+      "q": "Two threads swap seats in opposite order, and each holds one seat's lock. What happens?",
+      "options": [
+        "A lost update",
+        "Double booking",
+        "Busy-waiting",
+        "Deadlock"
+      ],
+      "answer": 3,
+      "explain": "Each thread waits forever for the lock the other holds, so neither can finish."
+    },
+    {
+      "id": "l1-26",
+      "topic": "Deadlock",
+      "q": "How do you prevent the seat-swap deadlock?",
+      "options": [
+        "Lock seats in a fixed order",
+        "Add more locks",
+        "Release locks earlier",
+        "Use an atomic counter"
+      ],
+      "answer": 0,
+      "explain": "If every thread locks the smaller seat ID first, two swaps can't each hold what the other needs."
+    },
+    {
+      "id": "l1-27",
+      "topic": "Atomics & Locks",
+      "q": "Two adjacent seats must be booked together or not at all. Why not use two atomics?",
+      "options": [
+        "Atomics can't store seat IDs",
+        "Atomics are slower than locks",
+        "Atomics only exist in Java",
+        "One might succeed, one fail"
+      ],
+      "answer": 3,
+      "explain": "Atomics protect one variable each. Keeping two in step needs one lock around both."
+    },
+    {
+      "id": "l1-28",
+      "topic": "Atomics & Locks",
+      "q": "What does compare-and-swap (CAS) do?",
+      "options": [
+        "Swaps two variables under a lock",
+        "Compares two threads' speeds",
+        "Copies a value to every core",
+        "Writes only if unchanged"
+      ],
+      "answer": 3,
+      "explain": "CAS sets a new value only if the variable still holds what you read. If not, it fails and you retry."
+    },
+    {
+      "id": "l1-29",
+      "topic": "Race Conditions",
+      "q": "What is thread confinement (shared nothing)?",
+      "options": [
+        "Each thread owns its own data",
+        "One lock confines every thread",
+        "Threads run one at a time",
+        "Data is copied into every thread"
+      ],
+      "answer": 0,
+      "explain": "If only one thread ever touches some data, no lock is needed. Operations across slices still need coordination."
+    },
+    {
+      "id": "l1-30",
+      "topic": "Race Conditions",
+      "q": "Two deposits both read a balance of $100 at once, and one deposit is lost. Which bug is this?",
+      "options": [
+        "Check-then-act",
+        "Read-modify-write",
+        "Deadlock",
+        "Busy-waiting"
+      ],
+      "answer": 1,
+      "explain": "Both threads read the same value, computed from it and wrote back, so one update overwrote the other."
+    },
+    {
+      "id": "l1-31",
+      "topic": "Race Conditions",
+      "q": "A rate limiter reads a count, checks it is under 100, then increments it. Which bug lets 101 requests through?",
+      "options": [
+        "Deadlock",
+        "Busy-waiting",
+        "Starvation",
+        "Check-then-act"
+      ],
+      "answer": 3,
+      "explain": "Two threads can both see 99 before either increments. The check and the update must happen under one lock."
+    },
+    {
+      "id": "l1-32",
+      "topic": "Queues",
+      "q": "Why is a worker looping \"while the queue is empty, check again\" a bad idea?",
+      "options": [
+        "It loses tasks from the queue",
+        "It burns CPU doing nothing",
+        "It deadlocks the producers",
+        "It reorders the tasks"
+      ],
+      "answer": 1,
+      "explain": "Busy-waiting spins at full speed on an empty queue and can starve the threads with real work."
+    },
+    {
+      "id": "l1-33",
+      "topic": "Queues",
+      "q": "Why is \"check, sleep 100 ms, check again\" still a weak way to wait for work?",
+      "options": [
+        "It uses all the CPU",
+        "It corrupts the queue",
+        "It only works with one worker",
+        "A new task can wait a full sleep"
+      ],
+      "answer": 3,
+      "explain": "Sleeping trades CPU for latency. A blocking queue wakes the worker the moment work arrives."
+    },
+    {
+      "id": "l1-34",
+      "topic": "Queues",
+      "q": "Why should a blocking queue always have a capacity?",
+      "options": [
+        "It can exhaust memory",
+        "Unbounded queues are slower",
+        "Capacity makes take() faster",
+        "Bounded queues never block"
+      ],
+      "answer": 0,
+      "explain": "If producers outrun consumers, an unbounded queue grows until the process crashes. A bound gives backpressure."
+    },
+    {
+      "id": "l1-35",
+      "topic": "Queues",
+      "q": "Workers handle 100 tasks per second, and you want to absorb a 10-second burst. Roughly what queue capacity?",
+      "options": [
+        "About 100 tasks",
+        "About 10 tasks",
+        "About 1,000 tasks",
+        "About 100,000 tasks"
+      ],
+      "answer": 2,
+      "explain": "Burst length times processing rate: 10 seconds × 100 per second = 1,000 tasks of buffer."
+    },
+    {
+      "id": "l1-36",
+      "topic": "Queues",
+      "q": "On a user request path, the producer finds the queue full. What is usually best?",
+      "options": [
+        "Block the request forever",
+        "Grow the queue without limit",
+        "Wait briefly, then error out",
+        "Retry in a tight loop"
+      ],
+      "answer": 2,
+      "explain": "offer with a timeout keeps the request from hanging; return a \"try again later\" error if there is still no room."
+    },
+    {
+      "id": "l1-37",
+      "topic": "Queues",
+      "q": "How can workers blocked in take() be stopped cleanly at shutdown?",
+      "options": [
+        "One poison pill per worker",
+        "Delete the queue",
+        "Shrink the queue's capacity",
+        "Wait for the queue to fill up"
+      ],
+      "answer": 0,
+      "explain": "Each worker exits when it pulls the special \"stop\" task. Interrupting threads or polling with a timeout also work."
+    },
+    {
+      "id": "l1-38",
+      "topic": "Queues",
+      "q": "After waking from wait(), why does a thread check its condition again in a loop?",
+      "options": [
+        "wait() always returns too early",
+        "The loop makes waiting faster",
+        "Someone may have taken the item",
+        "Conditions expire after a wake-up"
+      ],
+      "answer": 2,
+      "explain": "By the time it reacquires the lock, the item may be gone, and some runtimes wake threads spuriously."
+    },
+    {
+      "id": "l1-39",
+      "topic": "Actors",
+      "q": "When is the actor model a better fit than a shared blocking queue?",
+      "options": [
+        "Simple background email jobs",
+        "Guarding a single shared counter",
+        "Many independent stateful entities",
+        "Capping concurrent downloads"
+      ],
+      "answer": 2,
+      "explain": "Each actor owns its state and handles one message at a time, which suits chat sessions, game rooms or order books."
+    },
+    {
+      "id": "l1-40",
+      "topic": "Pools",
+      "q": "Why use a blocking queue instead of a semaphore for a connection pool?",
+      "options": [
+        "Semaphores can't block threads",
+        "It holds the real connections",
+        "Queues are always faster",
+        "Semaphores leak their permits"
+      ],
+      "answer": 1,
+      "explain": "A semaphore only limits how many proceed. The queue stores and hands out the specific connection objects."
+    },
+    {
+      "id": "l1-41",
+      "topic": "Pools",
+      "q": "A user request shouldn't hang forever waiting for a pooled connection. What helps?",
+      "options": [
+        "An unbounded pool",
+        "A busy-wait loop",
+        "A timeout on acquire",
+        "Fewer connections"
+      ],
+      "answer": 2,
+      "explain": "poll with a timeout fails fast, so you can return an error instead of leaving the thread stuck."
+    },
+    {
+      "id": "l1-42",
+      "topic": "Semaphores",
+      "q": "Uploads vary in size. How can a semaphore cap the total MB in flight?",
+      "options": [
+        "Each upload takes exactly one permit",
+        "Each thread takes one permit",
+        "Each upload takes permits equal to its size",
+        "Permits refill every second"
+      ],
+      "answer": 2,
+      "explain": "With one permit per MB, a large upload uses more of the budget than a small one."
+    },
+    {
+      "id": "l1-43",
+      "topic": "Pools",
+      "q": "What does work stealing do?",
+      "options": [
+        "All workers share one global lock",
+        "Idle workers take others' tasks",
+        "Busy workers drop extra tasks",
+        "Tasks run in strict FIFO order"
+      ],
+      "answer": 1,
+      "explain": "Each worker has its own queue, and an idle worker pulls from another's. It keeps everyone busy when task lengths vary."
+    },
+    {
+      "id": "l1-44",
+      "topic": "Semaphores",
+      "q": "A semaphore limits how many threads proceed, but it does not hand out specific objects.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It only counts permits. To hand out actual connections or GPUs, use a blocking queue of objects."
+    },
+    {
+      "id": "l1-45",
+      "topic": "Atomics & Locks",
+      "q": "Releasing the lock right after the check, before the update, is a safe way to cut contention.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It breaks atomicity. Another thread can change the state between the check and the update."
+    },
+    {
+      "id": "l1-46",
+      "topic": "Atomics & Locks",
+      "q": "For a feature a human triggers, one coarse-grained lock is usually fast enough.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Even a busy booking system has only a few threads at the lock at once. Finer locks add risk for little gain."
+    },
+    {
+      "id": "l1-47",
+      "topic": "Actors",
+      "q": "An actor's own state needs locks because it processes its messages in parallel.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "An actor handles one message at a time, so its state needs no locks. Only the mailbox is synchronized."
+    },
+    {
+      "id": "l1-48",
+      "topic": "Pools",
+      "q": "Batching many small writes per connection trades some latency for higher throughput.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Items wait to be grouped, but each pool checkout does more work, so total work per second goes up."
+    },
+    {
+      "id": "l1-49",
+      "topic": "Queues",
+      "q": "Waking every waiting thread is always cheaper than waking just one.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Waking all is safer when producers and consumers share one condition, but it wastes wake-ups. Separate conditions avoid both problems."
+    },
+    {
+      "id": "l1-50",
+      "topic": "Atomics & Locks",
+      "q": "A read-write lock is usually faster than a plain lock when reads and writes are about equal.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Read-write locks pay off when reads far outnumber writes. Near 50/50, a simple lock is usually faster."
     }
   ]
 }

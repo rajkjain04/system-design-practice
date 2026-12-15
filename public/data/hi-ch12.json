@@ -1,0 +1,384 @@
+{
+  "book": "hi",
+  "chapter": 12,
+  "title": "Scaling Reads",
+  "questions": [
+    {
+      "id": "h12-01",
+      "topic": "The Problem",
+      "q": "What read-to-write ratio is typical for most apps?",
+      "options": [
+        "About 10:1",
+        "About 1:1",
+        "About 1:10",
+        "About 1:100"
+      ],
+      "answer": 0,
+      "explain": "Reads dominate: one post is read by thousands. Content-heavy apps often reach 100:1 or more.",
+      "level": "easy"
+    },
+    {
+      "id": "h12-02",
+      "topic": "The Problem",
+      "q": "Why can't better code alone fix a database swamped by reads?",
+      "options": [
+        "Code can't use indexes",
+        "It hits hardware limits",
+        "Reads lock out all writes",
+        "Databases can't run queries in parallel"
+      ],
+      "answer": 1,
+      "explain": "CPU, memory and disk I/O have physical limits. Past them you need more capacity or fewer queries."
+    },
+    {
+      "id": "h12-03",
+      "topic": "The Problem",
+      "q": "What is the usual order for scaling reads?",
+      "options": [
+        "Cache first, then add indexes",
+        "DB tuning, replicas, cache",
+        "Shard first, then add replicas",
+        "Add app servers, then indexes"
+      ],
+      "answer": 1,
+      "explain": "Start with what you have (indexes, denormalization), then scale out the database, then add caching layers.",
+      "level": "easy"
+    },
+    {
+      "id": "h12-04",
+      "topic": "Indexing",
+      "q": "Queries filter by status and sort by created_at. Which index helps most?",
+      "options": [
+        "One on (created_at, status)",
+        "One on created_at only",
+        "One on (status, created_at)",
+        "The primary key alone"
+      ],
+      "answer": 2,
+      "explain": "Put the filter column first: the index finds matching statuses and already has them sorted by date."
+    },
+    {
+      "id": "h12-05",
+      "topic": "Indexing",
+      "q": "An index on (user_id, created_at) exists. Which query does it NOT help?",
+      "options": [
+        "Filtering only by created_at",
+        "Filtering only by user_id",
+        "Filtering by user_id and created_at",
+        "Filtering by user_id, sorted by date"
+      ],
+      "answer": 0,
+      "explain": "A compound index is used from its first column. Without user_id in the query, it can't jump to the rows."
+    },
+    {
+      "id": "h12-06",
+      "topic": "Indexing",
+      "q": "Logins scan 10 million user rows to find one email. What is the simplest fix?",
+      "options": [
+        "Add read replicas",
+        "Add an email index",
+        "Shard the users table",
+        "Cache every user row"
+      ],
+      "answer": 1,
+      "explain": "An index turns the full scan into a few lookups. Try that before adding any infrastructure."
+    },
+    {
+      "id": "h12-07",
+      "topic": "Denormalization",
+      "q": "What does denormalization trade?",
+      "options": [
+        "Faster writes for slower reads",
+        "Less storage for more joins",
+        "Consistency for availability",
+        "Storage for faster reads"
+      ],
+      "answer": 3,
+      "explain": "Duplicating data avoids joins on reads, but every copy must be updated when the data changes."
+    },
+    {
+      "id": "h12-08",
+      "topic": "Denormalization",
+      "q": "When is denormalizing a poor choice?",
+      "options": [
+        "When reads dominate",
+        "When joins are expensive",
+        "When data rarely changes",
+        "When writes are frequent"
+      ],
+      "answer": 3,
+      "explain": "Frequent writes mean frequent updates to every copy. Check the read/write ratio first."
+    },
+    {
+      "id": "h12-09",
+      "topic": "Denormalization",
+      "q": "What is a materialized view?",
+      "options": [
+        "A precomputed, stored result",
+        "A cache in front of the DB",
+        "A read-only replica",
+        "A view recomputed on every read"
+      ],
+      "answer": 0,
+      "explain": "It saves an expensive query's result, refreshed by a background job, so reads skip the heavy work."
+    },
+    {
+      "id": "h12-10",
+      "topic": "Read Replicas",
+      "q": "With leader-follower replicas, where do writes go?",
+      "options": [
+        "To any replica",
+        "Only to the primary",
+        "To the nearest replica",
+        "To all replicas at once"
+      ],
+      "answer": 1,
+      "explain": "The primary takes all writes and copies them to followers, which serve reads.",
+      "level": "easy"
+    },
+    {
+      "id": "h12-11",
+      "topic": "Read Replicas",
+      "q": "Besides read throughput, what do read replicas give you?",
+      "options": [
+        "Smaller data per server",
+        "Faster writes",
+        "Zero replication lag",
+        "Easy failover"
+      ],
+      "answer": 3,
+      "explain": "A replica can be promoted to primary, so downtime stays short."
+    },
+    {
+      "id": "h12-12",
+      "topic": "Read Replicas",
+      "q": "A user edits their bio, refreshes and sees the old one. What is the likely cause?",
+      "options": [
+        "A missing index",
+        "Replication lag",
+        "A full table scan",
+        "A cache stampede"
+      ],
+      "answer": 1,
+      "explain": "The read hit a replica that hadn't received the write yet."
+    },
+    {
+      "id": "h12-13",
+      "topic": "Read Replicas",
+      "q": "What is the trade-off between sync and async replication?",
+      "options": [
+        "Async is consistent but slower",
+        "Sync is faster but stale",
+        "They behave the same",
+        "Sync is consistent but slower"
+      ],
+      "answer": 3,
+      "explain": "Sync waits for replicas before confirming a write. Async confirms at once but replicas can lag."
+    },
+    {
+      "id": "h12-14",
+      "topic": "Sharding",
+      "q": "What do read replicas NOT reduce?",
+      "options": [
+        "The data each server holds",
+        "Read load per server",
+        "Downtime risk",
+        "Reads hitting the primary"
+      ],
+      "answer": 0,
+      "explain": "Every replica holds the full dataset. Shrinking it per server takes sharding."
+    },
+    {
+      "id": "h12-15",
+      "topic": "Sharding",
+      "q": "How does geographic sharding speed up reads?",
+      "options": [
+        "Writes skip replication",
+        "Each row gets smaller",
+        "Users read from nearby servers",
+        "Caches are no longer needed"
+      ],
+      "answer": 2,
+      "explain": "US data in the US and EU data in Europe means shorter round trips and less load on each database."
+    },
+    {
+      "id": "h12-16",
+      "topic": "App Caching",
+      "q": "On a cache miss in a typical app cache, what happens?",
+      "options": [
+        "Query DB, fill cache",
+        "Return an error to the user",
+        "Wait for the next write",
+        "Read a replica from then on"
+      ],
+      "answer": 0,
+      "explain": "The next request for that key then gets a sub-millisecond cache hit."
+    },
+    {
+      "id": "h12-17",
+      "topic": "Invalidation",
+      "q": "Which strategy updates the cache as part of the database write?",
+      "options": [
+        "TTL expiry",
+        "Write-behind",
+        "Write-through",
+        "Versioned keys"
+      ],
+      "answer": 2,
+      "explain": "Write-through keeps the cache consistent at the cost of slower writes and careful error handling."
+    },
+    {
+      "id": "h12-18",
+      "topic": "Invalidation",
+      "q": "What is the catch with write-behind invalidation?",
+      "options": [
+        "Slower writes",
+        "No cache hits",
+        "A window of stale reads",
+        "Unbounded memory use"
+      ],
+      "answer": 2,
+      "explain": "Invalidation is queued and applied later, so reads can briefly see the old value."
+    },
+    {
+      "id": "h12-19",
+      "topic": "Invalidation",
+      "q": "How do versioned cache keys avoid stale reads?",
+      "options": [
+        "An update moves readers to a new key",
+        "They delete old keys on every write",
+        "They lock the cache during writes",
+        "They set every TTL to zero"
+      ],
+      "answer": 0,
+      "explain": "event:123:v42 becomes event:123:v43. Old entries are never read again and expire on their own."
+    },
+    {
+      "id": "h12-20",
+      "topic": "Invalidation",
+      "q": "A post is deleted but sits in thousands of cached feeds. What is a quick fix?",
+      "options": [
+        "Flush the entire cache",
+        "Set every TTL to zero",
+        "Rebuild all feeds at once",
+        "Use a deleted-IDs cache"
+      ],
+      "answer": 3,
+      "explain": "Check a small set of recently deleted IDs when serving feeds, and clean up the big caches in the background."
+    },
+    {
+      "id": "h12-21",
+      "topic": "CDN",
+      "q": "Which data should NOT be cached on a CDN?",
+      "options": [
+        "Public product pages",
+        "A user's private messages",
+        "Popular search results",
+        "Public posts"
+      ],
+      "answer": 1,
+      "explain": "CDNs pay off for data many users share. One user's private data gets no hit-rate benefit."
+    },
+    {
+      "id": "h12-22",
+      "topic": "Stampede",
+      "q": "A hot cache entry expires and 100k requests hit the database at once. What is this?",
+      "options": [
+        "Replication lag",
+        "A hot shard",
+        "A cache stampede",
+        "A full table scan"
+      ],
+      "answer": 2,
+      "explain": "Every request misses at the same moment and tries to rebuild the same entry."
+    },
+    {
+      "id": "h12-23",
+      "topic": "App Caching",
+      "q": "Caching a short-URL mapping with no expiry is reasonable, since the mapping never changes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Immutable data can stay cached indefinitely; only cache misses on unpopular links reach the database."
+    },
+    {
+      "id": "h12-24",
+      "topic": "App Caching",
+      "q": "Seat availability during a ticket sale should be served from a long-lived cache.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Stale availability means overselling. Cache event details, but check seats against the primary."
+    },
+    {
+      "id": "h12-25",
+      "topic": "Stampede",
+      "q": "Probabilistic early refresh spreads cache rebuilds out before the TTL ends.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Older entries get a growing chance of a background refresh, so they don't all expire at once."
+    },
+    {
+      "id": "h12-26",
+      "topic": "Stampede",
+      "q": "Locking cache rebuilds is risky: if a rebuild hangs, waiting requests time out.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It protects the database but makes everyone wait on one rebuild, which needs careful timeouts."
+    },
+    {
+      "id": "h12-27",
+      "topic": "When Not to Use",
+      "q": "For a system with 1,000 users, an elaborate caching layer is usually overkill.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A well-indexed single database handles thousands of queries per second. Solve the real problem."
+    },
+    {
+      "id": "h12-28",
+      "topic": "When Not to Use",
+      "q": "A real-time collaborative editor benefits a lot from aggressive read caching.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Every keystroke must show up immediately for others, so caching gets in the way."
+    },
+    {
+      "id": "h12-29",
+      "topic": "Sharding",
+      "q": "Sharding is mainly a read-scaling technique.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is mainly for scaling writes. For reads, caching and replicas are usually simpler and more effective."
+    },
+    {
+      "id": "h12-30",
+      "topic": "App Caching",
+      "q": "Video view counts can be eventually consistent and refreshed every few minutes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Nobody is harmed by a view count a few minutes old, so it can be cached and batched."
+    }
+  ]
+}

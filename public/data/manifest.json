@@ -198,6 +198,13 @@
           "file": "hi-ch11.json",
           "count": 20,
           "hash": "ebf460c0"
+        },
+        {
+          "chapter": 12,
+          "title": "Scaling Reads",
+          "file": "hi-ch12.json",
+          "count": 30,
+          "hash": "7fa25788"
         }
       ]
     },

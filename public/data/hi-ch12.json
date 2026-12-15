@@ -379,6 +379,258 @@
       ],
       "answer": 0,
       "explain": "Nobody is harmed by a view count a few minutes old, so it can be cached and batched."
+    },
+    {
+      "id": "h12-31",
+      "topic": "Indexing",
+      "q": "Which index type is most common for general queries?",
+      "options": [
+        "B-tree",
+        "Hash",
+        "Full-text",
+        "Geospatial"
+      ],
+      "answer": 0,
+      "explain": "B-trees handle exact matches, ranges and sorting, so they are the default.",
+      "level": "easy"
+    },
+    {
+      "id": "h12-32",
+      "topic": "Indexing",
+      "q": "Which index type suits exact matches but not range queries?",
+      "options": [
+        "B-tree",
+        "Full-text",
+        "Hash",
+        "Composite"
+      ],
+      "answer": 2,
+      "explain": "A hash index jumps straight to one value but can't walk a sorted range."
+    },
+    {
+      "id": "h12-33",
+      "topic": "Indexing",
+      "q": "What does a database do for a query with no usable index?",
+      "options": [
+        "A cache lookup",
+        "A full table scan",
+        "A replica read",
+        "A shard merge"
+      ],
+      "answer": 1,
+      "explain": "It reads every row to find matches, which gets slower as the table grows.",
+      "level": "easy"
+    },
+    {
+      "id": "h12-34",
+      "topic": "The Problem",
+      "q": "When is upgrading hardware a fair read-scaling move?",
+      "options": [
+        "As the main interview answer",
+        "Instead of adding indexes",
+        "Only after sharding",
+        "To buy time quickly"
+      ],
+      "answer": 3,
+      "explain": "SSDs and more RAM help fast, but in an interview this sidesteps the real question."
+    },
+    {
+      "id": "h12-35",
+      "topic": "The Problem",
+      "q": "Roughly when does a well-indexed database need to scale out for reads?",
+      "options": [
+        "500-1k reads/s",
+        "50k-100k reads/s",
+        "5k-10k reads/s",
+        "5M-10M reads/s"
+      ],
+      "answer": 1,
+      "explain": "Past tens of thousands of reads per second, add replicas or a cache."
+    },
+    {
+      "id": "h12-36",
+      "topic": "App Caching",
+      "q": "Why can a cached hot key still take down a cache node?",
+      "options": [
+        "The key is evicted constantly",
+        "The value doesn't fit in RAM",
+        "CPU and network saturate",
+        "The replicas fall behind"
+      ],
+      "answer": 2,
+      "explain": "The data is in memory, but sending it out hundreds of thousands of times per second overwhelms one server."
+    },
+    {
+      "id": "h12-37",
+      "topic": "App Caching",
+      "q": "A hot key is copied to key:1 through key:10. What does this cost?",
+      "options": [
+        "More database load",
+        "Slower database writes",
+        "Data loss on restart",
+        "Extra memory"
+      ],
+      "answer": 3,
+      "explain": "Ten copies take ten times the space, and invalidation must clear every copy when the data changes."
+    },
+    {
+      "id": "h12-38",
+      "topic": "Invalidation",
+      "q": "You delete a cache entry right after a write. What race can follow?",
+      "options": [
+        "The write runs twice",
+        "A read re-caches the old value",
+        "Too many keys get deleted",
+        "The database rejects the write"
+      ],
+      "answer": 1,
+      "explain": "A request that read the old row just before the write can put the stale value back."
+    },
+    {
+      "id": "h12-39",
+      "topic": "Invalidation",
+      "q": "What is the main cost of versioned cache keys?",
+      "options": [
+        "An extra version lookup",
+        "Larger cache values",
+        "No transactions on writes",
+        "Readers see stale data"
+      ],
+      "answer": 0,
+      "explain": "Each read first fetches the version, then the data. Old versions pile up, so give them TTLs."
+    },
+    {
+      "id": "h12-40",
+      "topic": "Invalidation",
+      "q": "Which data is a poor fit for versioned cache keys?",
+      "options": [
+        "A user profile",
+        "A product page",
+        "An event's details",
+        "Search results"
+      ],
+      "answer": 3,
+      "explain": "Versioning suits single entities. Search results and feeds depend on many records, so one version can't track them."
+    },
+    {
+      "id": "h12-41",
+      "topic": "Invalidation",
+      "q": "What does tagged invalidation let you do?",
+      "options": [
+        "Version each key",
+        "Expire keys by age",
+        "Clear a group of related keys",
+        "Queue invalidations for later"
+      ],
+      "answer": 2,
+      "explain": "Tag entries like \"user:123:posts\" and clear them all when that user's posts change."
+    },
+    {
+      "id": "h12-42",
+      "topic": "Invalidation",
+      "q": "What TTL setup do most production systems use?",
+      "options": [
+        "Short TTL + invalidation",
+        "One long TTL for everything",
+        "No TTLs at all",
+        "TTLs only at the CDN"
+      ],
+      "answer": 0,
+      "explain": "A 5-15 minute TTL is a safety net, with explicit invalidation for critical data like inventory."
+    },
+    {
+      "id": "h12-43",
+      "topic": "CDN",
+      "q": "Roughly how much can CDN caching cut origin load for read-heavy apps?",
+      "options": [
+        "About 1%",
+        "90% or more",
+        "About 10%",
+        "None at all"
+      ],
+      "answer": 1,
+      "explain": "Requests for shared content are answered at the edge and never reach your servers."
+    },
+    {
+      "id": "h12-44",
+      "topic": "CDN",
+      "q": "A venue address change must show everywhere at once. What helps at the CDN?",
+      "options": [
+        "A longer edge TTL",
+        "More edge locations",
+        "Write-behind invalidation",
+        "Headers that skip CDN caching"
+      ],
+      "answer": 3,
+      "explain": "Purging hundreds of edges takes time, so critical data may simply not be cached at the edge."
+    },
+    {
+      "id": "h12-45",
+      "topic": "The Problem",
+      "q": "In an interview, where should you look for read bottlenecks first?",
+      "options": [
+        "The write path",
+        "The CDN settings",
+        "The deploy scripts",
+        "Busy API endpoints"
+      ],
+      "answer": 3,
+      "explain": "Go through your endpoints and optimize the ones that will get hammered, like profile views."
+    },
+    {
+      "id": "h12-46",
+      "topic": "When Not to Use",
+      "q": "If the database handles the load fine, adding read replicas won't fix slow responses.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Read scaling reduces database load, not latency. Latency needs other fixes, like edge computing."
+    },
+    {
+      "id": "h12-47",
+      "topic": "When Not to Use",
+      "q": "An app where drivers send their location every few seconds should scale reads first.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is write-heavy, with a read/write ratio near 1:1 or 2:1. Scale writes first."
+    },
+    {
+      "id": "h12-48",
+      "topic": "Stampede",
+      "q": "For the most critical cached data, a background job can refresh it before it ever expires.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Users never trigger a rebuild, at the cost of some wasted refreshes."
+    },
+    {
+      "id": "h12-49",
+      "topic": "Read Replicas",
+      "q": "During a ticket sale, browsing can use read replicas while purchases go to the primary.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Browsing tolerates slight lag. Buying a seat needs the up-to-date primary."
+    },
+    {
+      "id": "h12-50",
+      "topic": "App Caching",
+      "q": "A news feed should load every item at once, since users read the whole feed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Users read the first few items, so cache recent content and paginate the rest."
     }
   ]
 }

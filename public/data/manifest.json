@@ -163,6 +163,13 @@
           "file": "hi-ch06.json",
           "count": 20,
           "hash": "add7c060"
+        },
+        {
+          "chapter": 7,
+          "title": "Numbers to Know",
+          "file": "hi-ch07.json",
+          "count": 20,
+          "hash": "b71efbbc"
         }
       ]
     },

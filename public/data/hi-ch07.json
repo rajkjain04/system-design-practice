@@ -1,0 +1,261 @@
+{
+  "book": "hi",
+  "chapter": 7,
+  "title": "Numbers to Know",
+  "questions": [
+    {
+      "id": "h7-01",
+      "topic": "Caching",
+      "q": "Roughly how fast is an in-memory cache read within one region?",
+      "options": [
+        "Under 1 ms",
+        "About 10 ms",
+        "About 50 ms",
+        "About 100 ms"
+      ],
+      "answer": 0,
+      "explain": "Caches like Redis answer in under a millisecond, which is why they sit in front of slower stores.",
+      "level": "easy"
+    },
+    {
+      "id": "h7-02",
+      "topic": "Caching",
+      "q": "About how many operations per second can one modern Redis instance handle?",
+      "options": [
+        "1k-2k",
+        "10k-20k",
+        "100k-200k",
+        "10 million"
+      ],
+      "answer": 2,
+      "explain": "A single in-memory cache node handles hundreds of thousands of simple operations per second."
+    },
+    {
+      "id": "h7-03",
+      "topic": "Caching",
+      "q": "How much memory can one memory-optimized cache instance hold today?",
+      "options": [
+        "Up to about 8 GB",
+        "Up to about 1 TB",
+        "Up to about 64 GB",
+        "Up to about 1 PB"
+      ],
+      "answer": 1,
+      "explain": "Caches used to top out at 32-64 GB. Now around a terabyte fits on one node, so whole datasets often fit."
+    },
+    {
+      "id": "h7-04",
+      "topic": "Caching",
+      "q": "When a modern cache needs scaling, what is usually the bottleneck?",
+      "options": [
+        "Memory size",
+        "Disk space",
+        "Key length",
+        "Requests per second"
+      ],
+      "answer": 3,
+      "explain": "With ~1 TB of RAM available, memory is rarely the limit. Request rate or network bandwidth runs out first."
+    },
+    {
+      "id": "h7-05",
+      "topic": "Databases",
+      "q": "How much data can a single PostgreSQL or MySQL instance typically hold?",
+      "options": [
+        "About 100 GB",
+        "Tens of TB",
+        "About 1 TB",
+        "About 1 PB"
+      ],
+      "answer": 1,
+      "explain": "Most engines support up to about 64 TiB per instance, and Aurora up to 256 TiB.",
+      "level": "easy"
+    },
+    {
+      "id": "h7-06",
+      "topic": "Databases",
+      "q": "About how many reads per second can a single-node Aurora or RDS database serve?",
+      "options": [
+        "Up to ~500",
+        "Up to ~5k",
+        "Up to ~50k",
+        "Up to ~5 million"
+      ],
+      "answer": 2,
+      "explain": "A single well-tuned node handles tens of thousands of read transactions per second."
+    },
+    {
+      "id": "h7-07",
+      "topic": "Databases",
+      "q": "What is typical latency for a cached read from a modern database?",
+      "options": [
+        "Under 0.01 ms",
+        "50-100 ms",
+        "About 1 second",
+        "1-5 ms"
+      ],
+      "answer": 3,
+      "explain": "Cached reads take a few milliseconds; reads that hit disk take roughly 5-30 ms."
+    },
+    {
+      "id": "h7-08",
+      "topic": "Databases",
+      "q": "Which write rate first suggests one database may need to scale?",
+      "options": [
+        "Over 100 TPS",
+        "Over 10k TPS",
+        "Over 1k TPS",
+        "Over 1 million TPS"
+      ],
+      "answer": 1,
+      "explain": "A single primary handles roughly 10-20k writes per second, so sustained load past 10k is the signal."
+    },
+    {
+      "id": "h7-09",
+      "topic": "Databases",
+      "q": "Besides size and throughput, which is a valid reason to distribute a database?",
+      "options": [
+        "Backups that take hours",
+        "Having many tables",
+        "Rows larger than 1 KB",
+        "Using foreign keys"
+      ],
+      "answer": 0,
+      "explain": "Operational pain like hours-long backup windows, or needing data in several regions, can justify it."
+    },
+    {
+      "id": "h7-10",
+      "topic": "App Servers",
+      "q": "How many concurrent connections can an optimized app server handle?",
+      "options": [
+        "About 100",
+        "About 1,000",
+        "About 10 million",
+        "100k+"
+      ],
+      "answer": 3,
+      "explain": "Modern servers hold over 100,000 concurrent connections, so connection count is rarely the first limit.",
+      "level": "easy"
+    },
+    {
+      "id": "h7-11",
+      "topic": "App Servers",
+      "q": "At what CPU level should you consider adding app servers?",
+      "options": [
+        "Sustained 20-30%",
+        "Sustained 40-50%",
+        "Sustained 70-80%",
+        "Only at 100%"
+      ],
+      "answer": 2,
+      "explain": "Sustained 70-80% leaves little headroom for spikes, so it is the usual trigger for scaling out."
+    },
+    {
+      "id": "h7-12",
+      "topic": "App Servers",
+      "q": "How long does a new containerized app instance usually take to be ready?",
+      "options": [
+        "Tens of seconds to minutes",
+        "Under 10 ms",
+        "About 1 second",
+        "Several hours"
+      ],
+      "answer": 0,
+      "explain": "Fast enough to make auto-scaling practical, but too slow to absorb a sudden spike on its own."
+    },
+    {
+      "id": "h7-13",
+      "topic": "Queues",
+      "q": "About how many messages per second can one modern Kafka broker handle?",
+      "options": [
+        "About 1,000",
+        "Up to ~1 million",
+        "About 10,000",
+        "About 100 million"
+      ],
+      "answer": 1,
+      "explain": "Brokers handle up to around a million messages per second; consider scaling as you near ~800k.",
+      "level": "easy"
+    },
+    {
+      "id": "h7-14",
+      "topic": "Network",
+      "q": "What is typical latency between two cloud regions?",
+      "options": [
+        "Under 1 ms",
+        "1-2 ms",
+        "1-2 seconds",
+        "50-150 ms"
+      ],
+      "answer": 3,
+      "explain": "Within an AZ it is under 1 ms, across AZs 1-2 ms, and across regions 50-150 ms."
+    },
+    {
+      "id": "h7-15",
+      "topic": "Estimation",
+      "q": "A system stores 50 million profiles of 2 KB each. Roughly how much data is that?",
+      "options": [
+        "About 10 GB",
+        "About 1 TB",
+        "About 100 TB",
+        "About 100 GB"
+      ],
+      "answer": 3,
+      "explain": "50 million × 2 KB = 100 million KB ≈ 100 GB, which fits easily on one database."
+    },
+    {
+      "id": "h7-16",
+      "topic": "Network",
+      "q": "Latency between availability zones in the same region is typically 1-2 ms.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Same AZ is under 1 ms, cross-AZ 1-2 ms, cross-region 50-150 ms."
+    },
+    {
+      "id": "h7-17",
+      "topic": "Databases",
+      "q": "An indexed row lookup on an SSD-backed database is usually too slow without a cache.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Indexed lookups take about a millisecond to a few milliseconds. Cache expensive queries, not simple lookups."
+    },
+    {
+      "id": "h7-18",
+      "topic": "Interview Use",
+      "q": "Memorizing cloud pricing tables is a good use of interview prep time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Interviewers want order-of-magnitude judgment, not exact prices. Just avoid clearly wasteful designs."
+    },
+    {
+      "id": "h7-19",
+      "topic": "Databases",
+      "q": "A single database instance can still have read replicas for high availability.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Not sharding is separate from not replicating. A primary with replicas avoids a single point of failure."
+    },
+    {
+      "id": "h7-20",
+      "topic": "Caching",
+      "q": "Caching an entire few-hundred-GB dataset is often cheaper than caching only part of it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It fits in one cache node, and the cost is usually less than the engineering time for selective caching logic."
+    }
+  ]
+}

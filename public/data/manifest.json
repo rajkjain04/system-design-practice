@@ -170,6 +170,34 @@
           "file": "hi-ch07.json",
           "count": 20,
           "hash": "b71efbbc"
+        },
+        {
+          "chapter": 8,
+          "title": "Numbers: Caching",
+          "file": "hi-ch08.json",
+          "count": 20,
+          "hash": "6cb04808"
+        },
+        {
+          "chapter": 9,
+          "title": "Numbers: Databases",
+          "file": "hi-ch09.json",
+          "count": 20,
+          "hash": "2a884eb0"
+        },
+        {
+          "chapter": 10,
+          "title": "Numbers: App Servers",
+          "file": "hi-ch10.json",
+          "count": 20,
+          "hash": "33686c2e"
+        },
+        {
+          "chapter": 11,
+          "title": "Numbers: Message Queues",
+          "file": "hi-ch11.json",
+          "count": 20,
+          "hash": "ebf460c0"
         }
       ]
     },

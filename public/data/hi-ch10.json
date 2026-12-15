@@ -1,0 +1,260 @@
+{
+  "book": "hi",
+  "chapter": 10,
+  "title": "Numbers: App Servers",
+  "questions": [
+    {
+      "id": "h10-01",
+      "topic": "Connections",
+      "q": "How many concurrent connections can an optimized app server handle?",
+      "options": [
+        "100k+",
+        "About 100",
+        "About 1,000",
+        "About 10 million"
+      ],
+      "answer": 0,
+      "explain": "Memory hook for app servers: 100k connections, 8-64 cores, scale at 70-80% CPU.",
+      "level": "easy"
+    },
+    {
+      "id": "h10-02",
+      "topic": "Hardware",
+      "q": "How many CPU cores does a typical app server have?",
+      "options": [
+        "1-2",
+        "500-1,000",
+        "8-64",
+        "10,000+"
+      ],
+      "answer": 2,
+      "explain": "Somewhere between 8 and 64 cores, at 2-4 GHz.",
+      "level": "easy"
+    },
+    {
+      "id": "h10-03",
+      "topic": "Hardware",
+      "q": "What is a typical server CPU clock speed?",
+      "options": [
+        "2-4 MHz",
+        "2-4 GHz",
+        "20-40 GHz",
+        "200-400 GHz"
+      ],
+      "answer": 1,
+      "explain": "Server cores run at about 2-4 GHz; the core count (8-64) matters more than clock speed."
+    },
+    {
+      "id": "h10-04",
+      "topic": "Hardware",
+      "q": "What is a standard amount of RAM on an app server?",
+      "options": [
+        "64-512 MB",
+        "1-4 GB",
+        "64-512 TB",
+        "64-512 GB"
+      ],
+      "answer": 3,
+      "explain": "64-512 GB is standard today, with multi-TB instances available."
+    },
+    {
+      "id": "h10-05",
+      "topic": "Hardware",
+      "q": "About how much RAM can the largest common app server instances have?",
+      "options": [
+        "Up to ~2 GB",
+        "Up to ~2 TB",
+        "Up to ~20 GB",
+        "Up to ~2 PB"
+      ],
+      "answer": 1,
+      "explain": "Multi-terabyte instances exist, with about 2 TB at the top of the standard range."
+    },
+    {
+      "id": "h10-06",
+      "topic": "Network",
+      "q": "What is standard network bandwidth for an app server?",
+      "options": [
+        "25 Mbps",
+        "250 Mbps",
+        "25 Gbps",
+        "25 Tbps"
+      ],
+      "answer": 2,
+      "explain": "About 25 gigabits per second is standard."
+    },
+    {
+      "id": "h10-07",
+      "topic": "Network",
+      "q": "What bandwidth do high-performance instances reach?",
+      "options": [
+        "50-100 Mbps",
+        "5-10 Mbps",
+        "50-100 Tbps",
+        "50-100 Gbps"
+      ],
+      "answer": 3,
+      "explain": "High-end instances reach 50-100 gigabits per second or more."
+    },
+    {
+      "id": "h10-08",
+      "topic": "Startup",
+      "q": "How long does a new containerized app instance take to be ready?",
+      "options": [
+        "Under 10 ms",
+        "Tens of seconds to minutes",
+        "About 1 second",
+        "Several hours"
+      ],
+      "answer": 1,
+      "explain": "Image download and start-up take tens of seconds to a few minutes."
+    },
+    {
+      "id": "h10-09",
+      "topic": "Scale Triggers",
+      "q": "Which CPU level triggers adding app servers?",
+      "options": [
+        "Sustained 70-80%",
+        "Sustained 20-30%",
+        "Sustained 40-50%",
+        "Only at 100%"
+      ],
+      "answer": 0,
+      "explain": "Sustained 70-80% leaves little headroom for spikes.",
+      "level": "easy"
+    },
+    {
+      "id": "h10-10",
+      "topic": "Scale Triggers",
+      "q": "Which memory level signals scaling out?",
+      "options": [
+        "Above 10%",
+        "Above 30%",
+        "Only at 100%",
+        "Above 70-80%"
+      ],
+      "answer": 3,
+      "explain": "Memory trending past 70-80% is the same kind of warning as CPU."
+    },
+    {
+      "id": "h10-11",
+      "topic": "Scale Triggers",
+      "q": "Which connection count suggests scaling out?",
+      "options": [
+        "Near 100 per instance",
+        "Near 1,000 per instance",
+        "Near 100k per instance",
+        "Near 100M per instance"
+      ],
+      "answer": 2,
+      "explain": "The trigger matches capacity: about 100k connections per server."
+    },
+    {
+      "id": "h10-12",
+      "topic": "Scale Triggers",
+      "q": "Besides CPU and memory, which signal calls for more servers?",
+      "options": [
+        "Latency over the SLA",
+        "Disk under half full",
+        "Fewer than 8 cores",
+        "Uptime over 30 days"
+      ],
+      "answer": 0,
+      "explain": "Response times breaking the SLA, or bandwidth near the limit, also call for scaling."
+    },
+    {
+      "id": "h10-13",
+      "topic": "Applying",
+      "q": "Why can auto-scaling replace over-provisioning?",
+      "options": [
+        "Instances need no warm-up",
+        "New instances start in minutes",
+        "Traffic never spikes",
+        "Memory is unlimited"
+      ],
+      "answer": 1,
+      "explain": "Scaling up in tens of seconds to minutes is fast enough for most gradual growth."
+    },
+    {
+      "id": "h10-14",
+      "topic": "Applying",
+      "q": "App servers have plenty of RAM. What is it worth using for?",
+      "options": [
+        "The only copy of user data",
+        "Replacing the database",
+        "Nothing; keep it free",
+        "Local caching and in-memory work"
+      ],
+      "answer": 3,
+      "explain": "Local caches, session handling and in-memory computation can speed things up a lot."
+    },
+    {
+      "id": "h10-15",
+      "topic": "Applying",
+      "q": "Servers run at 45% CPU with 30k connections each. Should you scale out?",
+      "options": [
+        "Yes: CPU over 40% needs it",
+        "Yes: 30k connections is too many",
+        "Yes: always run double capacity",
+        "Not yet: both under triggers"
+      ],
+      "answer": 3,
+      "explain": "CPU is below 70-80% and connections are well under 100k."
+    },
+    {
+      "id": "h10-16",
+      "topic": "Connections",
+      "q": "An app server with 100k open connections is beyond modern limits.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Optimized servers handle 100k+ concurrent connections."
+    },
+    {
+      "id": "h10-17",
+      "topic": "Hardware",
+      "q": "Hundreds of GB of RAM per app server is common today.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The standard range is about 64-512 GB, up to about 2 TB."
+    },
+    {
+      "id": "h10-18",
+      "topic": "Startup",
+      "q": "New containers start fast enough to absorb an instant traffic spike on their own.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They take tens of seconds to minutes, so a sudden spike hits before they are ready."
+    },
+    {
+      "id": "h10-19",
+      "topic": "Scale Triggers",
+      "q": "Sustained CPU above 70-80% is a common trigger to add servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "CPU is usually the first bottleneck, so it is the main trigger."
+    },
+    {
+      "id": "h10-20",
+      "topic": "Applying",
+      "q": "Stateless services can't use local memory for caching.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Stateless means no required session state, not no memory. Local caches still help."
+    }
+  ]
+}

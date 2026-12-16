@@ -219,6 +219,13 @@
           "file": "hi-ch14.json",
           "count": 100,
           "hash": "cde29011"
+        },
+        {
+          "chapter": 15,
+          "title": "Ad Click Aggregator",
+          "file": "hi-ch15.json",
+          "count": 75,
+          "hash": "9162befc"
         }
       ]
     },

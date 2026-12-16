@@ -1,0 +1,968 @@
+{
+  "book": "hi",
+  "chapter": 15,
+  "title": "Ad Click Aggregator",
+  "questions": [
+    {
+      "id": "h15-01",
+      "topic": "Requirements",
+      "q": "What are the two core features of an ad click aggregator?",
+      "options": [
+        "Serve ads, target users",
+        "Detect fraud, block bots",
+        "Redirects and metrics",
+        "Track conversions, bill"
+      ],
+      "answer": 2,
+      "explain": "Users click and get redirected; advertisers query click metrics over time.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-02",
+      "topic": "Requirements",
+      "q": "What is the smallest time bucket advertisers can query?",
+      "options": [
+        "1 second",
+        "1 minute",
+        "1 hour",
+        "1 day"
+      ],
+      "answer": 1,
+      "explain": "Metrics are queried over time with a minimum granularity of 1 minute.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-03",
+      "topic": "Requirements",
+      "q": "Which is out of scope for the core design?",
+      "options": [
+        "Click redirects",
+        "Click metrics",
+        "Ad targeting",
+        "Click dedup"
+      ],
+      "answer": 2,
+      "explain": "Targeting, ad serving, cross-device tracking and offline channels are below the line."
+    },
+    {
+      "id": "h15-04",
+      "topic": "Requirements",
+      "q": "What scale does the design target?",
+      "options": [
+        "10k ads, 10 clicks/s peak",
+        "10M ads, 10k clicks/s peak",
+        "1B ads, 10M clicks/s peak",
+        "100 ads, 1 click/s peak"
+      ],
+      "answer": 1,
+      "explain": "Scale shapes the database and architecture, so ask about it early."
+    },
+    {
+      "id": "h15-05",
+      "topic": "Requirements",
+      "q": "Peak is 10k clicks/s and peak ≈ 10× average. Roughly how many clicks per day?",
+      "options": [
+        "About 100M",
+        "About 1M",
+        "About 10B",
+        "About 860M"
+      ],
+      "answer": 0,
+      "explain": "Average ~1k/s × 86,400 s ≈ 86M, about 100M a day."
+    },
+    {
+      "id": "h15-06",
+      "topic": "Requirements",
+      "q": "What query latency do advertisers expect?",
+      "options": [
+        "Under 1 minute",
+        "Sub-second",
+        "Under 1 hour",
+        "Next day"
+      ],
+      "answer": 1,
+      "explain": "Advertisers want low-latency analytics queries.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-07",
+      "topic": "Requirements",
+      "q": "Losing some click data is acceptable in this design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Clicks are money. Collection must be fault tolerant and accurate.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-08",
+      "topic": "Requirements",
+      "q": "Why must click tracking be idempotent?",
+      "options": [
+        "Faster redirects",
+        "Smaller events",
+        "No double counts",
+        "Cheaper storage"
+      ],
+      "answer": 2,
+      "explain": "The same click must not be counted multiple times."
+    },
+    {
+      "id": "h15-09",
+      "topic": "Requirements",
+      "q": "Fraud and spam detection are part of the core design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They are out of scope, along with demographics and conversion tracking."
+    },
+    {
+      "id": "h15-10",
+      "topic": "Interface & Flow",
+      "q": "For a data-processing problem, what should you define first?",
+      "options": [
+        "Inputs and outputs",
+        "The database schema",
+        "The UI screens",
+        "The deploy pipeline"
+      ],
+      "answer": 0,
+      "explain": "The system interface sets a clear boundary: click data in, metrics out."
+    },
+    {
+      "id": "h15-11",
+      "topic": "Interface & Flow",
+      "q": "What is the output of an ad click aggregator?",
+      "options": [
+        "Ad creatives for users",
+        "Bids for ad slots",
+        "Click metrics",
+        "User profiles"
+      ],
+      "answer": 2,
+      "explain": "Input is ad click data; output is aggregated metrics.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-12",
+      "topic": "Redirect",
+      "q": "Which service picks the ad and its redirect URL?",
+      "options": [
+        "Click Processor",
+        "Ad Placement Service",
+        "Stream processor",
+        "OLAP database"
+      ],
+      "answer": 1,
+      "explain": "It is treated as a black box since ad serving is out of scope."
+    },
+    {
+      "id": "h15-13",
+      "topic": "Redirect",
+      "q": "With a client-side redirect, how is the click tracked?",
+      "options": [
+        "The advertiser reports it",
+        "The OLAP DB logs it",
+        "A parallel POST to /click",
+        "It isn't tracked at all"
+      ],
+      "answer": 2,
+      "explain": "The browser follows the URL and separately posts the click."
+    },
+    {
+      "id": "h15-14",
+      "topic": "Redirect",
+      "q": "What is the main risk of a client-side redirect?",
+      "options": [
+        "Slower redirects",
+        "Broken ad images",
+        "Too many writes",
+        "Missed clicks"
+      ],
+      "answer": 3,
+      "explain": "Clicks can skip tracking: users can copy the URL and go straight there."
+    },
+    {
+      "id": "h15-15",
+      "topic": "Redirect",
+      "q": "How does a server-side redirect send the user on?",
+      "options": [
+        "HTTP 200",
+        "HTTP 302",
+        "HTTP 404",
+        "HTTP 500"
+      ],
+      "answer": 1,
+      "explain": "The server tracks the click, then answers with a 302 redirect.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-16",
+      "topic": "Redirect",
+      "q": "Why is a server-side redirect more robust?",
+      "options": [
+        "No click is missed",
+        "It needs no server",
+        "It is faster for users",
+        "It hides the ad URL"
+      ],
+      "answer": 0,
+      "explain": "Every click must pass through our /click endpoint before the redirect."
+    },
+    {
+      "id": "h15-17",
+      "topic": "Redirect",
+      "q": "What does a server-side redirect cost?",
+      "options": [
+        "Lost clicks",
+        "A bit of latency",
+        "Broken links",
+        "Duplicate ads"
+      ],
+      "answer": 1,
+      "explain": "An extra hop adds complexity and must respond quickly."
+    },
+    {
+      "id": "h15-18",
+      "topic": "Storage",
+      "q": "Why do raw events plus GROUP BY queries fail at this scale?",
+      "options": [
+        "Slow queries, DB bottleneck",
+        "Too few events to group",
+        "GROUP BY loses data",
+        "Events can't be indexed"
+      ],
+      "answer": 0,
+      "explain": "10k writes/s plus heavy aggregation breaks the sub-second query goal."
+    },
+    {
+      "id": "h15-19",
+      "topic": "Storage",
+      "q": "What makes advertiser queries fast?",
+      "options": [
+        "More GROUP BY clauses",
+        "Bigger raw tables",
+        "Client-side counting",
+        "Pre-aggregated data"
+      ],
+      "answer": 3,
+      "explain": "Do the expensive counting ahead of time; queries just read results.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-20",
+      "topic": "Storage",
+      "q": "What key does the pre-aggregated table use?",
+      "options": [
+        "User ID + ad ID",
+        "Ad ID + minute",
+        "Click ID",
+        "Advertiser name"
+      ],
+      "answer": 1,
+      "explain": "One row per ad per minute holds the click count."
+    },
+    {
+      "id": "h15-21",
+      "topic": "Storage",
+      "q": "Cassandra fits the raw click events because it is write-optimized.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Raw events arrive fast; Cassandra's LSM-tree design handles heavy writes."
+    },
+    {
+      "id": "h15-22",
+      "topic": "Storage",
+      "q": "Where does Cassandra write first, for durability?",
+      "options": [
+        "An SSTable",
+        "A B-tree page",
+        "A Redis cache",
+        "A commit log"
+      ],
+      "answer": 3,
+      "explain": "An append-only commit log first, then an in-memory memtable, later flushed as SSTables."
+    },
+    {
+      "id": "h15-23",
+      "topic": "Storage",
+      "q": "Why does Cassandra still need a batch job here?",
+      "options": [
+        "It can't store events",
+        "Slow aggregations",
+        "It loses writes",
+        "It has no keys"
+      ],
+      "answer": 1,
+      "explain": "SSTables are good for row lookups, not range scans and sums."
+    },
+    {
+      "id": "h15-24",
+      "topic": "Storage",
+      "q": "Which database type fits the aggregated metrics?",
+      "options": [
+        "OLTP",
+        "Graph",
+        "OLAP",
+        "Key-value"
+      ],
+      "answer": 2,
+      "explain": "OLAP stores like Redshift, Snowflake or BigQuery are built for aggregations.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-25",
+      "topic": "Storage",
+      "q": "Why are OLAP databases fast at COUNT and SUM?",
+      "options": [
+        "Columnar storage",
+        "Row storage",
+        "No indexes at all",
+        "In-memory only"
+      ],
+      "answer": 0,
+      "explain": "Reading one column over millions of rows is cheap in a column store."
+    },
+    {
+      "id": "h15-26",
+      "topic": "Storage",
+      "q": "Why prefer OLAP over a time-series DB here?",
+      "options": [
+        "Fewer writes",
+        "Cheaper hardware",
+        "High cardinality",
+        "Stronger consistency"
+      ],
+      "answer": 2,
+      "explain": "Millions of ad IDs and many dimensions (device, geo, campaign) suit OLAP better."
+    },
+    {
+      "id": "h15-27",
+      "topic": "Storage",
+      "q": "A time-series DB is a reasonable choice if queries stay simple.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "For single-metric time-range queries it works; be ready to discuss trade-offs."
+    },
+    {
+      "id": "h15-28",
+      "topic": "Batch",
+      "q": "Which tool runs the periodic aggregation job?",
+      "options": [
+        "Redis",
+        "Nginx",
+        "Kafka Connect",
+        "Apache Spark"
+      ],
+      "answer": 3,
+      "explain": "Spark is a distributed engine suited to MapReduce-style batches.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-29",
+      "topic": "Batch",
+      "q": "At 10k clicks/s, how many events in a 5-minute batch?",
+      "options": [
+        "300k",
+        "30M",
+        "50k",
+        "3M"
+      ],
+      "answer": 3,
+      "explain": "10,000 clicks/s × 300 s = 3,000,000 events per batch."
+    },
+    {
+      "id": "h15-30",
+      "topic": "Batch",
+      "q": "3M events at ~100 bytes each is about how much data?",
+      "options": [
+        "30 MB",
+        "3 GB",
+        "300 MB",
+        "30 GB"
+      ],
+      "answer": 2,
+      "explain": "3,000,000 × 100 bytes = 300 MB per batch, small enough for one machine."
+    },
+    {
+      "id": "h15-31",
+      "topic": "Batch",
+      "q": "A 300 MB batch strictly needs a Spark cluster.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "One machine could do it; Spark adds room to grow and a clear MapReduce model."
+    },
+    {
+      "id": "h15-32",
+      "topic": "Batch",
+      "q": "How does Spark aggregate the raw events?",
+      "options": [
+        "Group by user and day",
+        "Sort by click ID",
+        "Join with user data",
+        "By ad and minute"
+      ],
+      "answer": 3,
+      "explain": "Map-reduce reads chunks in parallel and sums clicks per ad ID per minute."
+    },
+    {
+      "id": "h15-33",
+      "topic": "Batch",
+      "q": "What is the main weakness of batch aggregation?",
+      "options": [
+        "Lost click events",
+        "Data is minutes old",
+        "Slow redirects",
+        "Wrong counts"
+      ],
+      "answer": 1,
+      "explain": "Advertisers always see data delayed by the batch interval."
+    },
+    {
+      "id": "h15-34",
+      "topic": "Batch",
+      "q": "How can a traffic spike hurt the batch design?",
+      "options": [
+        "Batches run long",
+        "Clicks get counted twice",
+        "Redirects fail",
+        "Queries get faster"
+      ],
+      "answer": 0,
+      "explain": "A bigger window takes longer, so delays cascade when data matters most."
+    },
+    {
+      "id": "h15-35",
+      "topic": "Batch",
+      "q": "A queue before the event store fixes both write spikes and data delay.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It absorbs write spikes, but the batch delay remains."
+    },
+    {
+      "id": "h15-36",
+      "topic": "Streaming",
+      "q": "Where does the click processor write events in the streaming design?",
+      "options": [
+        "Directly to OLAP",
+        "A cron job",
+        "A Redis cache",
+        "Kafka or Kinesis"
+      ],
+      "answer": 3,
+      "explain": "A stream holds events for a real-time processor.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-37",
+      "topic": "Streaming",
+      "q": "What reads the stream and aggregates in real time?",
+      "options": [
+        "Redshift",
+        "Nginx",
+        "Cassandra",
+        "Flink"
+      ],
+      "answer": 3,
+      "explain": "Flink or Spark Streaming keep running counts per window.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-38",
+      "topic": "Streaming",
+      "q": "Why use event time instead of processing time?",
+      "options": [
+        "It is faster",
+        "Correct minute buckets",
+        "It needs less memory",
+        "It skips duplicates"
+      ],
+      "answer": 1,
+      "explain": "Event time is when the click happened, so late, out-of-order events land in the right minute."
+    },
+    {
+      "id": "h15-39",
+      "topic": "Streaming",
+      "q": "What tells Flink a time window is safe to close?",
+      "options": [
+        "Watermarks",
+        "Checkpoints",
+        "Offsets",
+        "Heartbeats"
+      ],
+      "answer": 0,
+      "explain": "Watermarks track event-time progress and handle late events."
+    },
+    {
+      "id": "h15-40",
+      "topic": "Streaming",
+      "q": "What does Flink give over plain Kafka consumers?",
+      "options": [
+        "Faster redirects",
+        "Smaller events",
+        "Free storage",
+        "Built-in windowing"
+      ],
+      "answer": 3,
+      "explain": "Windows, watermarks, exactly-once and recovery are built in; rebuilding them is error-prone."
+    },
+    {
+      "id": "h15-41",
+      "topic": "Streaming",
+      "q": "Plain Kafka consumers with in-memory counts are a reasonable mid-level answer.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It works; Flink just handles the hard parts for you."
+    },
+    {
+      "id": "h15-42",
+      "topic": "Streaming",
+      "q": "Why can streaming beat batch on latency?",
+      "options": [
+        "Smaller windows",
+        "Spark is always slower",
+        "Flink skips storage",
+        "Kafka is a database"
+      ],
+      "answer": 0,
+      "explain": "Short Flink windows are realistic; Spark jobs every few seconds are not."
+    },
+    {
+      "id": "h15-43",
+      "topic": "Streaming",
+      "q": "What lets Flink show the current minute early?",
+      "options": [
+        "Bigger windows",
+        "Checkpointing",
+        "More partitions",
+        "Short flush intervals"
+      ],
+      "answer": 3,
+      "explain": "Aggregate per minute but flush every few seconds; the latest minute is partial."
+    },
+    {
+      "id": "h15-44",
+      "topic": "Streaming",
+      "q": "Streaming with 1-minute windows is far fresher than 1-minute Spark batches.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Latency is about the same; streaming wins because windows can shrink further."
+    },
+    {
+      "id": "h15-45",
+      "topic": "Scaling",
+      "q": "The click processor scales by adding instances behind a load balancer.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is stateless, so add instances and let the cloud autoscale them.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-46",
+      "topic": "Scaling",
+      "q": "What is a Kinesis shard's write limit?",
+      "options": [
+        "1 GB/s or 1M records/s",
+        "1 KB/s or 10 records/s",
+        "10 MB/s, no record cap",
+        "1 MB/s or 1,000 records/s"
+      ],
+      "answer": 3,
+      "explain": "So the stream needs enough shards for 10k clicks/s."
+    },
+    {
+      "id": "h15-47",
+      "topic": "Scaling",
+      "q": "What should the stream be sharded by?",
+      "options": [
+        "Ad ID",
+        "User ID",
+        "Timestamp",
+        "Advertiser name"
+      ],
+      "answer": 0,
+      "explain": "All events for an ad land in one shard, so shards aggregate independently."
+    },
+    {
+      "id": "h15-48",
+      "topic": "Scaling",
+      "q": "How does the stream processor scale?",
+      "options": [
+        "One job for all shards",
+        "A bigger single node",
+        "One Flink job per shard",
+        "One job per user"
+      ],
+      "answer": 2,
+      "explain": "Each job aggregates the ad IDs in its shard."
+    },
+    {
+      "id": "h15-49",
+      "topic": "Scaling",
+      "q": "For self-managed ClickHouse, what should the OLAP DB be sharded by?",
+      "options": [
+        "Click ID",
+        "User ID",
+        "Advertiser ID",
+        "Minute bucket"
+      ],
+      "answer": 2,
+      "explain": "An advertiser's ads live together, so their dashboard hits one node."
+    },
+    {
+      "id": "h15-50",
+      "topic": "Scaling",
+      "q": "With Snowflake or BigQuery, you choose exactly where data is placed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Managed warehouses scale and place data for you."
+    },
+    {
+      "id": "h15-51",
+      "topic": "Hot Shards",
+      "q": "A celebrity ad gets huge click volume. What breaks?",
+      "options": [
+        "One shard overloads",
+        "The redirect URL",
+        "The OLAP schema",
+        "The cache key"
+      ],
+      "answer": 0,
+      "explain": "All its clicks hash to one shard, raising latency or losing data.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-52",
+      "topic": "Hot Shards",
+      "q": "How do you spread a hot ad across shards?",
+      "options": [
+        "Shard by timestamp",
+        "Drop its clicks",
+        "Suffix the key",
+        "Cache its clicks"
+      ],
+      "answer": 2,
+      "explain": "Append a random number: the key becomes AdId:0-N so its clicks hit several shards."
+    },
+    {
+      "id": "h15-53",
+      "topic": "Hot Shards",
+      "q": "How do the split counts become one total?",
+      "options": [
+        "Strip suffix, upsert with SUM",
+        "Keep separate rows forever",
+        "Pick the largest count",
+        "Average the parts"
+      ],
+      "answer": 0,
+      "explain": "Flink writes under the real ad ID; SUM upserts combine the parts."
+    },
+    {
+      "id": "h15-54",
+      "topic": "Hot Shards",
+      "q": "Storing sub-keys and summing at query time is cleaner than stripping the suffix.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It works, but stripping before writing keeps queries faster."
+    },
+    {
+      "id": "h15-55",
+      "topic": "No Data Loss",
+      "q": "If Flink crashes, how are unprocessed clicks recovered?",
+      "options": [
+        "Ask users to click again",
+        "Replay the stream",
+        "Read the OLAP DB",
+        "They are lost"
+      ],
+      "answer": 1,
+      "explain": "Kafka or Kinesis keep events (e.g. 7 days) after they are consumed.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-56",
+      "topic": "No Data Loss",
+      "q": "What is Flink checkpointing?",
+      "options": [
+        "Deleting old events",
+        "Signing click IDs",
+        "Closing windows early",
+        "Saving state"
+      ],
+      "answer": 3,
+      "explain": "Flink periodically saves its state to e.g. S3 so a restart resumes where it left off."
+    },
+    {
+      "id": "h15-57",
+      "topic": "No Data Loss",
+      "q": "When is checkpointing most valuable?",
+      "options": [
+        "One-minute windows",
+        "Long windows",
+        "Stateless jobs",
+        "Tiny click volumes"
+      ],
+      "answer": 1,
+      "explain": "Losing a week of in-memory aggregation would hurt; a minute is cheap to redo."
+    },
+    {
+      "id": "h15-58",
+      "topic": "No Data Loss",
+      "q": "With 1-minute windows, checkpointing is less important here.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "At most a minute is lost; replay it from the stream."
+    },
+    {
+      "id": "h15-59",
+      "topic": "Reconciliation",
+      "q": "Why add a reconciliation job?",
+      "options": [
+        "Speed up redirects",
+        "Catch bad counts",
+        "Shrink the cache",
+        "Replace the stream"
+      ],
+      "answer": 1,
+      "explain": "Bugs, bad deploys or out-of-order events can skew real-time counts."
+    },
+    {
+      "id": "h15-60",
+      "topic": "Reconciliation",
+      "q": "Where are raw events archived for reconciliation?",
+      "options": [
+        "The Redis cache",
+        "The OLAP DB only",
+        "A data lake like S3",
+        "Browser storage"
+      ],
+      "answer": 2,
+      "explain": "Kafka Connect or Kinesis Firehose dump them without loading Flink."
+    },
+    {
+      "id": "h15-61",
+      "topic": "Reconciliation",
+      "q": "What does reconciliation compare?",
+      "options": [
+        "Ads vs advertisers",
+        "Batch vs stream totals",
+        "Cache vs browser",
+        "Shards vs replicas"
+      ],
+      "answer": 1,
+      "explain": "A daily Spark job re-aggregates raw events; mismatches get fixed."
+    },
+    {
+      "id": "h15-62",
+      "topic": "Reconciliation",
+      "q": "A fast speed layer plus a correcting batch layer is called what?",
+      "options": [
+        "Kappa architecture",
+        "Microservices",
+        "Lambda architecture",
+        "Event sourcing"
+      ],
+      "answer": 2,
+      "explain": "Flink is the speed layer; Spark is the batch layer and source of truth."
+    },
+    {
+      "id": "h15-63",
+      "topic": "Idempotency",
+      "q": "Why is dedup by user ID + ad ID wrong?",
+      "options": [
+        "User IDs are secret",
+        "It is too slow",
+        "Retargeting",
+        "Ads have no ID"
+      ],
+      "answer": 2,
+      "explain": "Retargeting shows the same ad again on purpose. Count one click per ad instance, not per ad."
+    },
+    {
+      "id": "h15-64",
+      "topic": "Idempotency",
+      "q": "What is a better idempotency key for clicks?",
+      "options": [
+        "A unique impression ID",
+        "The user's IP",
+        "The ad ID",
+        "The click time"
+      ],
+      "answer": 0,
+      "explain": "Each ad shown gets a fresh ID; a second click on it is a duplicate.",
+      "level": "easy"
+    },
+    {
+      "id": "h15-65",
+      "topic": "Idempotency",
+      "q": "Why dedup before the stream, not in Flink?",
+      "options": [
+        "Flink can't read IDs",
+        "Dupes span windows",
+        "Streams reject dupes",
+        "It is cheaper in OLAP"
+      ],
+      "answer": 1,
+      "explain": "Two clicks either side of a minute boundary would count twice."
+    },
+    {
+      "id": "h15-66",
+      "topic": "Idempotency",
+      "q": "Where are seen impression IDs checked?",
+      "options": [
+        "The OLAP DB",
+        "The data lake",
+        "The browser",
+        "A cache like Redis"
+      ],
+      "answer": 3,
+      "explain": "Seen → ignore. New → write to the stream, then record it."
+    },
+    {
+      "id": "h15-67",
+      "topic": "Idempotency",
+      "q": "How do you stop forged impression IDs?",
+      "options": [
+        "Sign them with HMAC",
+        "Make them longer",
+        "Hide them in CSS",
+        "Rate-limit advertisers"
+      ],
+      "answer": 0,
+      "explain": "The server checks a signature over impression ID + ad ID."
+    },
+    {
+      "id": "h15-68",
+      "topic": "Idempotency",
+      "q": "Why sign the ad ID together with the impression ID?",
+      "options": [
+        "Make IDs shorter",
+        "Speed up Flink",
+        "Allow user dedup",
+        "Stop cross-ad replay"
+      ],
+      "answer": 3,
+      "explain": "A valid ID can't be reused against a different ad."
+    },
+    {
+      "id": "h15-69",
+      "topic": "Idempotency",
+      "q": "HMAC verification adds noticeable latency to each click.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is a fast hash, microseconds, with no asymmetric crypto."
+    },
+    {
+      "id": "h15-70",
+      "topic": "Idempotency",
+      "q": "Why write to the stream before adding the ID to the cache?",
+      "options": [
+        "It is faster",
+        "Streams need the ID first",
+        "Clicks are never lost",
+        "It avoids HMAC"
+      ],
+      "answer": 2,
+      "explain": "A rare duplicate is fixed by reconciliation; a lost click can't be recovered."
+    },
+    {
+      "id": "h15-71",
+      "topic": "Idempotency",
+      "q": "100M unique 16-byte impression IDs a day is about how big?",
+      "options": [
+        "16 MB",
+        "160 GB",
+        "1.6 TB",
+        "1.6 GB"
+      ],
+      "answer": 3,
+      "explain": "100M × 16 bytes = 1.6 GB, small enough for a cache."
+    },
+    {
+      "id": "h15-72",
+      "topic": "Idempotency",
+      "q": "If the dedup cache fails, how do you avoid losing its data?",
+      "options": [
+        "Rebuild from OLAP",
+        "Ignore dedup for a day",
+        "Replica plus persistence",
+        "Ask users to retry"
+      ],
+      "answer": 2,
+      "explain": "A replica takes over, and RDB or AOF persistence keeps the IDs."
+    },
+    {
+      "id": "h15-73",
+      "topic": "Query Latency",
+      "q": "Queries over weeks or years are still slow. What helps?",
+      "options": [
+        "More raw events",
+        "Bigger Flink windows",
+        "A second stream",
+        "Rollup tables"
+      ],
+      "answer": 3,
+      "explain": "A nightly job pre-aggregates coarser tables for long ranges."
+    },
+    {
+      "id": "h15-74",
+      "topic": "Query Latency",
+      "q": "Rollup tables in the OLAP DB trade storage for query speed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Like a cache: precompute the common, expensive queries."
+    },
+    {
+      "id": "h15-75",
+      "topic": "Query Latency",
+      "q": "Minute-level queries are fast mainly because data is pre-aggregated.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Both the batch and stream designs store ready-made counts.",
+      "level": "easy"
+    }
+  ]
+}

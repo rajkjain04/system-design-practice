@@ -1,0 +1,951 @@
+{
+  "book": "hi",
+  "chapter": 13,
+  "title": "News Aggregator",
+  "questions": [
+    {
+      "id": "h13-01",
+      "topic": "Requirements",
+      "q": "Which CAP stance fits a news aggregator?",
+      "options": [
+        "Consistency over availability",
+        "Strict consistency everywhere",
+        "Availability over consistency",
+        "Neither one matters"
+      ],
+      "answer": 2,
+      "explain": "Readers would rather see slightly old news than an error page.",
+      "level": "easy"
+    },
+    {
+      "id": "h13-02",
+      "topic": "Requirements",
+      "q": "Why does a news feed favor availability?",
+      "options": [
+        "News must never be stale",
+        "Stale news beats none",
+        "Writes must never be lost",
+        "Users pay per article"
+      ],
+      "answer": 1,
+      "explain": "A feed a few minutes behind is fine; a feed that fails to load is not."
+    },
+    {
+      "id": "h13-03",
+      "topic": "Requirements",
+      "q": "What feed load time does the design target?",
+      "options": [
+        "Under 2 seconds",
+        "Under 20 seconds",
+        "Under 200 ms",
+        "Under 2 minutes"
+      ],
+      "answer": 2,
+      "explain": "Low latency feed loads are a core non-functional requirement."
+    },
+    {
+      "id": "h13-04",
+      "topic": "Requirements",
+      "q": "What scale does the design target?",
+      "options": [
+        "1M DAU, spikes to 5M",
+        "100M DAU, spikes to 500M",
+        "10K DAU, no spikes",
+        "10B DAU, spikes to 50B"
+      ],
+      "answer": 1,
+      "explain": "A large consumer scale, which is why reads dominate the design."
+    },
+    {
+      "id": "h13-05",
+      "topic": "Requirements",
+      "q": "Which feature is out of scope in the core design?",
+      "options": [
+        "Personalized interests",
+        "Infinite scrolling",
+        "An aggregated feed",
+        "Clicking through to articles"
+      ],
+      "answer": 0,
+      "explain": "Customizing by interest, saving and sharing are \"below the line\"."
+    },
+    {
+      "id": "h13-06",
+      "topic": "Entities & API",
+      "q": "What are the core entities?",
+      "options": [
+        "Feed, Comment, Like",
+        "Article, Publisher, User",
+        "Post, Follower, Timeline",
+        "Order, Product, Payment"
+      ],
+      "answer": 1,
+      "explain": "Articles come from publishers and are shown to users.",
+      "level": "easy"
+    },
+    {
+      "id": "h13-07",
+      "topic": "Entities & API",
+      "q": "Which article field lets feeds be split by area?",
+      "options": [
+        "Author",
+        "Word count",
+        "Region",
+        "Summary"
+      ],
+      "answer": 2,
+      "explain": "Feeds are built per region, so articles, publishers and users all carry a region."
+    },
+    {
+      "id": "h13-08",
+      "topic": "Entities & API",
+      "q": "How is an anonymous user's region known?",
+      "options": [
+        "IP address or a setting",
+        "From their friends list",
+        "Required at signup",
+        "From GPS only"
+      ],
+      "answer": 0,
+      "explain": "Even without an account, the region can be guessed from the IP address or chosen in settings."
+    },
+    {
+      "id": "h13-09",
+      "topic": "Entities & API",
+      "q": "Why is there no API endpoint for reading a full article?",
+      "options": [
+        "Articles are embedded in the feed",
+        "Full text lives in Redis",
+        "The browser goes to the publisher",
+        "Users can't read articles"
+      ],
+      "answer": 2,
+      "explain": "Aggregators link out. Clicking opens the publisher's URL stored on the article."
+    },
+    {
+      "id": "h13-10",
+      "topic": "Entities & API",
+      "q": "What does the first version of the feed endpoint look like?",
+      "options": [
+        "POST /feed?region&limit",
+        "GET /feed?page&limit&region",
+        "GET /articles/{id}/body",
+        "PUT /feed/{region}/page"
+      ],
+      "answer": 1,
+      "explain": "A simple GET with page-based pagination, later replaced by cursors."
+    },
+    {
+      "id": "h13-11",
+      "topic": "Ingestion",
+      "q": "What is RSS?",
+      "options": [
+        "A binary push protocol",
+        "A database replication log",
+        "An XML list of articles",
+        "A CDN caching standard"
+      ],
+      "answer": 2,
+      "explain": "Publishers expose a simple, standard XML list of recent articles with titles and links.",
+      "level": "easy"
+    },
+    {
+      "id": "h13-12",
+      "topic": "Ingestion",
+      "q": "How is an RSS feed fetched?",
+      "options": [
+        "A WebSocket stream",
+        "A gRPC call",
+        "A query on their database",
+        "A plain HTTP GET"
+      ],
+      "answer": 3,
+      "explain": "RSS works over plain HTTP: a GET returns the XML feed, so polling is simple."
+    },
+    {
+      "id": "h13-13",
+      "topic": "Ingestion",
+      "q": "How often does the first design poll publishers?",
+      "options": [
+        "Every 3-6 seconds",
+        "Every 3-6 hours",
+        "Every 3-6 minutes",
+        "Every 3-6 days"
+      ],
+      "answer": 1,
+      "explain": "Slow polling is simple but too stale for breaking news, which a later deep dive fixes."
+    },
+    {
+      "id": "h13-14",
+      "topic": "Ingestion",
+      "q": "Why download thumbnails into our own storage?",
+      "options": [
+        "Their servers can fail",
+        "Publishers require it",
+        "It makes images bigger",
+        "It avoids needing a CDN"
+      ],
+      "answer": 0,
+      "explain": "Our copies load reliably and can be resized to a consistent quality."
+    },
+    {
+      "id": "h13-15",
+      "topic": "Ingestion",
+      "q": "Why separate the Data Collection Service from the Feed Service?",
+      "options": [
+        "They use different languages",
+        "Different scaling needs",
+        "Only one can reach the DB",
+        "It cuts the server count"
+      ],
+      "answer": 1,
+      "explain": "One is a user-facing, read-heavy service; the other is a background, write-heavy batch job."
+    },
+    {
+      "id": "h13-16",
+      "topic": "Pagination",
+      "q": "What goes wrong with page-based (offset) pagination on a busy news day?",
+      "options": [
+        "Repeats or gaps",
+        "The DB rejects large offsets",
+        "Pages load in random order",
+        "Only the first page loads"
+      ],
+      "answer": 0,
+      "explain": "Articles added at the top push everything down, so the next page overlaps or skips content.",
+      "level": "easy"
+    },
+    {
+      "id": "h13-17",
+      "topic": "Pagination",
+      "q": "How does a timestamp cursor fetch the next page?",
+      "options": [
+        "OFFSET page * limit",
+        "WHERE published_at > cursor",
+        "ORDER BY RANDOM()",
+        "WHERE published_at < cursor"
+      ],
+      "answer": 3,
+      "explain": "It asks for articles older than the last one seen, so new articles don't shift the results."
+    },
+    {
+      "id": "h13-18",
+      "topic": "Pagination",
+      "q": "What is the weakness of a plain timestamp cursor?",
+      "options": [
+        "It needs page numbers",
+        "Ties can skip articles",
+        "It can't use an index",
+        "New articles shift pages"
+      ],
+      "answer": 1,
+      "explain": "Batch-imported articles often share a timestamp, and \"less than\" skips the rest of that batch."
+    },
+    {
+      "id": "h13-19",
+      "topic": "Pagination",
+      "q": "How does a composite cursor handle tied timestamps?",
+      "options": [
+        "Add a random number",
+        "Round times to minutes",
+        "Use the page number",
+        "Add the article ID"
+      ],
+      "answer": 3,
+      "explain": "Timestamp plus ID gives every article a unique position in the order."
+    },
+    {
+      "id": "h13-20",
+      "topic": "Pagination",
+      "q": "Which index supports a composite (timestamp, ID) cursor?",
+      "options": [
+        "(publisher_id)",
+        "(published_at, article_id)",
+        "(region, title)",
+        "(title, summary)"
+      ],
+      "answer": 1,
+      "explain": "The composite index matches the ORDER BY, so tuple comparisons stay fast."
+    },
+    {
+      "id": "h13-21",
+      "topic": "Pagination",
+      "q": "If article IDs only ever increase, what is the simplest cursor?",
+      "options": [
+        "The page number",
+        "The publish date",
+        "The last article ID",
+        "A random UUID"
+      ],
+      "answer": 2,
+      "explain": "WHERE article_id < cursor gives stable pages with a single-column index."
+    },
+    {
+      "id": "h13-22",
+      "topic": "Pagination",
+      "q": "Which IDs naturally increase over time?",
+      "options": [
+        "ULIDs or auto-increment IDs",
+        "Random UUIDv4s",
+        "Hashes of titles",
+        "Publisher names"
+      ],
+      "answer": 0,
+      "explain": "Time-ordered IDs sort in creation order, so newer articles always have higher IDs."
+    },
+    {
+      "id": "h13-23",
+      "topic": "Pagination",
+      "q": "What is the main downside of monotonic article IDs?",
+      "options": [
+        "Queries need tuple comparisons",
+        "They can't be indexed",
+        "You must choose them up front",
+        "Ties between timestamps"
+      ],
+      "answer": 2,
+      "explain": "Switching from random IDs later means a data migration."
+    },
+    {
+      "id": "h13-24",
+      "topic": "Caching",
+      "q": "About how many feed requests per day come from 100M users refreshing 5-10 times?",
+      "options": [
+        "5-10M",
+        "5-10B",
+        "50-100B",
+        "500M-1B"
+      ],
+      "answer": 3,
+      "explain": "100 million × 5-10 = 500 million to 1 billion requests a day."
+    },
+    {
+      "id": "h13-25",
+      "topic": "Caching",
+      "q": "What is the first move for sub-200 ms feed loads?",
+      "options": [
+        "Shard by article title",
+        "Add more publishers",
+        "Poll RSS more often",
+        "Cache regional feeds"
+      ],
+      "answer": 3,
+      "explain": "Many users share the same regional feed, so it caches very well.",
+      "level": "easy"
+    },
+    {
+      "id": "h13-26",
+      "topic": "Caching",
+      "q": "How are feeds keyed in Redis?",
+      "options": [
+        "One key per user",
+        "One key per article",
+        "One key per region",
+        "One key for everything"
+      ],
+      "answer": 2,
+      "explain": "Keys like feed:US and feed:UK, since everyone in a region sees the same feed."
+    },
+    {
+      "id": "h13-27",
+      "topic": "Caching",
+      "q": "Which Redis structure stores a regional feed?",
+      "options": [
+        "Plain string",
+        "Hash of publishers",
+        "HyperLogLog",
+        "A sorted set"
+      ],
+      "answer": 3,
+      "explain": "A sorted set scored by publish time keeps articles in order and supports range reads for pagination."
+    },
+    {
+      "id": "h13-28",
+      "topic": "Caching",
+      "q": "In the TTL-based cache, what does the TTL apply to?",
+      "options": [
+        "Each article separately",
+        "The whole regional feed",
+        "Each user session",
+        "Each thumbnail"
+      ],
+      "answer": 1,
+      "explain": "Redis sorted sets can't expire single members, so the whole feed key expires."
+    },
+    {
+      "id": "h13-29",
+      "topic": "Caching",
+      "q": "What is the freshness problem with a 30-minute TTL?",
+      "options": [
+        "Up to 30 min for new items",
+        "Old articles never expire",
+        "It caches every article ever",
+        "Writes go only to the cache"
+      ],
+      "answer": 0,
+      "explain": "Nothing new shows up until the cached feed expires and is rebuilt."
+    },
+    {
+      "id": "h13-30",
+      "topic": "Caching",
+      "q": "A busy regional feed's TTL expires. What happens?",
+      "options": [
+        "Old feed is served forever",
+        "Writes to the DB are lost",
+        "Every region expires too",
+        "A flood of DB queries"
+      ],
+      "answer": 3,
+      "explain": "All requests miss at once and run the same expensive query."
+    },
+    {
+      "id": "h13-31",
+      "topic": "Caching",
+      "q": "How do you read the next page from a Redis sorted set?",
+      "options": [
+        "ZREMRANGEBYSCORE",
+        "ZRANGESTORE",
+        "ZREMRANGEBYRANK",
+        "ZREVRANGEBYSCORE"
+      ],
+      "answer": 3,
+      "explain": "Reading by score from the cursor gives cursor pagination inside the cache."
+    },
+    {
+      "id": "h13-32",
+      "topic": "CDC Feeds",
+      "q": "How do new articles reach the cache in the best design?",
+      "options": [
+        "Users trigger refreshes",
+        "Via CDC events",
+        "A nightly batch job",
+        "The TTL expires"
+      ],
+      "answer": 1,
+      "explain": "Change data capture streams each new DB row to workers that update the regional feed right away."
+    },
+    {
+      "id": "h13-33",
+      "topic": "CDC Feeds",
+      "q": "What consumes the CDC events?",
+      "options": [
+        "Feed generation workers",
+        "The API gateway",
+        "The publishers",
+        "The CDN edge"
+      ],
+      "answer": 0,
+      "explain": "Workers decide which regional feeds an article belongs in and add it to those sorted sets."
+    },
+    {
+      "id": "h13-34",
+      "topic": "CDC Feeds",
+      "q": "With no TTL, how is each feed kept from growing forever?",
+      "options": [
+        "Delete keys every hour",
+        "Let Redis evict randomly",
+        "Shard feeds by day",
+        "Cap at the newest N"
+      ],
+      "answer": 3,
+      "explain": "Each feed holds a capped number of recent articles; older ones are trimmed on insert."
+    },
+    {
+      "id": "h13-35",
+      "topic": "CDC Feeds",
+      "q": "About how many articles does each regional feed keep?",
+      "options": [
+        "1,000-2,000",
+        "10-20",
+        "100,000-200,000",
+        "10-20 million"
+      ],
+      "answer": 0,
+      "explain": "Enough for several pages of scrolling while staying small in memory."
+    },
+    {
+      "id": "h13-36",
+      "topic": "CDC Feeds",
+      "q": "Which Redis command trims the oldest articles from a feed?",
+      "options": [
+        "ZREVRANGEBYSCORE",
+        "ZINTERSTORE",
+        "ZUNIONSTORE",
+        "ZREMRANGEBYRANK"
+      ],
+      "answer": 3,
+      "explain": "ZADD inserts the new article, then ZREMRANGEBYRANK removes those beyond the size limit."
+    },
+    {
+      "id": "h13-37",
+      "topic": "CDC Feeds",
+      "q": "What is the main cost of CDC-updated feeds?",
+      "options": [
+        "Feeds 30 minutes stale",
+        "A miss on every read",
+        "No pagination",
+        "A more complex pipeline"
+      ],
+      "answer": 3,
+      "explain": "You run CDC, queues and workers, and must monitor and rebuild caches when something fails."
+    },
+    {
+      "id": "h13-38",
+      "topic": "CDC Feeds",
+      "q": "Why don't CDC-updated feeds cause thundering herds?",
+      "options": [
+        "Feeds never expire",
+        "Requests are rate-limited",
+        "The DB is sharded",
+        "TTLs are randomized"
+      ],
+      "answer": 0,
+      "explain": "Without expiry there is no moment when everyone misses the cache together."
+    },
+    {
+      "id": "h13-39",
+      "topic": "Freshness",
+      "q": "What freshness target does the ingestion deep dive set?",
+      "options": [
+        "Feeds within 30 hours",
+        "Feeds within 3 days",
+        "Feeds within 30 minutes",
+        "Feeds within a week"
+      ],
+      "answer": 2,
+      "explain": "Polling every 3-6 hours is far too slow for breaking news."
+    },
+    {
+      "id": "h13-40",
+      "topic": "Freshness",
+      "q": "With tiered polling, how often are top news publishers polled?",
+      "options": [
+        "Every 5-10 seconds",
+        "Every 5-10 hours",
+        "Every 5-10 minutes",
+        "Once a week"
+      ],
+      "answer": 2,
+      "explain": "Major outlets are polled often; niche weekly sites only every few hours."
+    },
+    {
+      "id": "h13-41",
+      "topic": "Freshness",
+      "q": "What is the main cost of polling much more often?",
+      "options": [
+        "Many more requests",
+        "Articles become stale",
+        "Needs publisher webhooks",
+        "Pagination breaks"
+      ],
+      "answer": 0,
+      "explain": "Tens of thousands of extra requests per hour cost money and can overload small publishers."
+    },
+    {
+      "id": "h13-42",
+      "topic": "Freshness",
+      "q": "How do pollers skip feeds that haven't changed?",
+      "options": [
+        "Comparing thumbnails",
+        "Random sampling",
+        "ETag headers",
+        "Counting bytes"
+      ],
+      "answer": 2,
+      "explain": "ETags and Last-Modified headers make conditional requests return \"not modified\", so nothing is re-processed."
+    },
+    {
+      "id": "h13-43",
+      "topic": "Freshness",
+      "q": "When is web scraping used?",
+      "options": [
+        "Sites without RSS",
+        "For every publisher",
+        "Only for thumbnails",
+        "For tracking clicks"
+      ],
+      "answer": 0,
+      "explain": "Scraping fills the coverage gap; RSS stays the main source when available."
+    },
+    {
+      "id": "h13-44",
+      "topic": "Freshness",
+      "q": "What is the main downside of web scraping?",
+      "options": [
+        "It is too fast",
+        "Breaks when HTML changes",
+        "Needs publisher buy-in",
+        "Can't find new articles"
+      ],
+      "answer": 1,
+      "explain": "Sites redesign often, breaking extraction rules, and some sites prohibit scraping."
+    },
+    {
+      "id": "h13-45",
+      "topic": "Freshness",
+      "q": "Which approach gets articles in within seconds?",
+      "options": [
+        "Daily scraping",
+        "Hourly RSS polling",
+        "User reports",
+        "Publisher webhooks"
+      ],
+      "answer": 3,
+      "explain": "Publishers call our endpoint the moment they publish, so we don't have to look."
+    },
+    {
+      "id": "h13-46",
+      "topic": "Freshness",
+      "q": "What is the main limitation of publisher webhooks?",
+      "options": [
+        "They are slow",
+        "Needs publisher work",
+        "They only work with RSS",
+        "They can't carry metadata"
+      ],
+      "answer": 1,
+      "explain": "We can't force them, and small publishers may lack the resources."
+    },
+    {
+      "id": "h13-47",
+      "topic": "Freshness",
+      "q": "How are webhook calls protected from spam?",
+      "options": [
+        "Rate limits on readers",
+        "Shared secrets or API keys",
+        "CAPTCHAs for publishers",
+        "Checking IP location"
+      ],
+      "answer": 1,
+      "explain": "Authenticating each call ensures content really comes from the publisher."
+    },
+    {
+      "id": "h13-48",
+      "topic": "Media",
+      "q": "Why not store thumbnails as blobs in the database?",
+      "options": [
+        "Databases can't hold binary",
+        "Images must be public",
+        "Bloats DB and backups",
+        "It needs a CDN"
+      ],
+      "answer": 2,
+      "explain": "Databases are for structured data; large binaries belong in object storage."
+    },
+    {
+      "id": "h13-49",
+      "topic": "Media",
+      "q": "What is the downside of serving thumbnails straight from S3?",
+      "options": [
+        "S3 can't store images",
+        "Slow for far-away users",
+        "Images get deleted",
+        "It needs a DB join"
+      ],
+      "answer": 1,
+      "explain": "One S3 region is far from many users, and egress costs add up."
+    },
+    {
+      "id": "h13-50",
+      "topic": "Media",
+      "q": "About how much does a CDN cut thumbnail requests to S3?",
+      "options": [
+        "About 1%",
+        "About 10%",
+        "Over 90%",
+        "None"
+      ],
+      "answer": 2,
+      "explain": "Edge caches answer most requests, lowering cost and latency."
+    },
+    {
+      "id": "h13-51",
+      "topic": "Traffic Spikes",
+      "q": "What makes breaking-news spikes easier to handle?",
+      "options": [
+        "Users read only one article",
+        "Publishers throttle traffic",
+        "News is read mostly by region",
+        "Feeds never change"
+      ],
+      "answer": 2,
+      "explain": "Each region gets its own smaller deployment that scales on its own."
+    },
+    {
+      "id": "h13-52",
+      "topic": "Traffic Spikes",
+      "q": "How do you scale the Feed Service for a spike?",
+      "options": [
+        "Add stateless servers",
+        "One much bigger server",
+        "Sticky sessions per user",
+        "Shard it by user ID"
+      ],
+      "answer": 0,
+      "explain": "Stateless servers behind a load balancer can be added and removed in minutes."
+    },
+    {
+      "id": "h13-53",
+      "topic": "Traffic Spikes",
+      "q": "During a spike, where should feed reads land?",
+      "options": [
+        "The primary database",
+        "The cache",
+        "Publisher websites",
+        "Object storage"
+      ],
+      "answer": 1,
+      "explain": "With every feed read served from Redis, the spike moves off the database."
+    },
+    {
+      "id": "h13-54",
+      "topic": "Traffic Spikes",
+      "q": "How do you scale Redis reads for a spike?",
+      "options": [
+        "Shard the 2,000 articles",
+        "Lower the TTL",
+        "Use a bigger disk",
+        "Add read replicas"
+      ],
+      "answer": 3,
+      "explain": "Each region's data is small; the challenge is purely read throughput."
+    },
+    {
+      "id": "h13-55",
+      "topic": "Traffic Spikes",
+      "q": "Why doesn't each region's Redis need sharding?",
+      "options": [
+        "Data fits on one node",
+        "Redis can't shard",
+        "Reads go to the DB",
+        "All regions share one key"
+      ],
+      "answer": 0,
+      "explain": "Small data, high reads: replicate rather than shard."
+    },
+    {
+      "id": "h13-56",
+      "topic": "Traffic Spikes",
+      "q": "10M users at about 100k requests per second per Redis node. Roughly how many nodes?",
+      "options": [
+        "About 10",
+        "About 1,000",
+        "About 1",
+        "About 100"
+      ],
+      "answer": 3,
+      "explain": "10 million ÷ 100,000 = 100 nodes in total, fewer in quieter regions."
+    },
+    {
+      "id": "h13-57",
+      "topic": "Traffic Spikes",
+      "q": "Why is about 200 ms of Redis replica lag acceptable here?",
+      "options": [
+        "The lag is actually zero",
+        "Writes are blocked meanwhile",
+        "Readers won't notice for news",
+        "Feeds are per user"
+      ],
+      "answer": 2,
+      "explain": "News tolerates brief staleness, matching the availability-first requirement."
+    },
+    {
+      "id": "h13-58",
+      "topic": "Entities & API",
+      "q": "The user's browser, not our servers, loads the full article from the publisher.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Aggregators only store links and metadata."
+    },
+    {
+      "id": "h13-59",
+      "topic": "Entities & API",
+      "q": "A news aggregator like Google News hosts the full text of each article.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It links out to the publisher's site; it only keeps metadata and thumbnails."
+    },
+    {
+      "id": "h13-60",
+      "topic": "Pagination",
+      "q": "A timestamp-only cursor can skip articles that share the same timestamp.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Adding the article ID as a tie-breaker, or using increasing IDs, fixes it."
+    },
+    {
+      "id": "h13-61",
+      "topic": "Pagination",
+      "q": "With always-increasing article IDs, the cursor can be a single value.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The last ID seen is enough: WHERE article_id < cursor."
+    },
+    {
+      "id": "h13-62",
+      "topic": "Caching",
+      "q": "With a 30-minute TTL cache, a breaking story can take up to 30 minutes to appear.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "New articles only show up once the cached feed expires and is rebuilt."
+    },
+    {
+      "id": "h13-63",
+      "topic": "CDC Feeds",
+      "q": "CDC-updated feeds still need a TTL to stay fresh.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "CDC pushes each new article in immediately; size is capped by trimming instead."
+    },
+    {
+      "id": "h13-64",
+      "topic": "Freshness",
+      "q": "Polling every 5 minutes still means up to 5 minutes of delay.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Polling is reactive; only push-based webhooks remove that gap."
+    },
+    {
+      "id": "h13-65",
+      "topic": "Freshness",
+      "q": "Every publisher offers an RSS feed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Many newer publishers have limited or no RSS, which is why scraping is needed."
+    },
+    {
+      "id": "h13-66",
+      "topic": "Freshness",
+      "q": "Webhooks flip ingestion from pull-based to push-based.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Publishers tell us about new articles instead of us checking."
+    },
+    {
+      "id": "h13-67",
+      "topic": "Freshness",
+      "q": "Once webhooks exist, polling and scraping are no longer needed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They stay as a fallback for publishers who don't implement webhooks."
+    },
+    {
+      "id": "h13-68",
+      "topic": "Media",
+      "q": "Storing thumbnails as database blobs scales well to millions of articles.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Blobs slow queries and bloat backups; use object storage."
+    },
+    {
+      "id": "h13-69",
+      "topic": "Media",
+      "q": "A CDN serves thumbnails from edge locations near users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Edge caching makes thumbnails load quickly worldwide."
+    },
+    {
+      "id": "h13-70",
+      "topic": "Traffic Spikes",
+      "q": "Feed Service instances are stateless, so they are easy to scale out.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Any instance can serve any request, so you just add more."
+    },
+    {
+      "id": "h13-71",
+      "topic": "Traffic Spikes",
+      "q": "During a spike, the database is the main bottleneck in the final design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Feed reads hit the cache, so the pressure moves to Redis, which scales with replicas."
+    },
+    {
+      "id": "h13-72",
+      "topic": "Traffic Spikes",
+      "q": "One powerful app server can handle 10M concurrent users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A server handles roughly 10k-100k connections, so you need many behind a load balancer."
+    },
+    {
+      "id": "h13-73",
+      "topic": "Traffic Spikes",
+      "q": "A traffic spike in one region need not affect other regions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Regional deployments scale independently."
+    },
+    {
+      "id": "h13-74",
+      "topic": "Traffic Spikes",
+      "q": "Users should be served from a cache cluster in their own region.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Nearby regional clusters answer in under 50 ms."
+    },
+    {
+      "id": "h13-75",
+      "topic": "Freshness",
+      "q": "Interviewers often let mid-level candidates black-box the ingestion pipeline.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Senior candidates are more likely to be asked how ingestion works."
+    }
+  ]
+}

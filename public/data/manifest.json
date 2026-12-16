@@ -205,6 +205,13 @@
           "file": "hi-ch12.json",
           "count": 50,
           "hash": "214fda09"
+        },
+        {
+          "chapter": 13,
+          "title": "News Aggregator",
+          "file": "hi-ch13.json",
+          "count": 75,
+          "hash": "50d08638"
         }
       ]
     },

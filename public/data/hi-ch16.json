@@ -1,0 +1,648 @@
+{
+  "book": "hi",
+  "chapter": 16,
+  "title": "Dealing with Contention",
+  "questions": [
+    {
+      "id": "h16-01",
+      "topic": "Race Condition",
+      "q": "What is contention?",
+      "options": [
+        "One request, many resources",
+        "A slow network link",
+        "Fighting over one thing",
+        "A full disk"
+      ],
+      "answer": 2,
+      "explain": "E.g. many buyers for the last ticket at the same moment.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-02",
+      "topic": "Race Condition",
+      "q": "Why does read-check-write oversell the last seat?",
+      "options": [
+        "The database is too slow",
+        "Read and write aren't atomic",
+        "The seat count is cached",
+        "Indexes are missing"
+      ],
+      "answer": 1,
+      "explain": "Another request can read the same count in the gap before the write.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-03",
+      "topic": "Race Condition",
+      "q": "What is a lost update?",
+      "options": [
+        "A write that never reaches disk",
+        "A write sent to the wrong shard",
+        "One write overwrites another",
+        "A write blocked by a lock"
+      ],
+      "answer": 2,
+      "explain": "Both read the same value, both write back, and one change disappears."
+    },
+    {
+      "id": "h16-04",
+      "topic": "Race Condition",
+      "q": "The race window is tiny, so at high traffic it rarely matters.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "With thousands of concurrent users, even tiny windows cause many conflicts."
+    },
+    {
+      "id": "h16-05",
+      "topic": "Race Condition",
+      "q": "What do all the fixes for lost updates have in common?",
+      "options": [
+        "Bigger servers",
+        "Compare-and-set",
+        "More replicas",
+        "Client retries only"
+      ],
+      "answer": 1,
+      "explain": "Make the write conditional on the value not having changed."
+    },
+    {
+      "id": "h16-06",
+      "topic": "Conditional Writes",
+      "q": "What is the simplest fix when the rule is an \"if\" on the row?",
+      "options": [
+        "A conditional UPDATE",
+        "A distributed lock",
+        "SERIALIZABLE isolation",
+        "A message queue"
+      ],
+      "answer": 0,
+      "explain": "E.g. \"decrement only if seats > 0\" in one atomic statement.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-07",
+      "topic": "Conditional Writes",
+      "q": "Two buyers run \"UPDATE ... WHERE available_seats > 0\" on the last seat. What happens?",
+      "options": [
+        "Both succeed",
+        "Only one succeeds",
+        "Both fail",
+        "The DB deadlocks"
+      ],
+      "answer": 1,
+      "explain": "The second waits, re-checks the condition, and matches zero rows."
+    },
+    {
+      "id": "h16-08",
+      "topic": "Conditional Writes",
+      "q": "An UPDATE that matches zero rows makes the transaction fail.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It succeeds and does nothing. Check the affected row count yourself."
+    },
+    {
+      "id": "h16-09",
+      "topic": "Conditional Writes",
+      "q": "How do you keep the ticket INSERT from running when the decrement matched nothing?",
+      "options": [
+        "Run the insert first",
+        "Add a retry loop",
+        "Use RETURNING",
+        "Use a bigger transaction"
+      ],
+      "answer": 2,
+      "explain": "No returned row means nothing to insert. Or check the row count and roll back."
+    },
+    {
+      "id": "h16-10",
+      "topic": "Conditional Writes",
+      "q": "Why wrap the seat update and ticket insert in one transaction?",
+      "options": [
+        "Both happen or neither does",
+        "It makes them faster",
+        "It locks the table",
+        "It skips the WHERE check"
+      ],
+      "answer": 0,
+      "explain": "A seat taken with no ticket, or a ticket with no seat, would be wrong."
+    },
+    {
+      "id": "h16-11",
+      "topic": "Conditional Writes",
+      "q": "Guarding only the seat counter can still sell one seat twice.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The counter says a seat exists, not which seat. Guard each seat's own row."
+    },
+    {
+      "id": "h16-12",
+      "topic": "Conditional Writes",
+      "q": "Which guard stops two people buying seat B7?",
+      "options": [
+        "available_seats > 0",
+        "A bigger connection pool",
+        "A check on B7's row",
+        "A cache on the seat map"
+      ],
+      "answer": 2,
+      "explain": "Guard the exact resource being fought over."
+    },
+    {
+      "id": "h16-13",
+      "topic": "Conditional Writes",
+      "q": "Which is the same conditional-write idea outside SQL?",
+      "options": [
+        "Redis GET",
+        "Redis SET NX",
+        "Kafka consume",
+        "DNS lookup"
+      ],
+      "answer": 1,
+      "explain": "Also DynamoDB ConditionExpression, Cassandra LWT and HTTP If-Match."
+    },
+    {
+      "id": "h16-14",
+      "topic": "Pessimistic Locking",
+      "q": "When do you need SELECT ... FOR UPDATE instead of a conditional UPDATE?",
+      "options": [
+        "The rule fits in a WHERE clause",
+        "Reads far outnumber writes",
+        "Logic runs in the app",
+        "Data lives in Redis"
+      ],
+      "answer": 2,
+      "explain": "E.g. finding 4 adjacent free seats isn't a simple predicate."
+    },
+    {
+      "id": "h16-15",
+      "topic": "Pessimistic Locking",
+      "q": "What does FOR UPDATE do?",
+      "options": [
+        "Locks the whole database",
+        "Copies rows to a cache",
+        "Skips locked rows",
+        "Locks the rows it reads"
+      ],
+      "answer": 3,
+      "explain": "It locks the rows it reads; other writers wait until you commit.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-16",
+      "topic": "Pessimistic Locking",
+      "q": "Why is it called \"pessimistic\"?",
+      "options": [
+        "It assumes the DB will crash",
+        "It expects conflicts",
+        "It retries until success",
+        "It never locks anything"
+      ],
+      "answer": 1,
+      "explain": "It blocks conflicts up front instead of detecting them later.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-17",
+      "topic": "Pessimistic Locking",
+      "q": "Where should a slow payment API call go?",
+      "options": [
+        "Outside the lock",
+        "Inside the lock",
+        "Inside a SERIALIZABLE txn",
+        "Before every read"
+      ],
+      "answer": 0,
+      "explain": "Holding a lock during slow I/O makes everyone else wait."
+    },
+    {
+      "id": "h16-18",
+      "topic": "Pessimistic Locking",
+      "q": "Locking a whole table is a safe default for correctness.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It serializes every writer. Lock as few rows as possible, as briefly as possible."
+    },
+    {
+      "id": "h16-19",
+      "topic": "Pessimistic Locking",
+      "q": "What is the main cost of pessimistic locking?",
+      "options": [
+        "It loses updates",
+        "Always paying for locks",
+        "It needs Redis",
+        "It causes ABA bugs"
+      ],
+      "answer": 1,
+      "explain": "Even the many that would never conflict."
+    },
+    {
+      "id": "h16-20",
+      "topic": "OCC",
+      "q": "How does optimistic concurrency avoid locks?",
+      "options": [
+        "A version check",
+        "It skips conflict checks",
+        "It writes twice",
+        "It queues every write"
+      ],
+      "answer": 0,
+      "explain": "Read the version, then write only WHERE version = the value you read."
+    },
+    {
+      "id": "h16-21",
+      "topic": "OCC",
+      "q": "An OCC update matches zero rows. What does that mean?",
+      "options": [
+        "The row is locked",
+        "The DB is down",
+        "The write succeeded",
+        "Someone wrote first"
+      ],
+      "answer": 3,
+      "explain": "Re-read and retry, or tell the user it's gone.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-22",
+      "topic": "OCC",
+      "q": "What must a version column do on every write?",
+      "options": [
+        "Stay the same",
+        "Change",
+        "Reset to zero",
+        "Hold a timestamp"
+      ],
+      "answer": 1,
+      "explain": "It must change on every write; usually it increments by 1."
+    },
+    {
+      "id": "h16-23",
+      "topic": "OCC",
+      "q": "Which HTTP feature is a version check over the wire?",
+      "options": [
+        "Cache-Control",
+        "Keep-Alive",
+        "CORS",
+        "ETags"
+      ],
+      "answer": 3,
+      "explain": "ETag with If-Match: a stale version gets 412 Precondition Failed."
+    },
+    {
+      "id": "h16-24",
+      "topic": "OCC",
+      "q": "Two buyers rarely want the same item. Which fits best?",
+      "options": [
+        "Pessimistic locks",
+        "OCC",
+        "A single-worker queue",
+        "SERIALIZABLE"
+      ],
+      "answer": 1,
+      "explain": "Rare conflicts: no lock cost, just an occasional retry. Most e-commerce looks like this.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-25",
+      "topic": "OCC",
+      "q": "A timestamp can serve as a version if every write updates it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "And the clock must be fine-grained enough that two quick writes differ."
+    },
+    {
+      "id": "h16-26",
+      "topic": "ABA",
+      "q": "What is the ABA problem?",
+      "options": [
+        "Two writers deadlock",
+        "A lock never expires",
+        "A value returns to A",
+        "A shard gets hot"
+      ],
+      "answer": 2,
+      "explain": "A value goes A → B → A; an equality check can't see the round trip, so a stale write passes."
+    },
+    {
+      "id": "h16-27",
+      "topic": "ABA",
+      "q": "Which business value is safe to use as a version?",
+      "options": [
+        "An auction's high bid",
+        "A bank balance",
+        "A stock count",
+        "A like count"
+      ],
+      "answer": 0,
+      "explain": "It only goes up, so it can't return to an old value."
+    },
+    {
+      "id": "h16-28",
+      "topic": "ABA",
+      "q": "What is the safest fix for ABA?",
+      "options": [
+        "A longer timeout",
+        "A read replica",
+        "A version counter",
+        "A bigger cache"
+      ],
+      "answer": 2,
+      "explain": "A counter that only increments never repeats a value."
+    },
+    {
+      "id": "h16-29",
+      "topic": "Isolation Levels",
+      "q": "What is write skew?",
+      "options": [
+        "Two writes to one row",
+        "A write to the wrong shard",
+        "A slow write",
+        "A cross-row rule broken"
+      ],
+      "answer": 3,
+      "explain": "Each write is valid alone; together they break a cross-row rule. Row guards miss it."
+    },
+    {
+      "id": "h16-30",
+      "topic": "Isolation Levels",
+      "q": "Two of two doctors on call both go off call at once. What tool catches it?",
+      "options": [
+        "A conditional UPDATE",
+        "A version column",
+        "Read replicas",
+        "SERIALIZABLE isolation"
+      ],
+      "answer": 3,
+      "explain": "Each writes its own row, so there's no shared row to guard."
+    },
+    {
+      "id": "h16-31",
+      "topic": "Isolation Levels",
+      "q": "What is PostgreSQL's default isolation level?",
+      "options": [
+        "Serializable",
+        "Read Uncommitted",
+        "Read Committed",
+        "Snapshot only"
+      ],
+      "answer": 2,
+      "explain": "PostgreSQL defaults to Read Committed; MySQL to Repeatable Read."
+    },
+    {
+      "id": "h16-32",
+      "topic": "Isolation Levels",
+      "q": "Repeatable Read prevents write skew.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "No weaker level catches write skew; only SERIALIZABLE does."
+    },
+    {
+      "id": "h16-33",
+      "topic": "Isolation Levels",
+      "q": "Under SERIALIZABLE, what happens to a conflicting transaction?",
+      "options": [
+        "It waits forever",
+        "It silently overwrites",
+        "It commits twice",
+        "It aborts; the app retries"
+      ],
+      "answer": 3,
+      "explain": "On retry it reads fresh data and decides again."
+    },
+    {
+      "id": "h16-34",
+      "topic": "Isolation Levels",
+      "q": "What is a cheaper way to guard a cross-row rule?",
+      "options": [
+        "Add more replicas",
+        "Move it onto one row",
+        "Use a bigger cache",
+        "Drop the rule"
+      ],
+      "answer": 1,
+      "explain": "E.g. a count on the team row that you lock or guard."
+    },
+    {
+      "id": "h16-35",
+      "topic": "Distributed Locks",
+      "q": "Why not hold a FOR UPDATE lock during a 10-minute checkout?",
+      "options": [
+        "It blocks for too long",
+        "Locks expire in 1 second",
+        "It loses the payment",
+        "It needs SERIALIZABLE"
+      ],
+      "answer": 0,
+      "explain": "It pins a connection, blocks others for minutes, and other servers can't see it."
+    },
+    {
+      "id": "h16-36",
+      "topic": "Distributed Locks",
+      "q": "How do you take a Redis lock with a timeout?",
+      "options": [
+        "GET then SET",
+        "INCR then EXPIRE",
+        "SETNX then EXPIRE",
+        "SET with NX and EX"
+      ],
+      "answer": 3,
+      "explain": "One atomic command: NX sets only if absent, EX auto-expires. Two separate commands leave a gap.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-37",
+      "topic": "Distributed Locks",
+      "q": "Why is NX critical when taking a Redis lock?",
+      "options": [
+        "It sets the expiry",
+        "It makes it durable",
+        "It speeds it up",
+        "No overwrites"
+      ],
+      "answer": 3,
+      "explain": "NX means set only if absent, so a second client can't overwrite a held lock."
+    },
+    {
+      "id": "h16-38",
+      "topic": "Distributed Locks",
+      "q": "A plain Redis TTL lock guarantees only one holder at a time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A holder that stalls past the TTL can overlap with the next one."
+    },
+    {
+      "id": "h16-39",
+      "topic": "Distributed Locks",
+      "q": "How can a database row act as a lock?",
+      "options": [
+        "A trigger on every read",
+        "Holder + expiry columns",
+        "A second table copy",
+        "A materialized view"
+      ],
+      "answer": 1,
+      "explain": "Store holder and expiry columns; claim only if free or the old hold expired."
+    },
+    {
+      "id": "h16-40",
+      "topic": "Distributed Locks",
+      "q": "With an expiry column in the WHERE clause, a cleanup job is required.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The WHERE clause treats an expired hold as free, so no cleanup job is needed."
+    },
+    {
+      "id": "h16-41",
+      "topic": "Distributed Locks",
+      "q": "Which lock store is the most robust to failures?",
+      "options": [
+        "ZooKeeper or etcd",
+        "A single Redis node",
+        "A local file",
+        "An in-memory map"
+      ],
+      "answer": 0,
+      "explain": "Consensus keeps them consistent; the cost is running a cluster."
+    },
+    {
+      "id": "h16-42",
+      "topic": "Distributed Locks",
+      "q": "Besides correctness, why reserve a seat during checkout?",
+      "options": [
+        "Cheaper storage",
+        "Faster search",
+        "Fewer servers",
+        "Better UX"
+      ],
+      "answer": 3,
+      "explain": "No one fills in payment only to lose the seat."
+    },
+    {
+      "id": "h16-43",
+      "topic": "Choosing",
+      "q": "When do you need a distributed lock?",
+      "options": [
+        "A hold outlives a transaction",
+        "Any high-traffic write",
+        "Reads outnumber writes",
+        "Data lives in SQL"
+      ],
+      "answer": 0,
+      "explain": "E.g. a 10-minute seat hold. Otherwise a row lock or OCC is enough.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-44",
+      "topic": "Choosing",
+      "q": "A transfer must span two sharded services. What is it now?",
+      "options": [
+        "A conditional write",
+        "An OCC retry",
+        "A Redis lock",
+        "A distributed transaction"
+      ],
+      "answer": 3,
+      "explain": "That leaves contention and becomes a multi-step process problem."
+    },
+    {
+      "id": "h16-45",
+      "topic": "Choosing",
+      "q": "Contention fixes work best with one source of truth for the resource.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Keep the contended data in one database whenever you can.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-46",
+      "topic": "Interview Use",
+      "q": "Adding Redis locks when a DB row lock would do is a common mistake.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "New components add complexity and new ways to fail."
+    },
+    {
+      "id": "h16-47",
+      "topic": "Interview Use",
+      "q": "Users edit only their own private notes. What coordination is needed?",
+      "options": [
+        "Pessimistic locks",
+        "A Redis lock",
+        "SERIALIZABLE",
+        "None"
+      ],
+      "answer": 3,
+      "explain": "There is no contention with a single writer.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-48",
+      "topic": "Deadlocks",
+      "q": "Why can transfers A to B and B to A deadlock?",
+      "options": [
+        "Opposite lock order",
+        "Too few indexes",
+        "OCC retries",
+        "Hot replicas"
+      ],
+      "answer": 0,
+      "explain": "Each holds one lock and waits for the other. Fix: always lock in sorted ID order."
+    },
+    {
+      "id": "h16-49",
+      "topic": "Deadlocks",
+      "q": "If a deadlock still happens, what does the database do?",
+      "options": [
+        "Waits forever",
+        "Commits both",
+        "Aborts one",
+        "Drops the table"
+      ],
+      "answer": 2,
+      "explain": "Deadlock detection aborts one transaction. Treat the error as retryable."
+    },
+    {
+      "id": "h16-50",
+      "topic": "Hot Resources",
+      "q": "Why doesn't sharding help when everyone wants one row?",
+      "options": [
+        "Shards are too slow",
+        "Rows can't be sharded",
+        "There is nothing to split",
+        "It loses data"
+      ],
+      "answer": 2,
+      "explain": "Load balancers and read replicas don't help either."
+    }
+  ]
+}

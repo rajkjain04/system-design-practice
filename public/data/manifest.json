@@ -226,6 +226,13 @@
           "file": "hi-ch15.json",
           "count": 75,
           "hash": "9162befc"
+        },
+        {
+          "chapter": 16,
+          "title": "Dealing with Contention",
+          "file": "hi-ch16.json",
+          "count": 50,
+          "hash": "3e815ab5"
         }
       ]
     },

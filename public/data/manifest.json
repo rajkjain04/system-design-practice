@@ -212,6 +212,13 @@
           "file": "hi-ch13.json",
           "count": 75,
           "hash": "50d08638"
+        },
+        {
+          "chapter": 14,
+          "title": "Scaling Writes",
+          "file": "hi-ch14.json",
+          "count": 100,
+          "hash": "cde29011"
         }
       ]
     },

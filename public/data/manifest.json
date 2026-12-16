@@ -233,6 +233,13 @@
           "file": "hi-ch16.json",
           "count": 50,
           "hash": "3e815ab5"
+        },
+        {
+          "chapter": 17,
+          "title": "Multi-step Processes",
+          "file": "hi-ch17.json",
+          "count": 50,
+          "hash": "8e0f11be"
         }
       ]
     },

@@ -84,22 +84,34 @@ test('every answer wrong: still exactly N questions, each shown once', async ({ 
   expect(session.finished).toBe(true);
 });
 
-test('"Practice new" asks only unanswered questions; "Next round" continues without repeats', async ({ page }) => {
+test('"Practice new" asks every unanswered question in the chapter once; restarting skips what was answered', async ({ page }) => {
   await openApp(page);
   const bank = await loadBank(page);
   const chapter = firstChapter(bank);
-  test.skip(chapter.questions.length < 12, 'needs a chapter with more than one round of questions');
+  test.skip(chapter.questions.length < 4, 'needs a chapter with a few questions');
+
+  // Answer two, then stop: the next "Practice new" starts with the rest, no repeats.
+  await page.goto('/' + chapterHash(chapter));
+  await page.getByRole('button', { name: /Practice new/ }).click();
+  expect((await readQuiz(page)).total, 'the whole chapter in one round').toBe(chapter.questions.length);
+  const firstRound = [];
+  for (let n = 0; n < 2; n++) {
+    firstRound.push(await readQuiz(page));
+    await answer(page, bank, n === 0 ? 'wrong' : 'right');
+    await next(page);
+  }
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 
   await page.goto('/' + chapterHash(chapter));
   await page.getByRole('button', { name: /Practice new/ }).click();
-  const firstRound = await finishSession(page, bank, (shown, n) => (n === 0 ? 'wrong' : 'right'));
-
-  await page.getByRole('button', { name: 'Next round' }).click();
+  expect((await readQuiz(page)).total).toBe(chapter.questions.length - 2);
   const secondRound = await finishSession(page, bank, () => 'right');
   const firstIds = new Set(firstRound.map((entry) => entry.id));
-  for (const entry of secondRound) expect(firstIds.has(entry.id), 'round two repeats nothing from round one').toBe(false);
+  for (const entry of secondRound) expect(firstIds.has(entry.id), 'the restart repeats nothing').toBe(false);
+  await expect(page.getByRole('button', { name: 'Next round' }), 'nothing new is left').toHaveCount(0);
 
-  // Back on the chapter: the "new" count dropped by everything answered, right or wrong.
+  // Back on the chapter: every question was answered once.
   await page.getByRole('button', { name: 'Done' }).click();
   await page.goto('/' + chapterHash(chapter));
   const answered = firstRound.length + secondRound.length;

@@ -77,6 +77,7 @@ for (const theme of ['light', 'dark']) {
     });
 
     test('quiz-results', async ({ page, api }, testInfo) => {
+      test.setTimeout(240000); // new questions come a whole chapter at a time, and this answers two chapters
       const shot = shooter(page, testInfo);
       await openApp(page);
       const bank = await loadBank(page);
@@ -96,7 +97,10 @@ for (const theme of ['light', 'dark']) {
       await shot('results-with-misses');
       await shot('results-with-misses-viewport', { fullPage: false });
 
-      await page.getByRole('button', { name: 'Next round' }).click();
+      // The first chapter is done; "Learn new" moves on to the next one.
+      await page.getByRole('button', { name: 'Done' }).click();
+      await expectView(page, 'home');
+      await page.locator('.action[data-action="learn"]').click();
       await finishSession(page, bank);
       await shot('results-all-right');
 

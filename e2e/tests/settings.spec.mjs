@@ -3,7 +3,7 @@ import { expect, test } from '../helpers/fixtures.mjs';
 import { answer, chapterHash, expectView, finishSession, firstChapter, loadBank, loopCount, next, openApp, readQuiz, stored } from '../helpers/app.mjs';
 import { seedMixed } from '../helpers/seed.mjs';
 
-test('round size sets Practice new (10 by default, 20 or All); Practice all is always the whole chapter', async ({ page }) => {
+test('Practice new and Practice all always take the whole chapter; the round size setting (10, 20, All) is saved', async ({ page }) => {
   await openApp(page);
   const bank = await loadBank(page);
   const chapter = firstChapter(bank);
@@ -19,14 +19,14 @@ test('round size sets Practice new (10 by default, 20 or All); Practice all is a
     return total;
   };
 
-  expect(await lengthOf(/Practice new/)).toBe(Math.min(10, count));
+  expect(await lengthOf(/Practice new/), 'new questions come as the whole chapter').toBe(count);
   expect(await lengthOf(/Practice all/), 'Practice all ignores the round size').toBe(count);
 
   await page.goto('/#/settings');
   await expect(page.getByRole('group', { name: 'Round size' }).getByRole('button', { pressed: true })).toHaveText('10');
   await page.getByRole('group', { name: 'Round size' }).getByRole('button', { name: '20' }).click();
   await expect(page.getByRole('group', { name: 'Round size' }).getByRole('button', { pressed: true })).toHaveText('20');
-  expect(await lengthOf(/Practice new/)).toBe(Math.min(20, count));
+  expect(await lengthOf(/Practice new/), 'the round size does not cut new questions').toBe(count);
 
   await page.goto('/#/settings');
   await page.getByRole('group', { name: 'Round size' }).getByRole('button', { name: 'All' }).click();

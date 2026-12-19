@@ -2,10 +2,19 @@
   "book": "sdi",
   "chapter": 2,
   "title": "Back-Of-The-Envelope Estimation",
+  "areas": [
+    "Introduction",
+    "Power of Two",
+    "Latency Numbers",
+    "Availability Numbers",
+    "Estimate Twitter QPS & Storage",
+    "Tips"
+  ],
   "questions": [
     {
       "id": "c2-01",
       "topic": "Estimation Method",
+      "area": "Introduction",
       "q": "What is a back-of-the-envelope estimate mainly for in a system design interview?",
       "options": [
         "Producing an exact hardware purchase budget",
@@ -20,6 +29,7 @@
     {
       "id": "c2-02",
       "topic": "Power of Two",
+      "area": "Power of Two",
       "q": "Each step up from KB to MB to GB to TB multiplies data size by roughly how much?",
       "options": [
         "About 2×",
@@ -34,6 +44,7 @@
     {
       "id": "c2-03",
       "topic": "Power of Two",
+      "area": "Power of Two",
       "q": "Which power of two is paired with the correct data size?",
       "options": [
         "2^20 bytes ≈ 1 KB",
@@ -47,6 +58,7 @@
     {
       "id": "c2-04",
       "topic": "Power of Two",
+      "area": "Power of Two",
       "q": "A system stores a 50-character ASCII name for each of 1 billion users. Roughly how much space is that?",
       "options": [
         "About 50 MB",
@@ -60,6 +72,7 @@
     {
       "id": "c2-05",
       "topic": "Power of Two",
+      "area": "Power of Two",
       "q": "Roughly how many distinct values can a 32-bit ID hold?",
       "options": [
         "About 4 billion",
@@ -73,6 +86,7 @@
     {
       "id": "c2-06",
       "topic": "Latency Numbers",
+      "area": "Latency Numbers",
       "q": "Roughly how long does one main memory reference take?",
       "options": [
         "About 1 ns",
@@ -86,6 +100,7 @@
     {
       "id": "c2-07",
       "topic": "Latency Numbers",
+      "area": "Latency Numbers",
       "q": "In the classic 2010 latency numbers, roughly how long does one disk seek take?",
       "options": [
         "About 100 ns",
@@ -99,6 +114,7 @@
     {
       "id": "c2-08",
       "topic": "Latency Numbers",
+      "area": "Latency Numbers",
       "q": "Roughly how long is a network round trip between two servers in the same data center?",
       "options": [
         "About 500 µs",
@@ -112,6 +128,7 @@
     {
       "id": "c2-09",
       "topic": "Latency Numbers",
+      "area": "Latency Numbers",
       "q": "Roughly how long does a packet take to go from California to the Netherlands and back?",
       "options": [
         "About 500 µs",
@@ -125,6 +142,7 @@
     {
       "id": "c2-10",
       "topic": "Latency Numbers",
+      "area": "Latency Numbers",
       "q": "Which list orders these computer operations from fastest to slowest?",
       "options": [
         "Main memory, L1 cache, disk seek, data center round trip",
@@ -139,6 +157,7 @@
     {
       "id": "c2-11",
       "topic": "Latency Numbers",
+      "area": "Latency Numbers",
       "q": "Where does an SSD random read fall among the common latency numbers?",
       "options": [
         "Faster than a main memory reference",
@@ -152,6 +171,7 @@
     {
       "id": "c2-12",
       "topic": "Latency Takeaways",
+      "area": "Latency Numbers",
       "q": "A read-heavy service reads from disk on every request. Which change speeds up reads the most?",
       "options": [
         "Serve hot data from memory instead of disk",
@@ -165,6 +185,7 @@
     {
       "id": "c2-13",
       "topic": "Latency Takeaways",
+      "area": "Latency Numbers",
       "q": "On a spinning disk, why are many small random reads far slower than one long sequential read?",
       "options": [
         "Random reads must be decompressed before use",
@@ -178,6 +199,7 @@
     {
       "id": "c2-14",
       "topic": "Latency Takeaways",
+      "area": "Latency Numbers",
       "q": "Why is it usually worth compressing data before sending it over the internet?",
       "options": [
         "Compressed data skips the round trip between data centers",
@@ -191,6 +213,7 @@
     {
       "id": "c2-15",
       "topic": "Latency Takeaways",
+      "area": "Latency Numbers",
       "q": "An app server in California runs 6 small queries, one after another, against a database in the Netherlands. What cuts latency most?",
       "options": [
         "Moving the database from spinning disks to SSDs",
@@ -204,6 +227,7 @@
     {
       "id": "c2-16",
       "topic": "Latency Takeaways",
+      "area": "Latency Numbers",
       "q": "The classic latency numbers date from 2010 and some are outdated. Why are they still worth memorizing?",
       "options": [
         "Hardware has not become faster since they were measured",
@@ -217,6 +241,7 @@
     {
       "id": "c2-17",
       "topic": "Availability",
+      "area": "Availability Numbers",
       "q": "What does high availability mean for a system?",
       "options": [
         "It stays operational for a long, continuous period",
@@ -231,6 +256,7 @@
     {
       "id": "c2-18",
       "topic": "Availability",
+      "area": "Availability Numbers",
       "q": "What does a service level agreement (SLA) formally define?",
       "options": [
         "The peak QPS a customer is allowed to send",
@@ -245,6 +271,7 @@
     {
       "id": "c2-19",
       "topic": "Availability",
+      "area": "Availability Numbers",
       "q": "Roughly how much downtime per year does 99.9% availability allow?",
       "options": [
         "About 3.65 days",
@@ -258,6 +285,7 @@
     {
       "id": "c2-20",
       "topic": "Availability",
+      "area": "Availability Numbers",
       "q": "A service promises five nines (99.999%). About how long may it be down in a whole year?",
       "options": [
         "About 5.26 minutes",
@@ -271,6 +299,7 @@
     {
       "id": "c2-21",
       "topic": "Availability",
+      "area": "Availability Numbers",
       "q": "How does the allowed downtime change when availability goes from 99.9% to 99.99%?",
       "options": [
         "It is cut in half",
@@ -284,6 +313,7 @@
     {
       "id": "c2-22",
       "topic": "Availability",
+      "area": "Availability Numbers",
       "q": "A service is down for about 15 minutes every day. Which availability level is that closest to?",
       "options": [
         "90%",
@@ -297,6 +327,7 @@
     {
       "id": "c2-23",
       "topic": "Availability",
+      "area": "Availability Numbers",
       "q": "A service had one 30-minute outage in a whole year. What is the highest availability level it still met?",
       "options": [
         "Three nines (99.9%)",
@@ -310,6 +341,7 @@
     {
       "id": "c2-24",
       "topic": "QPS Estimation",
+      "area": "Estimate Twitter QPS & Storage",
       "q": "A QPS estimate needs daily active users (DAU), but you only know monthly active users (MAU). How do you get DAU?",
       "options": [
         "Divide MAU by the 30 days in a month",
@@ -323,6 +355,7 @@
     {
       "id": "c2-25",
       "topic": "QPS Estimation",
+      "area": "Estimate Twitter QPS & Storage",
       "q": "150 million daily users each post twice a day. Roughly what is the average write QPS (queries per second)?",
       "options": [
         "About 350",
@@ -336,6 +369,7 @@
     {
       "id": "c2-26",
       "topic": "QPS Estimation",
+      "area": "Estimate Twitter QPS & Storage",
       "q": "Why should servers be sized for peak QPS instead of average QPS?",
       "options": [
         "Traffic at busy hours rises well above the average",
@@ -349,6 +383,7 @@
     {
       "id": "c2-27",
       "topic": "QPS Estimation",
+      "area": "Estimate Twitter QPS & Storage",
       "q": "Average load is 4,000 QPS, peak is 2× that, and one server handles 1,000 QPS. How many servers does peak need?",
       "options": [
         "4 servers",
@@ -362,6 +397,7 @@
     {
       "id": "c2-28",
       "topic": "QPS Estimation",
+      "area": "Estimate Twitter QPS & Storage",
       "q": "Which input is needed for a storage estimate but NOT for a QPS estimate?",
       "options": [
         "How long the data is kept",
@@ -375,6 +411,7 @@
     {
       "id": "c2-29",
       "topic": "Storage Estimation",
+      "area": "Estimate Twitter QPS & Storage",
       "q": "150 million users each post twice a day; 10% of posts carry a 1 MB media file. How much new media storage per day?",
       "options": [
         "3 TB",
@@ -388,6 +425,7 @@
     {
       "id": "c2-30",
       "topic": "Storage Estimation",
+      "area": "Estimate Twitter QPS & Storage",
       "q": "A service adds 30 TB of media a day and keeps it for 5 years. Roughly how much total storage is that?",
       "options": [
         "About 150 TB",
@@ -401,6 +439,7 @@
     {
       "id": "c2-31",
       "topic": "Storage Estimation",
+      "area": "Estimate Twitter QPS & Storage",
       "q": "Each post has about 200 bytes of text, and 10% of posts also carry a 1 MB image. What dominates storage?",
       "options": [
         "Text, because every post has it",
@@ -414,6 +453,7 @@
     {
       "id": "c2-32",
       "topic": "Storage Estimation",
+      "area": "Tips",
       "q": "A service has 1 billion objects of 1 KB each and caches the hottest 20% in memory. Roughly how much RAM is that?",
       "options": [
         "About 200 GB",
@@ -427,6 +467,7 @@
     {
       "id": "c2-33",
       "topic": "Estimation Method",
+      "area": "Tips",
       "q": "What do interviewers mainly evaluate in a back-of-the-envelope estimate?",
       "options": [
         "The precision of the final number",
@@ -440,6 +481,7 @@
     {
       "id": "c2-34",
       "topic": "Estimation Method",
+      "area": "Tips",
       "q": "In the middle of an interview estimate you need 99,987 / 9.1. What is the best way to handle it?",
       "options": [
         "Do the long division to get 10,987.58",
@@ -453,6 +495,7 @@
     {
       "id": "c2-35",
       "topic": "Estimation Method",
+      "area": "Tips",
       "q": "During an estimate, why write \"5 MB\" instead of just \"5\"?",
       "options": [
         "Interviewers only accept answers in megabytes",

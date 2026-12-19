@@ -2,10 +2,27 @@
   "book": "sdi",
   "chapter": 6,
   "title": "Design A Key-Value Store",
+  "areas": [
+    "Scope & Requirements",
+    "Single Server Key-Value Store",
+    "CAP Theorem",
+    "Data Partition",
+    "Data Replication",
+    "Quorum Consensus",
+    "Consistency Models",
+    "Versioning & Vector Clocks",
+    "Failure Detection",
+    "Handling Temporary Failures",
+    "Handling Permanent Failures",
+    "System Architecture",
+    "Write Path & Read Path",
+    "Summary"
+  ],
   "questions": [
     {
       "id": "c6-01",
       "topic": "Architecture",
+      "area": "Scope & Requirements",
       "q": "How does a key-value store usually treat the value stored under a key?",
       "options": [
         "As typed columns that queries can filter on",
@@ -20,6 +37,7 @@
     {
       "id": "c6-02",
       "topic": "Architecture",
+      "area": "Single Server Key-Value Store",
       "q": "A single-server key-value store keeps all pairs in an in-memory hash table. What is its main limit?",
       "options": [
         "Memory is too small for a large data set",
@@ -33,6 +51,7 @@
     {
       "id": "c6-03",
       "topic": "CAP Theorem",
+      "area": "CAP Theorem",
       "q": "What does the CAP theorem say about consistency, availability and partition tolerance?",
       "options": [
         "A system can guarantee only one of them at a time",
@@ -47,6 +66,7 @@
     {
       "id": "c6-04",
       "topic": "CAP Theorem",
+      "area": "CAP Theorem",
       "q": "In the CAP theorem, what does consistency mean?",
       "options": [
         "Every request gets a response even if some nodes are down",
@@ -60,6 +80,7 @@
     {
       "id": "c6-05",
       "topic": "CAP Theorem",
+      "area": "CAP Theorem",
       "q": "Why does a CA (consistent and available) distributed system not exist in practice?",
       "options": [
         "Network failures are unavoidable, so partitions must be tolerated",
@@ -73,6 +94,7 @@
     {
       "id": "c6-06",
       "topic": "CAP Theorem",
+      "area": "CAP Theorem",
       "q": "During a network partition, an AP store keeps accepting reads and writes. What is the cost?",
       "options": [
         "Writes block until the cut-off replica returns",
@@ -86,6 +108,7 @@
     {
       "id": "c6-07",
       "topic": "CAP Theorem",
+      "area": "CAP Theorem",
       "q": "A bank must always show the latest account balance. Which CAP choice fits during a network partition?",
       "options": [
         "AP: keep serving and sync balances afterwards",
@@ -99,6 +122,7 @@
     {
       "id": "c6-08",
       "topic": "Partition & Replication",
+      "area": "Data Partition",
       "q": "Which two problems does consistent hashing solve when a key-value store partitions its data?",
       "options": [
         "Keeping replicas in sync and detecting which nodes have failed",
@@ -112,6 +136,7 @@
     {
       "id": "c6-09",
       "topic": "Partition & Replication",
+      "area": "Data Partition",
       "q": "On a consistent hashing ring, how does a higher-capacity server take a larger share of the keys?",
       "options": [
         "It is assigned more virtual nodes",
@@ -125,6 +150,7 @@
     {
       "id": "c6-10",
       "topic": "Partition & Replication",
+      "area": "Data Replication",
       "q": "A key-value store on a hash ring keeps N copies of each key. Which servers hold them?",
       "options": [
         "The N servers with the most free capacity",
@@ -139,6 +165,7 @@
     {
       "id": "c6-11",
       "topic": "Partition & Replication",
+      "area": "Data Replication",
       "q": "On a hash ring, the virtual nodes clockwise from a key belong to machines m1, m1, m2, m3. With N = 3 replicas, which machines store copies?",
       "options": [
         "m1 and m2 only",
@@ -152,6 +179,7 @@
     {
       "id": "c6-12",
       "topic": "Partition & Replication",
+      "area": "Data Replication",
       "q": "Why does a replicated key-value store place replicas in different data centers?",
       "options": [
         "Links between data centers are faster than local ones",
@@ -165,6 +193,7 @@
     {
       "id": "c6-13",
       "topic": "Quorum Consensus",
+      "area": "Quorum Consensus",
       "q": "A quorum-based store has N = 3 replicas and W = 1. What happens on a write?",
       "options": [
         "It is sent to all 3 replicas; 1 ack means success",
@@ -178,6 +207,7 @@
     {
       "id": "c6-14",
       "topic": "Quorum Consensus",
+      "area": "Quorum Consensus",
       "q": "In a quorum-based key-value store, what is the trade-off when you raise W or R?",
       "options": [
         "Faster operations, but weaker consistency",
@@ -191,6 +221,7 @@
     {
       "id": "c6-15",
       "topic": "Quorum Consensus",
+      "area": "Quorum Consensus",
       "q": "Why does W + R > N guarantee strong consistency in a quorum system?",
       "options": [
         "Every replica must acknowledge every write",
@@ -204,6 +235,7 @@
     {
       "id": "c6-16",
       "topic": "Quorum Consensus",
+      "area": "Quorum Consensus",
       "q": "With N = 3 replicas, which quorum setting guarantees strong consistency?",
       "options": [
         "W = 1, R = 2",
@@ -217,6 +249,7 @@
     {
       "id": "c6-17",
       "topic": "Quorum Consensus",
+      "area": "Quorum Consensus",
       "q": "A write-heavy service needs fast writes and strong consistency with N = 3 replicas. Which quorum setting fits?",
       "options": [
         "W = 1, R = 3",
@@ -228,8 +261,23 @@
       "explain": "W = 1 returns after one ack, and R = 3 keeps W + R = 4 > 3, so every read still meets the newest write. W = 3, R = 1 is the mirror image, tuned for fast reads; the other two settings do not add up to more than 3."
     },
     {
+      "id": "c6-34",
+      "topic": "Architecture",
+      "area": "Quorum Consensus",
+      "q": "In a Dynamo-style key-value store, what does the coordinator node do?",
+      "options": [
+        "Acts as a proxy between the client and the replicas",
+        "Holds the single master copy of every key",
+        "Decides the order of all writes as the cluster’s leader",
+        "Assigns virtual nodes to servers by capacity"
+      ],
+      "answer": 0,
+      "explain": "The coordinator takes the client’s request, forwards it to the key’s replicas, waits for W or R replies, and answers. It holds no master copy and is not a leader: in this decentralized design any node can play the role."
+    },
+    {
       "id": "c6-18",
       "topic": "Consistency Models",
+      "area": "Consistency Models",
       "q": "What does eventual consistency promise?",
       "options": [
         "Every read returns the result of the latest write",
@@ -244,6 +292,7 @@
     {
       "id": "c6-19",
       "topic": "Consistency Models",
+      "area": "Consistency Models",
       "q": "Why is strong consistency a poor fit for a highly available key-value store?",
       "options": [
         "Clients must merge conflicting versions themselves",
@@ -257,6 +306,7 @@
     {
       "id": "c6-20",
       "topic": "Consistency Models",
+      "area": "Consistency Models",
       "q": "A Dynamo-style store uses vector clocks. Two clients write different values for one key at the same time. What happens?",
       "options": [
         "The second write is rejected until replicas agree",
@@ -270,6 +320,7 @@
     {
       "id": "c6-21",
       "topic": "Vector Clocks",
+      "area": "Versioning & Vector Clocks",
       "q": "In a replicated data store, what is a vector clock?",
       "options": [
         "A wall-clock timestamp from synchronized servers",
@@ -284,6 +335,7 @@
     {
       "id": "c6-22",
       "topic": "Vector Clocks",
+      "area": "Versioning & Vector Clocks",
       "q": "A data item has vector clock ([Sx, 2]). Server Sy handles the next write to it. What is the new clock?",
       "options": [
         "([Sx, 2], [Sy, 1])",
@@ -297,6 +349,7 @@
     {
       "id": "c6-23",
       "topic": "Vector Clocks",
+      "area": "Versioning & Vector Clocks",
       "q": "With vector clocks, when is version X an ancestor of version Y (so there is no conflict)?",
       "options": [
         "Y has more [server, version] pairs than X",
@@ -310,6 +363,7 @@
     {
       "id": "c6-24",
       "topic": "Vector Clocks",
+      "area": "Versioning & Vector Clocks",
       "q": "Two versions of a value have vector clocks ([s0, 1], [s1, 2]) and ([s0, 2], [s1, 1]). What does this tell you?",
       "options": [
         "The second is newer, since its s0 counter is higher",
@@ -323,6 +377,7 @@
     {
       "id": "c6-25",
       "topic": "Vector Clocks",
+      "area": "Versioning & Vector Clocks",
       "q": "Vector clocks can grow long. How is their size usually capped, and at what cost?",
       "options": [
         "Drop the newest pairs; recent updates are lost",
@@ -336,6 +391,7 @@
     {
       "id": "c6-26",
       "topic": "Failure Detection",
+      "area": "Failure Detection",
       "q": "How does a gossip protocol detect failures more cheaply than all-to-all multicasting?",
       "options": [
         "Each node messages a few random peers, not every node",
@@ -349,6 +405,7 @@
     {
       "id": "c6-27",
       "topic": "Failure Detection",
+      "area": "Failure Detection",
       "q": "In gossip-based failure detection, when is a member node considered offline?",
       "options": [
         "It misses one direct ping from its ring neighbor",
@@ -362,6 +419,7 @@
     {
       "id": "c6-28",
       "topic": "Failure Detection",
+      "area": "Failure Detection",
       "q": "In gossip-based failure detection, node s0 sees that s2’s heartbeat counter has been stuck for a long time. What happens next?",
       "options": [
         "s0 marks s2 down right away and broadcasts it to every node",
@@ -375,6 +433,7 @@
     {
       "id": "c6-29",
       "topic": "Failure Recovery",
+      "area": "Handling Temporary Failures",
       "q": "With N = 3 and W = 2, only one of a key’s three replicas is up. How does a sloppy quorum handle a write?",
       "options": [
         "Blocks it until one of the down replicas comes back",
@@ -388,6 +447,7 @@
     {
       "id": "c6-30",
       "topic": "Failure Recovery",
+      "area": "Handling Temporary Failures",
       "q": "Server s2 is down, so s3 takes its writes for now. With hinted handoff, what happens when s2 comes back?",
       "options": [
         "s3 pushes the missed changes back to s2",
@@ -401,6 +461,7 @@
     {
       "id": "c6-31",
       "topic": "Failure Recovery",
+      "area": "Handling Permanent Failures",
       "q": "Why does anti-entropy use Merkle trees to re-sync replicas after a permanent failure?",
       "options": [
         "Values are compressed before they are transferred",
@@ -414,6 +475,7 @@
     {
       "id": "c6-32",
       "topic": "Failure Recovery",
+      "area": "Handling Permanent Failures",
       "q": "What is a Merkle tree?",
       "options": [
         "A sorted list of key-value pairs kept on disk",
@@ -427,6 +489,7 @@
     {
       "id": "c6-33",
       "topic": "Failure Recovery",
+      "area": "Handling Permanent Failures",
       "q": "Two replicas compare Merkle trees and the root hashes differ. What is the next step?",
       "options": [
         "Copy the entire data set to the older replica",
@@ -438,21 +501,9 @@
       "explain": "Matching roots mean identical data. If they differ, compare the children and walk down only the branches that differ, then sync just those buckets (groups of keys)."
     },
     {
-      "id": "c6-34",
-      "topic": "Architecture",
-      "q": "In a Dynamo-style key-value store, what does the coordinator node do?",
-      "options": [
-        "Acts as a proxy between the client and the replicas",
-        "Holds the single master copy of every key",
-        "Decides the order of all writes as the cluster’s leader",
-        "Assigns virtual nodes to servers by capacity"
-      ],
-      "answer": 0,
-      "explain": "The coordinator takes the client’s request, forwards it to the key’s replicas, waits for W or R replies, and answers. It holds no master copy and is not a leader: in this decentralized design any node can play the role."
-    },
-    {
       "id": "c6-35",
       "topic": "Architecture",
+      "area": "System Architecture",
       "q": "Why does a Dynamo-style key-value store have no single point of failure?",
       "options": [
         "A master node detects and replaces failed servers",
@@ -466,6 +517,7 @@
     {
       "id": "c6-36",
       "topic": "Write & Read Path",
+      "area": "Write Path & Read Path",
       "q": "In a Cassandra-style storage node, what is the order of the write path?",
       "options": [
         "Memory cache → commit log → SSTables",
@@ -480,6 +532,7 @@
     {
       "id": "c6-37",
       "topic": "Write & Read Path",
+      "area": "Write Path & Read Path",
       "q": "Why does a Cassandra-style node write to a commit log on disk before updating its memory cache?",
       "options": [
         "To detect conflicting versions from other writers",
@@ -493,6 +546,7 @@
     {
       "id": "c6-38",
       "topic": "Write & Read Path",
+      "area": "Write Path & Read Path",
       "q": "What is an SSTable in a Cassandra-style storage engine?",
       "options": [
         "An append-only log of incoming writes",
@@ -506,6 +560,7 @@
     {
       "id": "c6-39",
       "topic": "Write & Read Path",
+      "area": "Write Path & Read Path",
       "q": "A read misses the memory cache in a Cassandra-style node. What is the Bloom filter used for next?",
       "options": [
         "Returning the value straight from memory",
@@ -519,6 +574,7 @@
     {
       "id": "c6-40",
       "topic": "Architecture",
+      "area": "Summary",
       "q": "In a Dynamo-style key-value store, which technique is NOT matched with the problem it solves?",
       "options": [
         "Vector clocks: failure detection",

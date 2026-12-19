@@ -75,14 +75,14 @@ export function segmented(ariaLabel, options, selected, onSelect) {
   );
 }
 
-/** The thin stacked bar: mastered / learning / mistake, with "new" as the empty track. */
+/** The thin stacked bar: mastered / right (learning) / mistake, with "new" as the empty track. Greens mean right. */
 export function stackedBar(counts) {
   const segment = (className, count) => {
     if (!count || !counts.total) return null;
     return h('i', { class: className, style: { width: (100 * count) / counts.total + '%' } });
   };
   const label =
-    counts.mastered + ' mastered, ' + counts.learning + ' learning, ' + counts.mistake + ' mistakes, ' + counts.new + ' new';
+    counts.mastered + ' mastered, ' + counts.learning + ' right, ' + counts.mistake + ' mistakes, ' + counts.new + ' new';
   return h(
     'div',
     { class: 'bar', role: 'img', 'aria-label': label },

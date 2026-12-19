@@ -2,10 +2,27 @@
   "book": "sdi",
   "chapter": 15,
   "title": "Design Google Drive",
+  "areas": [
+    "Scope & Estimation",
+    "APIs",
+    "Move Away from Single Server",
+    "Sync Conflicts",
+    "High-Level Design",
+    "Block Servers",
+    "High Consistency Requirement",
+    "Metadata Database",
+    "Upload Flow",
+    "Download Flow",
+    "Notification Service",
+    "Save Storage Space",
+    "Failure Handling",
+    "Wrap Up"
+  ],
   "questions": [
     {
       "id": "c15-01",
       "topic": "Scope & APIs",
+      "area": "Scope & Estimation",
       "q": "For a file storage service like Google Drive, which failure is unacceptable above all others?",
       "options": [
         "A sync that takes a few extra seconds",
@@ -20,6 +37,7 @@
     {
       "id": "c15-02",
       "topic": "Scope & APIs",
+      "area": "Scope & Estimation",
       "q": "A file service has 10 million daily users who each upload 2 files a day. Roughly what is the average upload QPS?",
       "options": [
         "About 24",
@@ -31,8 +49,23 @@
       "explain": "10M x 2 = 20M uploads a day, and a day has 86,400 seconds: about 230 to 240 QPS. The request rate is modest; the hard parts of a file service are storage, bandwidth and sync."
     },
     {
+      "id": "c15-39",
+      "topic": "Scope & APIs",
+      "area": "Scope & Estimation",
+      "q": "A file service gives 50 million users 10 GB of space each. How much storage is that in total, before replication?",
+      "options": [
+        "500 TB",
+        "50 PB",
+        "500 PB",
+        "5 EB"
+      ],
+      "answer": 2,
+      "explain": "50M x 10 GB = 500M GB, and 1 PB is 1 million GB, so 500 PB. Storage, not request rate, is the hard part of a file service, which is why de-duplication and cold storage matter."
+    },
+    {
       "id": "c15-03",
       "topic": "Scope & APIs",
+      "area": "APIs",
       "q": "When should a client use a resumable upload instead of a simple upload?",
       "options": [
         "When only a few blocks of the file have changed",
@@ -47,6 +80,7 @@
     {
       "id": "c15-04",
       "topic": "Storage Scaling",
+      "area": "Move Away from Single Server",
       "q": "Sharding files across storage servers by user ID adds space. Which risk does it leave that moving the files to Amazon S3 removes?",
       "options": [
         "Web servers running out of memory under load",
@@ -60,6 +94,7 @@
     {
       "id": "c15-05",
       "topic": "Storage Scaling",
+      "area": "Move Away from Single Server",
       "q": "A file service stores files in S3 with cross-region replication. A whole region goes offline. What happens?",
       "options": [
         "Files are served from the copy in another region",
@@ -73,6 +108,7 @@
     {
       "id": "c15-06",
       "topic": "Storage Scaling",
+      "area": "Move Away from Single Server",
       "q": "In a Google Drive design, where do file contents and file metadata live?",
       "options": [
         "Both in a relational database, with files as BLOBs",
@@ -87,6 +123,7 @@
     {
       "id": "c15-07",
       "topic": "Sync Conflicts",
+      "area": "Sync Conflicts",
       "q": "Two users save the same file at the same moment. A Google Drive design must not silently overwrite anyone's work. Whose version wins?",
       "options": [
         "The version with the later client timestamp",
@@ -100,6 +137,7 @@
     {
       "id": "c15-08",
       "topic": "Sync Conflicts",
+      "area": "Sync Conflicts",
       "q": "A user's file update loses a sync conflict in a Google Drive design. What does that user get?",
       "options": [
         "An error, and their local changes are discarded",
@@ -111,22 +149,9 @@
       "explain": "The system presents both the user's local copy (a conflicted copy) and the latest server version. The user then merges them or overrides one with the other, so no work is silently lost."
     },
     {
-      "id": "c15-09",
-      "topic": "Block Servers",
-      "q": "In a Google Drive design, what is the job of the block servers?",
-      "options": [
-        "Chunk uploaded files and send them to cloud storage",
-        "Authenticate users and update file metadata",
-        "Notify clients when a file changes elsewhere",
-        "Keep rarely accessed files on cheaper storage"
-      ],
-      "answer": 0,
-      "explain": "Block servers do the heavy lifting of uploads: split the file into blocks, compress and encrypt each one, and send them to cloud storage. API servers handle nearly everything else.",
-      "level": "easy"
-    },
-    {
       "id": "c15-10",
       "topic": "Block Servers",
+      "area": "High-Level Design",
       "q": "A file sync design that follows Dropbox splits files into blocks. What is the maximum size of one block?",
       "options": [
         "4 KB",
@@ -138,177 +163,9 @@
       "explain": "Files are split into blocks of at most 4 MB, each stored as its own object. Small blocks make delta sync and de-duplication pay off: one edit re-sends about 4 MB, not the whole file."
     },
     {
-      "id": "c15-11",
-      "topic": "Block Servers",
-      "q": "Which two techniques let block servers cut the network traffic of file sync?",
-      "options": [
-        "Encryption and hashing",
-        "Replication and cold storage",
-        "Long polling and caching",
-        "Delta sync and compression"
-      ],
-      "answer": 3,
-      "explain": "Delta sync sends only the blocks that changed, and compression shrinks each block (for example gzip or bzip2 for text). Both matter for big files edited often and for users on mobile data."
-    },
-    {
-      "id": "c15-12",
-      "topic": "Block Servers",
-      "q": "A 100 MB file is stored as 4 MB blocks. An edit changes 3 blocks. How much does delta sync upload, before compression?",
-      "options": [
-        "12 MB",
-        "25 MB",
-        "88 MB",
-        "100 MB"
-      ],
-      "answer": 0,
-      "explain": "Delta sync transfers only the modified blocks: 3 x 4 MB = 12 MB instead of the full 100 MB. Compressing those blocks shrinks the transfer further."
-    },
-    {
-      "id": "c15-13",
-      "topic": "Block Servers",
-      "q": "In a file sync design, in what order do block servers process a newly added file?",
-      "options": [
-        "Split, encrypt, compress, upload",
-        "Split, compress, encrypt, upload",
-        "Compress, split, encrypt, upload",
-        "Encrypt, split, compress, upload"
-      ],
-      "answer": 1,
-      "explain": "The file is split into blocks; each block is compressed, then encrypted, then sent to cloud storage. Compression comes before encryption because encrypted data looks random and barely compresses."
-    },
-    {
-      "id": "c15-14",
-      "topic": "Block Servers",
-      "q": "HTTPS keeps files private in transit. In a Google Drive design, what keeps them private at rest in cloud storage?",
-      "options": [
-        "Blocks are compressed with gzip or bzip2",
-        "Blocks are hashed for de-duplication",
-        "Buckets are replicated across regions",
-        "Each block is encrypted before upload"
-      ],
-      "answer": 3,
-      "explain": "Block servers encrypt every block before sending it to cloud storage, so stored data is unreadable without the key. Compression, hashing and replication save space or prevent loss; none hides content."
-    },
-    {
-      "id": "c15-15",
-      "topic": "Metadata & Consistency",
-      "q": "In a file sync service, what goes wrong if file metadata is only eventually consistent?",
-      "options": [
-        "Two devices can show the same file differently",
-        "Uploads start to use much more bandwidth",
-        "Blocks in cloud storage lose their encryption",
-        "Clients must switch from long polling to WebSocket"
-      ],
-      "answer": 0,
-      "explain": "Eventual consistency means copies of the data agree only after a delay. Until then one device could show a file's old name or version while another shows the new one, so the metadata database and its cache must be strongly consistent."
-    },
-    {
-      "id": "c15-16",
-      "topic": "Metadata & Consistency",
-      "q": "A file is renamed in the metadata database, but some clients still read the old name from cache. Which fix gives strong consistency?",
-      "options": [
-        "Give cached entries a longer time-to-live",
-        "Invalidate the cache entry on every database write",
-        "Write to the cache first, the database later",
-        "Let each cache replica refresh on its own timer"
-      ],
-      "answer": 1,
-      "explain": "By default a cache can lag behind the database for a while (eventual consistency). Invalidating, that is deleting, the cached entry on every database write makes the next read fetch the fresh value; cache replicas must also match their master."
-    },
-    {
-      "id": "c15-17",
-      "topic": "Metadata & Consistency",
-      "q": "Why is a relational database a natural fit for the metadata of a file sync service?",
-      "options": [
-        "It scales writes better than NoSQL stores",
-        "It stores large file blocks efficiently",
-        "It needs no replication to stay available",
-        "It supports ACID natively, easing strong consistency"
-      ],
-      "answer": 3,
-      "explain": "Relational databases give ACID transactions out of the box: a group of changes fully succeeds or fully fails, and stays saved. NoSQL stores do not support ACID by default, so you would have to code it into the sync logic yourself."
-    },
-    {
-      "id": "c15-18",
-      "topic": "Metadata & Consistency",
-      "q": "In a file sync metadata schema, why are existing rows in the file_version table read-only?",
-      "options": [
-        "To keep the file's revision history intact",
-        "To let the metadata cache skip invalidation",
-        "To avoid sharding the table as it grows",
-        "To stop two users editing the same file"
-      ],
-      "answer": 0,
-      "explain": "Each saved version adds a new row and old rows are never changed, so the revision history stays trustworthy. The file table, by contrast, tracks only the latest state of each file."
-    },
-    {
-      "id": "c15-19",
-      "topic": "Metadata & Consistency",
-      "q": "In a block-based file store, why does the metadata record each block's order within a file version?",
-      "options": [
-        "So identical blocks can be de-duplicated",
-        "So old blocks move to cold storage first",
-        "So a file version can be rebuilt from its blocks",
-        "So each block can be encrypted with a different key"
-      ],
-      "answer": 2,
-      "explain": "A file is stored as separate block objects. Any version can be rebuilt only by fetching its blocks and joining them in the correct order, so the block table stores that order."
-    },
-    {
-      "id": "c15-20",
-      "topic": "Sync Flows",
-      "q": "When a client adds a new file in a Google Drive design, which two requests does it send in parallel?",
-      "options": [
-        "File metadata to API servers; file content to block servers",
-        "File content to block servers and to cloud storage",
-        "File metadata to API servers and to the notification service",
-        "File content to API servers; block hashes to the database"
-      ],
-      "answer": 0,
-      "explain": "The metadata request goes to the API servers, which record the file as 'pending'. The content goes to block servers, which chunk it and push the blocks to cloud storage."
-    },
-    {
-      "id": "c15-21",
-      "topic": "Sync Flows",
-      "q": "In a Google Drive upload, a file stays 'pending' while block servers push its blocks to cloud storage. What flips it to 'uploaded'?",
-      "options": [
-        "The client reports that it sent the last byte",
-        "The notification service confirms delivery",
-        "A timer in the metadata database expires",
-        "Cloud storage sends a completion callback"
-      ],
-      "answer": 3,
-      "explain": "Once the blocks are stored, cloud storage calls back the API servers (an upload-completion callback). They mark the file 'uploaded', and the notification service tells the other clients."
-    },
-    {
-      "id": "c15-22",
-      "topic": "Sync Flows",
-      "q": "A client is told a file changed on another device. In a Google Drive design, what does it do first?",
-      "options": [
-        "Download every block of the file from cloud storage",
-        "Upload its local copy to check for conflicts",
-        "Fetch the changed metadata through the API servers",
-        "Open a new long poll to the block servers"
-      ],
-      "answer": 2,
-      "explain": "The client first asks the API servers for the metadata of the changes, then downloads only the new blocks through block servers and rebuilds the file. Metadata tells it which blocks it needs."
-    },
-    {
-      "id": "c15-23",
-      "topic": "Sync Flows",
-      "q": "In a Google Drive design, block servers compress and encrypt every block. How does a client download a changed file's blocks?",
-      "options": [
-        "From API servers, which read them from the metadata database",
-        "From block servers, which fetch them from cloud storage",
-        "From cloud storage directly, bypassing all servers",
-        "From the notification service's long-poll response"
-      ],
-      "answer": 1,
-      "explain": "Block servers sit between clients and cloud storage in both directions: they fetch the stored blocks (compressed and encrypted on upload) and return them to the client. API servers handle only metadata."
-    },
-    {
       "id": "c15-24",
       "topic": "Sync Flows",
+      "area": "High-Level Design",
       "q": "A client is offline while a shared file is edited elsewhere. How does it catch up in a Google Drive design?",
       "options": [
         "Changes are queued; it pulls them once back online",
@@ -322,6 +179,7 @@
     {
       "id": "c15-25",
       "topic": "Notification Service",
+      "area": "High-Level Design",
       "q": "In a file sync service, what does a message from the notification service tell a client?",
       "options": [
         "Here are the new blocks of the changed file",
@@ -333,8 +191,206 @@
       "explain": "The notification is only a signal that a file was added, edited or removed elsewhere. The client then fetches metadata from the API servers and the new blocks from block servers."
     },
     {
+      "id": "c15-09",
+      "topic": "Block Servers",
+      "area": "Block Servers",
+      "q": "In a Google Drive design, what is the job of the block servers?",
+      "options": [
+        "Chunk uploaded files and send them to cloud storage",
+        "Authenticate users and update file metadata",
+        "Notify clients when a file changes elsewhere",
+        "Keep rarely accessed files on cheaper storage"
+      ],
+      "answer": 0,
+      "explain": "Block servers do the heavy lifting of uploads: split the file into blocks, compress and encrypt each one, and send them to cloud storage. API servers handle nearly everything else.",
+      "level": "easy"
+    },
+    {
+      "id": "c15-11",
+      "topic": "Block Servers",
+      "area": "Block Servers",
+      "q": "Which two techniques let block servers cut the network traffic of file sync?",
+      "options": [
+        "Encryption and hashing",
+        "Replication and cold storage",
+        "Long polling and caching",
+        "Delta sync and compression"
+      ],
+      "answer": 3,
+      "explain": "Delta sync sends only the blocks that changed, and compression shrinks each block (for example gzip or bzip2 for text). Both matter for big files edited often and for users on mobile data."
+    },
+    {
+      "id": "c15-12",
+      "topic": "Block Servers",
+      "area": "Block Servers",
+      "q": "A 100 MB file is stored as 4 MB blocks. An edit changes 3 blocks. How much does delta sync upload, before compression?",
+      "options": [
+        "12 MB",
+        "25 MB",
+        "88 MB",
+        "100 MB"
+      ],
+      "answer": 0,
+      "explain": "Delta sync transfers only the modified blocks: 3 x 4 MB = 12 MB instead of the full 100 MB. Compressing those blocks shrinks the transfer further."
+    },
+    {
+      "id": "c15-13",
+      "topic": "Block Servers",
+      "area": "Block Servers",
+      "q": "In a file sync design, in what order do block servers process a newly added file?",
+      "options": [
+        "Split, encrypt, compress, upload",
+        "Split, compress, encrypt, upload",
+        "Compress, split, encrypt, upload",
+        "Encrypt, split, compress, upload"
+      ],
+      "answer": 1,
+      "explain": "The file is split into blocks; each block is compressed, then encrypted, then sent to cloud storage. Compression comes before encryption because encrypted data looks random and barely compresses."
+    },
+    {
+      "id": "c15-14",
+      "topic": "Block Servers",
+      "area": "Block Servers",
+      "q": "HTTPS keeps files private in transit. In a Google Drive design, what keeps them private at rest in cloud storage?",
+      "options": [
+        "Blocks are compressed with gzip or bzip2",
+        "Blocks are hashed for de-duplication",
+        "Buckets are replicated across regions",
+        "Each block is encrypted before upload"
+      ],
+      "answer": 3,
+      "explain": "Block servers encrypt every block before sending it to cloud storage, so stored data is unreadable without the key. Compression, hashing and replication save space or prevent loss; none hides content."
+    },
+    {
+      "id": "c15-15",
+      "topic": "Metadata & Consistency",
+      "area": "High Consistency Requirement",
+      "q": "In a file sync service, what goes wrong if file metadata is only eventually consistent?",
+      "options": [
+        "Two devices can show the same file differently",
+        "Uploads start to use much more bandwidth",
+        "Blocks in cloud storage lose their encryption",
+        "Clients must switch from long polling to WebSocket"
+      ],
+      "answer": 0,
+      "explain": "Eventual consistency means copies of the data agree only after a delay. Until then one device could show a file's old name or version while another shows the new one, so the metadata database and its cache must be strongly consistent."
+    },
+    {
+      "id": "c15-16",
+      "topic": "Metadata & Consistency",
+      "area": "High Consistency Requirement",
+      "q": "A file is renamed in the metadata database, but some clients still read the old name from cache. Which fix gives strong consistency?",
+      "options": [
+        "Give cached entries a longer time-to-live",
+        "Invalidate the cache entry on every database write",
+        "Write to the cache first, the database later",
+        "Let each cache replica refresh on its own timer"
+      ],
+      "answer": 1,
+      "explain": "By default a cache can lag behind the database for a while (eventual consistency). Invalidating, that is deleting, the cached entry on every database write makes the next read fetch the fresh value; cache replicas must also match their master."
+    },
+    {
+      "id": "c15-17",
+      "topic": "Metadata & Consistency",
+      "area": "High Consistency Requirement",
+      "q": "Why is a relational database a natural fit for the metadata of a file sync service?",
+      "options": [
+        "It scales writes better than NoSQL stores",
+        "It stores large file blocks efficiently",
+        "It needs no replication to stay available",
+        "It supports ACID natively, easing strong consistency"
+      ],
+      "answer": 3,
+      "explain": "Relational databases give ACID transactions out of the box: a group of changes fully succeeds or fully fails, and stays saved. NoSQL stores do not support ACID by default, so you would have to code it into the sync logic yourself."
+    },
+    {
+      "id": "c15-18",
+      "topic": "Metadata & Consistency",
+      "area": "Metadata Database",
+      "q": "In a file sync metadata schema, why are existing rows in the file_version table read-only?",
+      "options": [
+        "To keep the file's revision history intact",
+        "To let the metadata cache skip invalidation",
+        "To avoid sharding the table as it grows",
+        "To stop two users editing the same file"
+      ],
+      "answer": 0,
+      "explain": "Each saved version adds a new row and old rows are never changed, so the revision history stays trustworthy. The file table, by contrast, tracks only the latest state of each file."
+    },
+    {
+      "id": "c15-19",
+      "topic": "Metadata & Consistency",
+      "area": "Metadata Database",
+      "q": "In a block-based file store, why does the metadata record each block's order within a file version?",
+      "options": [
+        "So identical blocks can be de-duplicated",
+        "So old blocks move to cold storage first",
+        "So a file version can be rebuilt from its blocks",
+        "So each block can be encrypted with a different key"
+      ],
+      "answer": 2,
+      "explain": "A file is stored as separate block objects. Any version can be rebuilt only by fetching its blocks and joining them in the correct order, so the block table stores that order."
+    },
+    {
+      "id": "c15-20",
+      "topic": "Sync Flows",
+      "area": "Upload Flow",
+      "q": "When a client adds a new file in a Google Drive design, which two requests does it send in parallel?",
+      "options": [
+        "File metadata to API servers; file content to block servers",
+        "File content to block servers and to cloud storage",
+        "File metadata to API servers and to the notification service",
+        "File content to API servers; block hashes to the database"
+      ],
+      "answer": 0,
+      "explain": "The metadata request goes to the API servers, which record the file as 'pending'. The content goes to block servers, which chunk it and push the blocks to cloud storage."
+    },
+    {
+      "id": "c15-21",
+      "topic": "Sync Flows",
+      "area": "Upload Flow",
+      "q": "In a Google Drive upload, a file stays 'pending' while block servers push its blocks to cloud storage. What flips it to 'uploaded'?",
+      "options": [
+        "The client reports that it sent the last byte",
+        "The notification service confirms delivery",
+        "A timer in the metadata database expires",
+        "Cloud storage sends a completion callback"
+      ],
+      "answer": 3,
+      "explain": "Once the blocks are stored, cloud storage calls back the API servers (an upload-completion callback). They mark the file 'uploaded', and the notification service tells the other clients."
+    },
+    {
+      "id": "c15-22",
+      "topic": "Sync Flows",
+      "area": "Download Flow",
+      "q": "A client is told a file changed on another device. In a Google Drive design, what does it do first?",
+      "options": [
+        "Download every block of the file from cloud storage",
+        "Upload its local copy to check for conflicts",
+        "Fetch the changed metadata through the API servers",
+        "Open a new long poll to the block servers"
+      ],
+      "answer": 2,
+      "explain": "The client first asks the API servers for the metadata of the changes, then downloads only the new blocks through block servers and rebuilds the file. Metadata tells it which blocks it needs."
+    },
+    {
+      "id": "c15-23",
+      "topic": "Sync Flows",
+      "area": "Download Flow",
+      "q": "In a Google Drive design, block servers compress and encrypt every block. How does a client download a changed file's blocks?",
+      "options": [
+        "From API servers, which read them from the metadata database",
+        "From block servers, which fetch them from cloud storage",
+        "From cloud storage directly, bypassing all servers",
+        "From the notification service's long-poll response"
+      ],
+      "answer": 1,
+      "explain": "Block servers sit between clients and cloud storage in both directions: they fetch the stored blocks (compressed and encrypted on upload) and return them to the client. API servers handle only metadata."
+    },
+    {
       "id": "c15-26",
       "topic": "Notification Service",
+      "area": "Notification Service",
       "q": "Why does a file sync service pick long polling over WebSocket for change notifications?",
       "options": [
         "Long polling supports two-way real-time messaging",
@@ -348,6 +404,7 @@
     {
       "id": "c15-27",
       "topic": "Notification Service",
+      "area": "Notification Service",
       "q": "With long polling, what does a client do right after it gets a response or the request times out?",
       "options": [
         "Waits a fixed interval before asking again",
@@ -361,6 +418,7 @@
     {
       "id": "c15-29",
       "topic": "Storage Savings",
+      "area": "Save Storage Space",
       "q": "How does a block store decide that two blocks are identical, so one copy can be kept?",
       "options": [
         "They have the same file name and size",
@@ -375,6 +433,7 @@
     {
       "id": "c15-30",
       "topic": "Storage Savings",
+      "area": "Save Storage Space",
       "q": "A 40 MB file is stored as 4 MB blocks. A new version changes one block. With block de-duplication, how much space do both need?",
       "options": [
         "4 MB",
@@ -388,6 +447,7 @@
     {
       "id": "c15-31",
       "topic": "Storage Savings",
+      "area": "Save Storage Space",
       "q": "A file service caps the number of saved versions per file. The cap is reached and a new version arrives. What happens?",
       "options": [
         "The new version is rejected",
@@ -401,6 +461,7 @@
     {
       "id": "c15-32",
       "topic": "Storage Savings",
+      "area": "Save Storage Space",
       "q": "Why move files that have not been accessed for months to cold storage such as S3 Glacier?",
       "options": [
         "Cold storage is much cheaper",
@@ -415,6 +476,7 @@
     {
       "id": "c15-33",
       "topic": "Failure Handling",
+      "area": "Failure Handling",
       "q": "The active load balancer fails. How does the secondary load balancer know to take over?",
       "options": [
         "Clients report repeated timeouts to it",
@@ -428,6 +490,7 @@
     {
       "id": "c15-34",
       "topic": "Failure Handling",
+      "area": "Failure Handling",
       "q": "In a Google Drive design, why is losing one API server easy to recover from?",
       "options": [
         "They are stateless, so the load balancer reroutes traffic",
@@ -441,6 +504,7 @@
     {
       "id": "c15-35",
       "topic": "Failure Handling",
+      "area": "Failure Handling",
       "q": "The master of a replicated metadata database goes down. What is the standard recovery?",
       "options": [
         "Serve writes from the metadata cache until it returns",
@@ -454,6 +518,7 @@
     {
       "id": "c15-36",
       "topic": "Failure Handling",
+      "area": "Failure Handling",
       "q": "A notification server holding a million long-poll connections crashes. What is the main recovery problem?",
       "options": [
         "The files those clients were editing are lost",
@@ -467,6 +532,7 @@
     {
       "id": "c15-37",
       "topic": "Block Servers",
+      "area": "Wrap Up",
       "q": "In a file sync design, what is the main advantage of clients uploading straight to cloud storage, skipping block servers?",
       "options": [
         "Encryption becomes harder to break",
@@ -480,6 +546,7 @@
     {
       "id": "c15-38",
       "topic": "Block Servers",
+      "area": "Wrap Up",
       "q": "Why keep chunking, compression and encryption on block servers instead of inside each client app?",
       "options": [
         "Client devices are too slow to compress files",
@@ -489,19 +556,6 @@
       ],
       "answer": 3,
       "explain": "Client-side logic must be rebuilt for iOS, Android and web, which is error-prone, and clients can be hacked, so encrypting there is risky. The price is a slower, two-hop upload."
-    },
-    {
-      "id": "c15-39",
-      "topic": "Scope & APIs",
-      "q": "A file service gives 50 million users 10 GB of space each. How much storage is that in total, before replication?",
-      "options": [
-        "500 TB",
-        "50 PB",
-        "500 PB",
-        "5 EB"
-      ],
-      "answer": 2,
-      "explain": "50M x 10 GB = 500M GB, and 1 PB is 1 million GB, so 500 PB. Storage, not request rate, is the hard part of a file service, which is why de-duplication and cold storage matter."
     }
   ]
 }

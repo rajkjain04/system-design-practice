@@ -169,7 +169,6 @@ export function quizView(ctx) {
   }
 
   const listRows = session.ids.map((id, index) => {
-    const listed = ctx.data.byId.get(id);
     const status = statusOf(session, id);
     return h(
       'button',
@@ -180,9 +179,8 @@ export function quizView(ctx) {
         'aria-label': 'Question ' + (index + 1) + ', ' + STATUS_WORD[status],
         onclick: () => jump(index),
       },
-      h('span', { class: 'qlist-mark', 'aria-hidden': 'true', text: STATUS_MARK[status] }),
       h('span', { class: 'qlist-num', 'aria-hidden': 'true', text: String(index + 1) }),
-      h('span', { class: 'qlist-text', 'aria-hidden': 'true', text: listed ? listed.q : '' })
+      h('span', { class: 'qlist-mark', 'aria-hidden': 'true', text: STATUS_MARK[status] })
     );
   });
   const listBox = h('div', { class: 'qlist-items' }, listRows);

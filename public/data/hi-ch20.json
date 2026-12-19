@@ -1,0 +1,1400 @@
+{
+  "book": "hi",
+  "chapter": 20,
+  "title": "Real-time Updates",
+  "areas": [
+    "The Problem & Two Hops",
+    "Networking 101",
+    "L4 vs L7 Load Balancers",
+    "Simple Polling",
+    "Long Polling",
+    "Server-Sent Events",
+    "WebSockets",
+    "WebRTC",
+    "Choosing a Protocol",
+    "Pull via Polling",
+    "Push via Consistent Hashing",
+    "Push via Pub/Sub",
+    "When to Use in Interviews",
+    "Deep Dive: Reconnection",
+    "Deep Dive: Celebrity Fan-out",
+    "Deep Dive: Message Ordering"
+  ],
+  "questions": [
+    {
+      "id": "h20-01",
+      "topic": "Two Hops",
+      "area": "The Problem & Two Hops",
+      "q": "Why doesn't plain HTTP request-response suit real-time updates?",
+      "options": [
+        "HTTP can't carry JSON",
+        "HTTP only works on desktop",
+        "Servers can't push",
+        "HTTP has no headers"
+      ],
+      "answer": 2,
+      "explain": "The client asks and the server answers; the server has no way to send news on its own.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-02",
+      "topic": "Two Hops",
+      "area": "The Problem & Two Hops",
+      "q": "What are the two hops of real-time updates?",
+      "options": [
+        "Client→DNS and DNS→server",
+        "Cache→disk and disk→cache",
+        "Server→client and source→server",
+        "Primary→replica and replica→client"
+      ],
+      "answer": 2,
+      "explain": "First get updates from the server to the client, then from where they happen to that server.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-03",
+      "topic": "Two Hops",
+      "area": "The Problem & Two Hops",
+      "q": "Having every client poll every few milliseconds is a fine way to build live document editing.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "That many requests would crush the servers; editing needs a persistent channel.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-04",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which layer does TCP live in?",
+      "options": [
+        "Network (Layer 3)",
+        "Transport (Layer 4)",
+        "Application (Layer 7)",
+        "Physical (Layer 1)"
+      ],
+      "answer": 1,
+      "explain": "TCP and UDP are transport protocols; IP is Layer 3 and HTTP is Layer 7.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-05",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "What does IP promise about delivering packets?",
+      "options": [
+        "In-order delivery",
+        "Exactly-once delivery",
+        "Nothing; best effort",
+        "No duplicates"
+      ],
+      "answer": 2,
+      "explain": "Packets can be lost, duplicated or reordered; higher layers like TCP fix that."
+    },
+    {
+      "id": "h20-06",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which is true of UDP?",
+      "options": [
+        "Ordered, reliable delivery",
+        "Needs a three-way handshake",
+        "Runs at Layer 7",
+        "No setup, no guarantees"
+      ],
+      "answer": 3,
+      "explain": "UDP just sends packets with no connection and no promise they arrive or stay in order."
+    },
+    {
+      "id": "h20-07",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "What is the price of TCP's reliable, ordered delivery?",
+      "options": [
+        "Packets arrive out of order",
+        "Data may be corrupted",
+        "Setup time and state",
+        "It can't cross the internet"
+      ],
+      "answer": 2,
+      "explain": "A connection takes round trips to open and both sides must keep its state."
+    },
+    {
+      "id": "h20-08",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which packets make up the TCP handshake?",
+      "options": [
+        "SYN, SYN-ACK, ACK",
+        "FIN, ACK, FIN",
+        "GET, OK, ACK",
+        "SYN, FIN, ACK"
+      ],
+      "answer": 0,
+      "explain": "Client sends SYN, server replies SYN-ACK, client confirms with ACK.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-09",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "What does HTTP keep-alive do?",
+      "options": [
+        "Compresses headers",
+        "Skips DNS lookups",
+        "Switches to UDP",
+        "Reuses connections"
+      ],
+      "answer": 3,
+      "explain": "Later requests skip the TCP handshake and teardown."
+    },
+    {
+      "id": "h20-10",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Closing a TCP connection takes a four-step exchange of FIN and ACK packets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each side sends a FIN and the other side ACKs it: four packets in total."
+    },
+    {
+      "id": "h20-11",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Which load balancer type is generally better for WebSockets?",
+      "options": [
+        "Layer 7",
+        "Layer 4",
+        "DNS round-robin",
+        "None; WebSockets skip LBs"
+      ],
+      "answer": 1,
+      "explain": "An L4 balancer keeps one TCP connection to one server, which is what a WebSocket needs.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-12",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "What can an L7 load balancer do that an L4 one can't?",
+      "options": [
+        "Forward TCP traffic",
+        "Route by URL or header",
+        "Keep a TCP session",
+        "Spread load across servers"
+      ],
+      "answer": 1,
+      "explain": "L7 reads the HTTP request, so it can route by path, header or cookie."
+    },
+    {
+      "id": "h20-13",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "What does an L7 load balancer do with client connections?",
+      "options": [
+        "Passes them through as-is",
+        "Converts them to UDP",
+        "Sends them to DNS",
+        "Ends them, opens new ones"
+      ],
+      "answer": 3,
+      "explain": "It terminates the client connection and makes its own connections to backends."
+    },
+    {
+      "id": "h20-14",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "An L4 load balancer reads HTTP headers to choose a server.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "L4 only sees IPs and ports; reading headers is what L7 balancers do."
+    },
+    {
+      "id": "h20-15",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "An L4 load balancer acts much like a direct TCP connection to one chosen server.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "All traffic in that TCP session goes to the same backend."
+    },
+    {
+      "id": "h20-16",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "How does simple polling work?",
+      "options": [
+        "Server holds the request open",
+        "Client asks on a timer",
+        "Server streams chunks",
+        "Peers connect directly"
+      ],
+      "answer": 1,
+      "explain": "The client sends a normal request every few seconds and gets the current state.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-17",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "With simple polling, how late can an update reach the client?",
+      "options": [
+        "One network round trip",
+        "Never late; it's instant",
+        "Two TCP handshakes",
+        "Interval + request time"
+      ],
+      "answer": 3,
+      "explain": "An update that lands just after a poll waits for the next one."
+    },
+    {
+      "id": "h20-18",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "When is simple polling a good default?",
+      "options": [
+        "Video calls",
+        "Seconds of lag are fine",
+        "Fast multiplayer games",
+        "Keystroke-level editing"
+      ],
+      "answer": 1,
+      "explain": "If 2-5 seconds of delay is fine, polling is the simplest choice.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-19",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Why propose polling when real-time isn't the core of the problem?",
+      "options": [
+        "Saves interview time",
+        "Lowest latency",
+        "Fully two-way",
+        "Least bandwidth"
+      ],
+      "answer": 0,
+      "explain": "It takes little time to explain, leaving time for the parts that matter."
+    },
+    {
+      "id": "h20-20",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "A client polls every 5 seconds. What keep-alive setting avoids new TCP connections?",
+      "options": [
+        "Shorter than 5 seconds",
+        "Exactly 0 seconds",
+        "Longer than 5 seconds",
+        "Keep-alive turned off"
+      ],
+      "answer": 2,
+      "explain": "If the connection outlives the gap between polls, it is reused each time."
+    },
+    {
+      "id": "h20-21",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Which short-lived wait fits simple polling well?",
+      "options": [
+        "A code-run result",
+        "A live video call",
+        "A multiplayer shooter",
+        "Typing in a shared doc"
+      ],
+      "answer": 0,
+      "explain": "Polling works well when updates are needed only for a brief window."
+    },
+    {
+      "id": "h20-22",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Simple polling needs no special infrastructure and keeps servers stateless.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each poll is an ordinary HTTP request that any server can answer.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-23",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Simple polling uses less bandwidth than SSE or WebSockets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Polling repeats requests even when nothing changed, so it uses more bandwidth."
+    },
+    {
+      "id": "h20-24",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "With long polling, what does the client do right after a response?",
+      "options": [
+        "Closes the connection for good",
+        "Upgrades to WebSocket",
+        "Waits a full minute",
+        "Sends a new request"
+      ],
+      "answer": 3,
+      "explain": "It immediately asks again so the server can hold the next request.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-25",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "With long polling, what does the server send if nothing happens for a long time?",
+      "options": [
+        "An error page",
+        "An empty response",
+        "A redirect",
+        "Nothing, ever"
+      ],
+      "answer": 1,
+      "explain": "An empty reply lets the client open a fresh request."
+    },
+    {
+      "id": "h20-26",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Why is long polling weak for rapid updates?",
+      "options": [
+        "A new request per update",
+        "It drops updates",
+        "It needs UDP",
+        "Browsers block it"
+      ],
+      "answer": 0,
+      "explain": "After each response the client must call back, adding a round trip before the next update."
+    },
+    {
+      "id": "h20-27",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Latency is 100 ms each way. Two updates happen 10 ms apart. With long polling, how long after it happened may the second reach the client?",
+      "options": [
+        "About 100 ms",
+        "About 110 ms",
+        "About 290 ms",
+        "About 10 ms"
+      ],
+      "answer": 2,
+      "explain": "First reply lands at 100 ms; the new request reaches the server at 200 ms and returns at 300 ms, 290 ms after the update."
+    },
+    {
+      "id": "h20-28",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Which case fits long polling best?",
+      "options": [
+        "Waiting for payment status",
+        "Video conferencing",
+        "High-rate game state",
+        "Live cursor sharing"
+      ],
+      "answer": 0,
+      "explain": "A long background job finishing once is ideal: hold the request until it's done."
+    },
+    {
+      "id": "h20-29",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Long polls are held 60 s, but the load balancer times out at 30 s. What happens?",
+      "options": [
+        "Requests get cut off",
+        "Nothing changes",
+        "The LB switches to UDP",
+        "Polls get faster"
+      ],
+      "answer": 0,
+      "explain": "Every hop must allow long requests; 15-30 s holds avoid this trouble."
+    },
+    {
+      "id": "h20-30",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Long polling runs on standard HTTP and keeps servers stateless.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is just slow HTTP responses, so normal infrastructure works."
+    },
+    {
+      "id": "h20-31",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Long polling makes monitoring easier because requests are short.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Requests hang open for a long time, which makes monitoring harder."
+    },
+    {
+      "id": "h20-32",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Which way does SSE send data?",
+      "options": [
+        "Client to server only",
+        "Both ways",
+        "Peer to peer",
+        "Server to client only"
+      ],
+      "answer": 3,
+      "explain": "SSE is a one-way stream; clients send data with normal requests.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-33",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Which header lets SSE stream a response of unknown length?",
+      "options": [
+        "Content-Length",
+        "Upgrade: websocket",
+        "Transfer-Encoding: chunked",
+        "Cache-Control: max-age"
+      ],
+      "answer": 2,
+      "explain": "Chunked encoding sends pieces as they come, with no total size up front."
+    },
+    {
+      "id": "h20-34",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Which browser object handles SSE?",
+      "options": [
+        "RTCPeerConnection",
+        "WebSocket",
+        "ServiceWorker",
+        "EventSource"
+      ],
+      "answer": 3,
+      "explain": "EventSource is built in and handles reconnection for you."
+    },
+    {
+      "id": "h20-35",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Which popular app type uses SSE today?",
+      "options": [
+        "Video calls",
+        "AI chat streaming tokens",
+        "Multiplayer shooters",
+        "Nightly file backups"
+      ],
+      "answer": 1,
+      "explain": "Tokens are pushed to the user one by one as they are generated.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-36",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "After an SSE reconnect, how does the client get missed events?",
+      "options": [
+        "Replays its whole history",
+        "Opens a WebSocket",
+        "Waits for the next poll",
+        "Sends the last event ID"
+      ],
+      "answer": 3,
+      "explain": "The server uses that ID to send everything after it."
+    },
+    {
+      "id": "h20-37",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Besides the browser, what must support SSE for it to work?",
+      "options": [
+        "Only the database",
+        "Only DNS",
+        "All infra in the path",
+        "The client's OS kernel"
+      ],
+      "answer": 2,
+      "explain": "Every proxy and load balancer must pass streams through without buffering them."
+    },
+    {
+      "id": "h20-38",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "How long does a typical SSE connection last?",
+      "options": [
+        "30-60 seconds",
+        "A few milliseconds",
+        "Many days",
+        "Exactly one event"
+      ],
+      "answer": 0,
+      "explain": "They are fairly short-lived, so plan for reconnects and gaps."
+    },
+    {
+      "id": "h20-39",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "SSE is more efficient than long polling because it opens and closes fewer connections.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "One request carries many events instead of one request per event."
+    },
+    {
+      "id": "h20-40",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "With SSE you must choose and tune a polling interval.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SSE has no polling interval; the server pushes when data is ready."
+    },
+    {
+      "id": "h20-41",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "What can WebSockets do that SSE can't?",
+      "options": [
+        "Run over UDP",
+        "Skip connections",
+        "Push to the client",
+        "Two-way messaging"
+      ],
+      "answer": 3,
+      "explain": "Both sides can send messages over the same connection.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-42",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "How does a WebSocket connection start?",
+      "options": [
+        "A UDP broadcast",
+        "A STUN request",
+        "An HTTP upgrade",
+        "A DNS lookup only"
+      ],
+      "answer": 2,
+      "explain": "The client starts with HTTP and asks to switch the connection to WebSocket.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-43",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Why is starting from HTTP handy for WebSockets?",
+      "options": [
+        "It avoids TCP",
+        "Reuses cookies",
+        "It gets free caching",
+        "It skips the handshake"
+      ],
+      "answer": 1,
+      "explain": "Auth tokens in cookies can come along during the upgrade."
+    },
+    {
+      "id": "h20-44",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "When redeploying WebSocket servers, what is the simpler choice?",
+      "options": [
+        "Migrate live sockets",
+        "Never redeploy",
+        "Switch to polling",
+        "Drop and reconnect"
+      ],
+      "answer": 3,
+      "explain": "Cutting old connections and letting clients reconnect is simpler; just handle missed updates."
+    },
+    {
+      "id": "h20-45",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Why terminate WebSockets in a dedicated service early on?",
+      "options": [
+        "Shrink message size",
+        "Keep the rest stateless",
+        "Avoid TLS",
+        "Remove the load balancer"
+      ],
+      "answer": 1,
+      "explain": "That service owns connection state; other services stay stateless and redeploy freely."
+    },
+    {
+      "id": "h20-46",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "When are WebSockets clearly the right choice?",
+      "options": [
+        "Frequent two-way messages",
+        "Rare server updates",
+        "Video calls",
+        "Daily reports"
+      ],
+      "answer": 0,
+      "explain": "High-frequency traffic in both directions is what WebSockets are for."
+    },
+    {
+      "id": "h20-47",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Which is a common over-engineering mistake in interviews?",
+      "options": [
+        "WebSockets for one-way push",
+        "SSE for a dashboard",
+        "Long polling for payments",
+        "WebRTC for video calls"
+      ],
+      "answer": 0,
+      "explain": "WebSockets add complexity and infra lift; if data only flows server to client, SSE (or polling) is enough."
+    },
+    {
+      "id": "h20-48",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "A chat uses SSE for incoming messages. How does it send messages?",
+      "options": [
+        "Over the SSE stream",
+        "Plain HTTP POSTs",
+        "Via WebRTC",
+        "Through DNS"
+      ],
+      "answer": 1,
+      "explain": "A common pattern: SSE for updates, normal HTTP requests for writes."
+    },
+    {
+      "id": "h20-49",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Some WebSocket servers become hotspots. Besides balancing connections, what helps?",
+      "options": [
+        "Offload heavy processing",
+        "Pin users by IP",
+        "Run fewer servers",
+        "Send bigger messages"
+      ],
+      "answer": 0,
+      "explain": "Keep WebSocket servers light; move heavy work to services that scale on their own."
+    },
+    {
+      "id": "h20-50",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "A load balancer can freely move an open WebSocket to another server.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The connection is tied to one server; you must stick with that choice."
+    },
+    {
+      "id": "h20-51",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "WebSockets have less per-message overhead than separate HTTP requests.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "No headers per message, so frequent messages are cheaper."
+    },
+    {
+      "id": "h20-52",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "If a browser supports WebSockets, every proxy in between will too.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Every piece of infrastructure in the path must support WebSocket connections."
+    },
+    {
+      "id": "h20-53",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "What is WebRTC mainly built for?",
+      "options": [
+        "Server push to dashboards",
+        "DNS resolution",
+        "Peer-to-peer audio/video",
+        "Batch file uploads"
+      ],
+      "answer": 2,
+      "explain": "Browsers connect directly, ideal for calls and screen sharing.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-54",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "What does the WebRTC signaling server do?",
+      "options": [
+        "Helps peers find each other",
+        "Relays all the video",
+        "Stores call recordings",
+        "Encodes the media"
+      ],
+      "answer": 0,
+      "explain": "It shares who is online and their connection info; media flows peer to peer."
+    },
+    {
+      "id": "h20-55",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Why can't most peers simply connect to each other?",
+      "options": [
+        "Browsers lack TCP",
+        "Peers have no IP",
+        "DNS hides them",
+        "Firewalls and NAT"
+      ],
+      "answer": 3,
+      "explain": "Most devices sit behind NAT and refuse inbound connections."
+    },
+    {
+      "id": "h20-56",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "What does STUN do?",
+      "options": [
+        "Relays all traffic",
+        "Signs certificates",
+        "Finds a public address",
+        "Balances load"
+      ],
+      "answer": 2,
+      "explain": "It uses tricks like hole punching to get a publicly reachable address and port."
+    },
+    {
+      "id": "h20-57",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "What does TURN do?",
+      "options": [
+        "Punches holes in NAT",
+        "Relays traffic via a server",
+        "Resolves domain names",
+        "Stores peer keys"
+      ],
+      "answer": 1,
+      "explain": "When a direct path fails, traffic bounces through a relay server."
+    },
+    {
+      "id": "h20-58",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Besides calls, why might a design use WebRTC?",
+      "options": [
+        "Simpler setup",
+        "To cut server load",
+        "No signaling needed",
+        "Easier debugging"
+      ],
+      "answer": 1,
+      "explain": "Clients talking directly, e.g. sharing cursors, takes load off servers."
+    },
+    {
+      "id": "h20-59",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "The WebRTC signaling server itself needs a real-time channel such as WebSockets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Peers must learn about each other and updates, so signaling is a real-time system too."
+    },
+    {
+      "id": "h20-60",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Not latency sensitive. Which approach should you start with?",
+      "options": [
+        "WebSockets",
+        "WebRTC",
+        "SSE with Kafka",
+        "Simple polling"
+      ],
+      "answer": 3,
+      "explain": "Polling is the baseline unless you have a specific need.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-61",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Which is the only real choice for video calls?",
+      "options": [
+        "SSE",
+        "WebRTC",
+        "Long polling",
+        "Simple polling"
+      ],
+      "answer": 1,
+      "explain": "Audio and video need WebRTC's direct peer connections.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-62",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "For frequent two-way messaging, WebSockets are worth their extra complexity.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The performance gain is large when both sides talk often."
+    },
+    {
+      "id": "h20-63",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "SSE's infrastructure needs are more invasive than WebSockets'.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SSE rides on HTTP; its needs are less invasive than WebSockets'."
+    },
+    {
+      "id": "h20-64",
+      "topic": "Polling",
+      "area": "Pull via Polling",
+      "q": "In pull-based polling, where do updates wait for clients?",
+      "options": [
+        "In client memory",
+        "In a database",
+        "In the load balancer",
+        "In DNS"
+      ],
+      "answer": 1,
+      "explain": "Updates are stored, and clients fetch what they need on each poll."
+    },
+    {
+      "id": "h20-65",
+      "topic": "Polling",
+      "area": "Pull via Polling",
+      "q": "A polling chat client asks for which messages?",
+      "options": [
+        "Every message ever",
+        "Only the newest one",
+        "Ones from my contacts",
+        "Newer than my last one"
+      ],
+      "answer": 3,
+      "explain": "It requests messages with a timestamp after the last one it got."
+    },
+    {
+      "id": "h20-66",
+      "topic": "Polling",
+      "area": "Pull via Polling",
+      "q": "Many clients poll a database. If you halve the polling interval, what happens to read load?",
+      "options": [
+        "It halves",
+        "No change",
+        "It doubles",
+        "It quadruples"
+      ],
+      "answer": 2,
+      "explain": "Reads per second = clients ÷ interval, so half the interval means twice the reads, even when nothing changed."
+    },
+    {
+      "id": "h20-67",
+      "topic": "Polling",
+      "area": "Pull via Polling",
+      "q": "What is the design upside of pull-based polling?",
+      "options": [
+        "Lowest latency",
+        "Source and client decoupled",
+        "No database needed",
+        "Two-way messages"
+      ],
+      "answer": 1,
+      "explain": "The database sits between producer and consumer, so they never talk directly."
+    },
+    {
+      "id": "h20-68",
+      "topic": "Polling",
+      "area": "Pull via Polling",
+      "q": "Frequent polling with rare updates wastes database reads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Most polls return nothing new but still hit the database."
+    },
+    {
+      "id": "h20-69",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "With persistent connections, what must a sender know to reach User C?",
+      "options": [
+        "C's DNS name",
+        "C's server",
+        "C's password",
+        "C's last poll time"
+      ],
+      "answer": 1,
+      "explain": "C is connected to one server, so the message must go to that server."
+    },
+    {
+      "id": "h20-70",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "With simple hashing over N servers, which server owns user u?",
+      "options": [
+        "u × N",
+        "N % u",
+        "u + N",
+        "u % N"
+      ],
+      "answer": 3,
+      "explain": "Modulo gives a number 0 to N-1, so one server always owns each user.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-71",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "What usually tracks the server list for hashed connections?",
+      "options": [
+        "ZooKeeper or etcd",
+        "The load balancer",
+        "Each client",
+        "A CDN cache"
+      ],
+      "answer": 0,
+      "explain": "A coordination service keeps servers in sync on who owns what."
+    },
+    {
+      "id": "h20-72",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "A client connects to the wrong server under hashing. What happens?",
+      "options": [
+        "Its messages drop",
+        "It is redirected",
+        "It is banned",
+        "That server takes over"
+      ],
+      "answer": 1,
+      "explain": "The server computes the owner and points the client there."
+    },
+    {
+      "id": "h20-73",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "Why is modulo hashing painful when servers are added?",
+      "options": [
+        "Hashes collide more",
+        "ZooKeeper fails",
+        "Most users must move",
+        "Messages reorder"
+      ],
+      "answer": 2,
+      "explain": "Changing N remaps almost every user, forcing mass reconnects."
+    },
+    {
+      "id": "h20-74",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "On a consistent hash ring, which server does a user connect to?",
+      "options": [
+        "The closest by IP",
+        "Next clockwise",
+        "A random one",
+        "The least loaded"
+      ],
+      "answer": 1,
+      "explain": "Users and servers sit on a ring; each user goes to the next server clockwise."
+    },
+    {
+      "id": "h20-75",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "Connections hold little state and just relay small messages. Which push approach fits best?",
+      "options": [
+        "Consistent hashing",
+        "Modulo hashing",
+        "Pub/sub",
+        "Peer-to-peer WebRTC"
+      ],
+      "answer": 2,
+      "explain": "Without heavy per-connection state, pub/sub keeps endpoint servers light and interchangeable; save consistent hashing for stateful connections."
+    },
+    {
+      "id": "h20-76",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "During a scale-up, where do messages go while clients move?",
+      "options": [
+        "Nowhere; paused",
+        "Only the old server",
+        "Old and new servers",
+        "Only the new server"
+      ],
+      "answer": 2,
+      "explain": "Sending to both until the move ends means nothing is missed."
+    },
+    {
+      "id": "h20-77",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "If a hashed server crashes, its connection state is lost.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "State lives on that one server, so clients reconnect and it is rebuilt."
+    },
+    {
+      "id": "h20-78",
+      "topic": "Consistent Hashing",
+      "area": "Push via Consistent Hashing",
+      "q": "Consistent hashing removes the need for a coordination service.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It still needs something like ZooKeeper to track servers and assignments."
+    },
+    {
+      "id": "h20-79",
+      "topic": "Pub/Sub",
+      "area": "Push via Pub/Sub",
+      "q": "Which are popular pub/sub choices?",
+      "options": [
+        "Kafka or Redis",
+        "ZooKeeper or etcd",
+        "STUN or TURN",
+        "DNS or CDN"
+      ],
+      "answer": 0,
+      "explain": "Both are common for broadcasting updates to endpoint servers.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-80",
+      "topic": "Pub/Sub",
+      "area": "Push via Pub/Sub",
+      "q": "With pub/sub, which endpoint server may a client connect to?",
+      "options": [
+        "Only its hashed server",
+        "Only the oldest",
+        "The publisher's server",
+        "Any of them"
+      ],
+      "answer": 3,
+      "explain": "Endpoint servers are interchangeable; each subscribes for its own clients."
+    },
+    {
+      "id": "h20-81",
+      "topic": "Pub/Sub",
+      "area": "Push via Pub/Sub",
+      "q": "Using pub/sub for chat, what does each user's connection subscribe to?",
+      "options": [
+        "One global topic",
+        "A topic per server",
+        "A topic per user",
+        "A topic per message"
+      ],
+      "answer": 2,
+      "explain": "Messages for a user are published to their topic and reach whichever server holds them."
+    },
+    {
+      "id": "h20-82",
+      "topic": "Pub/Sub",
+      "area": "Push via Pub/Sub",
+      "q": "Where does most real-time state live with pub/sub?",
+      "options": [
+        "Endpoint servers",
+        "Pub/sub service",
+        "Clients",
+        "The load balancer"
+      ],
+      "answer": 1,
+      "explain": "Endpoint servers stay light; the pub/sub service holds the subscriptions."
+    },
+    {
+      "id": "h20-83",
+      "topic": "Pub/Sub",
+      "area": "Push via Pub/Sub",
+      "q": "What is a downside of pub/sub for connections?",
+      "options": [
+        "Can't broadcast",
+        "No view of disconnects",
+        "Needs consistent hashing",
+        "Heavy endpoint state"
+      ],
+      "answer": 1,
+      "explain": "It doesn't know if subscribers are still connected or when they leave."
+    },
+    {
+      "id": "h20-84",
+      "topic": "Pub/Sub",
+      "area": "Push via Pub/Sub",
+      "q": "How is a pub/sub layer usually scaled?",
+      "options": [
+        "Shard topics in a cluster",
+        "Clients read it directly",
+        "Use fewer topics",
+        "Add DNS records"
+      ],
+      "answer": 0,
+      "explain": "Redis Cluster spreads subscriptions by key across hosts."
+    },
+    {
+      "id": "h20-85",
+      "topic": "Pub/Sub",
+      "area": "Push via Pub/Sub",
+      "q": "Roughly how much latency does pub/sub add?",
+      "options": [
+        "About 1 second",
+        "About 10 seconds",
+        "Over a minute",
+        "Under 10 ms"
+      ],
+      "answer": 3,
+      "explain": "The extra hop is small, so it rarely matters."
+    },
+    {
+      "id": "h20-86",
+      "topic": "Pub/Sub",
+      "area": "Push via Pub/Sub",
+      "q": "With a pub/sub cluster, each endpoint server usually connects to every pub/sub host.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is the many-to-many link between endpoint servers and the cluster."
+    },
+    {
+      "id": "h20-87",
+      "topic": "Interview Use",
+      "area": "When to Use in Interviews",
+      "q": "When should you bring up real-time needs in an interview?",
+      "options": [
+        "Proactively",
+        "Only if asked",
+        "At the very end",
+        "Never"
+      ],
+      "answer": 0,
+      "explain": "Spot where instant updates matter and address them in the first design.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-88",
+      "topic": "Interview Use",
+      "area": "When to Use in Interviews",
+      "q": "Live comments with millions of viewers mainly face what?",
+      "options": [
+        "Strict payment ordering",
+        "Large file storage",
+        "Huge fan-out",
+        "Slow DNS"
+      ],
+      "answer": 2,
+      "explain": "Each comment goes to millions; aggregation and batching keep it manageable."
+    },
+    {
+      "id": "h20-89",
+      "topic": "Interview Use",
+      "area": "When to Use in Interviews",
+      "q": "Collaborative editing needs fast delivery plus what?",
+      "options": [
+        "Nightly batch jobs",
+        "Long cache TTLs",
+        "Conflict resolution",
+        "Offline-only edits"
+      ],
+      "answer": 2,
+      "explain": "Users type over each other, so OT or CRDTs keep the document consistent."
+    },
+    {
+      "id": "h20-90",
+      "topic": "Interview Use",
+      "area": "When to Use in Interviews",
+      "q": "Which fits a live metrics dashboard?",
+      "options": [
+        "WebRTC",
+        "TURN relays",
+        "UDP multicast",
+        "SSE"
+      ],
+      "answer": 3,
+      "explain": "Data flows one way from server to dashboard, which is SSE's strength."
+    },
+    {
+      "id": "h20-91",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Reconnection",
+      "q": "How do you spot zombie WebSocket connections?",
+      "options": [
+        "Heartbeats",
+        "DNS checks",
+        "Bigger buffers",
+        "Longer timeouts"
+      ],
+      "answer": 0,
+      "explain": "Regular pings reveal connections that died without notice.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-92",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Reconnection",
+      "q": "How does a reconnecting client catch up on missed messages?",
+      "options": [
+        "Resume from a sequence number",
+        "Server resends all history",
+        "Client guesses",
+        "It can't; they're lost"
+      ],
+      "answer": 0,
+      "explain": "Track what each client got; on reconnect send everything after that point."
+    },
+    {
+      "id": "h20-93",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Reconnection",
+      "q": "Which tool is popular for per-user replay queues?",
+      "options": [
+        "DNS records",
+        "STUN servers",
+        "A CDN cache",
+        "Redis Streams"
+      ],
+      "answer": 3,
+      "explain": "Redis Streams keep ordered entries a client can resume from."
+    },
+    {
+      "id": "h20-94",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Reconnection",
+      "q": "A broken WebSocket always alerts both sides right away.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Connections can die silently; heartbeats detect these zombies."
+    },
+    {
+      "id": "h20-95",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Celebrity Fan-out",
+      "q": "A celebrity posts to millions of followers. What is the better approach?",
+      "options": [
+        "Write to every feed",
+        "Send all from one server",
+        "Cache once, fan out in layers",
+        "Drop most updates"
+      ],
+      "answer": 2,
+      "explain": "Store the update once and spread it through tiers of servers."
+    },
+    {
+      "id": "h20-96",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Celebrity Fan-out",
+      "q": "In hierarchical distribution, what do regional servers do?",
+      "options": [
+        "Pull once, push locally",
+        "Store every user's feed",
+        "Write to each follower",
+        "Rank comments"
+      ],
+      "answer": 0,
+      "explain": "Each regional server fetches the update once and serves its own clients."
+    },
+    {
+      "id": "h20-97",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Celebrity Fan-out",
+      "q": "Writing a celebrity's post into millions of feeds is the usual fix.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "That naive fan-out can crash the system; cache once and distribute in layers."
+    },
+    {
+      "id": "h20-98",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Message Ordering",
+      "q": "What is the simplest way to strictly order related messages?",
+      "options": [
+        "Vector clocks everywhere",
+        "Random servers",
+        "Client clocks",
+        "One server or partition"
+      ],
+      "answer": 3,
+      "explain": "A single host can stamp messages and set a total order."
+    },
+    {
+      "id": "h20-99",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Message Ordering",
+      "q": "What do you give up by sending related messages through one partition?",
+      "options": [
+        "Lost messages",
+        "Less scalability",
+        "Random order",
+        "No durability"
+      ],
+      "answer": 1,
+      "explain": "One partition trades some scalability for a simple, strict order."
+    },
+    {
+      "id": "h20-100",
+      "topic": "Deep Dives",
+      "area": "Deep Dive: Message Ordering",
+      "q": "Two messages sent milliseconds apart through different servers may arrive out of order.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Different paths and servers can reorder them."
+    }
+  ]
+}

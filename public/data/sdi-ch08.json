@@ -2,10 +2,25 @@
   "book": "sdi",
   "chapter": 8,
   "title": "Design A URL Shortener",
+  "areas": [
+    "Scope & Estimation",
+    "API Endpoints",
+    "URL Redirecting",
+    "URL Shortening",
+    "Data Model",
+    "Hash Value Length",
+    "Hash + Collision Resolution",
+    "Base 62 Conversion",
+    "Comparison of the Two Approaches",
+    "URL Shortening Deep Dive",
+    "URL Redirecting Deep Dive",
+    "Wrap Up"
+  ],
   "questions": [
     {
       "id": "c8-01",
       "topic": "Scope & Estimation",
+      "area": "Scope & Estimation",
       "q": "A URL shortener creates 100 million URLs a day, and reads are 10x writes. About how many reads per second is that?",
       "options": [
         "About 1,160",
@@ -19,6 +34,7 @@
     {
       "id": "c8-02",
       "topic": "Scope & Estimation",
+      "area": "Scope & Estimation",
       "q": "A URL shortener adds 100 million URLs a day for 10 years, each with its own code. How many codes does it need in total?",
       "options": [
         "3.65 billion",
@@ -32,6 +48,7 @@
     {
       "id": "c8-03",
       "topic": "API & Redirects",
+      "area": "API Endpoints",
       "q": "In a REST-style URL shortener API, which request creates a new short URL?",
       "options": [
         "POST carrying the long URL",
@@ -46,6 +63,7 @@
     {
       "id": "c8-04",
       "topic": "API & Redirects",
+      "area": "URL Redirecting",
       "q": "A browser requests a short URL. What does the URL shortener's server send back?",
       "options": [
         "The destination page, fetched on the browser's behalf",
@@ -59,6 +77,7 @@
     {
       "id": "c8-05",
       "topic": "API & Redirects",
+      "area": "URL Redirecting",
       "q": "How do HTTP 301 and 302 redirects differ?",
       "options": [
         "301 is permanent; 302 is temporary",
@@ -73,6 +92,7 @@
     {
       "id": "c8-06",
       "topic": "API & Redirects",
+      "area": "URL Redirecting",
       "q": "Why does a 301 redirect reduce load on a URL shortener's servers?",
       "options": [
         "Load balancers answer it without reaching web servers",
@@ -86,6 +106,7 @@
     {
       "id": "c8-07",
       "topic": "API & Redirects",
+      "area": "URL Redirecting",
       "q": "A URL shortener must count every click on a link and record where it came from. Which redirect fits?",
       "options": [
         "301, so every click passes through the shortener",
@@ -99,6 +120,7 @@
     {
       "id": "c8-08",
       "topic": "Data Model",
+      "area": "URL Shortening",
       "q": "A URL shortener maps each long URL to a short code. Which property must this mapping have?",
       "options": [
         "The long URL can be computed from the code with no lookup",
@@ -112,6 +134,7 @@
     {
       "id": "c8-09",
       "topic": "Data Model",
+      "area": "Data Model",
       "q": "Why is an in-memory hash table alone a poor store for all of a URL shortener's mappings?",
       "options": [
         "Memory is limited and expensive for billions of records",
@@ -125,6 +148,7 @@
     {
       "id": "c8-10",
       "topic": "Short URL Length",
+      "area": "Hash Value Length",
       "q": "Short URL codes use the characters 0-9, a-z and A-Z. How many possible characters is that?",
       "options": [
         "36",
@@ -139,6 +163,7 @@
     {
       "id": "c8-11",
       "topic": "Short URL Length",
+      "area": "Hash Value Length",
       "q": "About how many different short URLs can a 7-character base 62 code represent?",
       "options": [
         "About 916 million",
@@ -152,6 +177,7 @@
     {
       "id": "c8-12",
       "topic": "Short URL Length",
+      "area": "Hash Value Length",
       "q": "A URL shortener must fit N URLs using codes built from 62 possible characters. How should it pick the code length n?",
       "options": [
         "The smallest n where 62 x n is at least N",
@@ -165,6 +191,7 @@
     {
       "id": "c8-13",
       "topic": "Hash Approach",
+      "area": "Hash + Collision Resolution",
       "q": "A URL shortener wants 7-character codes. Why can't it use the full hex output of CRC32, MD5 or SHA-1 as the code?",
       "options": [
         "They give a different result each time for one URL",
@@ -178,6 +205,7 @@
     {
       "id": "c8-14",
       "topic": "Hash Approach",
+      "area": "Hash + Collision Resolution",
       "q": "A URL shortener keeps only the first 7 characters of each long URL's hash. What problem does this cause?",
       "options": [
         "Different long URLs can end up with the same code",
@@ -191,6 +219,7 @@
     {
       "id": "c8-15",
       "topic": "Hash Approach",
+      "area": "Hash + Collision Resolution",
       "q": "In hash-based URL shortening, a new long URL's 7-character code already belongs to another URL. How is this resolved?",
       "options": [
         "Overwrite the stored row with the new long URL",
@@ -204,6 +233,7 @@
     {
       "id": "c8-16",
       "topic": "Hash Approach",
+      "area": "Hash + Collision Resolution",
       "q": "What makes the hash + collision resolution approach to URL shortening expensive on every write?",
       "options": [
         "A call to the unique ID generator for a fresh ID",
@@ -217,6 +247,7 @@
     {
       "id": "c8-17",
       "topic": "Hash Approach",
+      "area": "Hash + Collision Resolution",
       "q": "What is a bloom filter?",
       "options": [
         "An exact in-memory index of every key in a database",
@@ -230,6 +261,7 @@
     {
       "id": "c8-33",
       "topic": "Hash Approach",
+      "area": "Hash + Collision Resolution",
       "q": "In hash-based URL shortening, what does a bloom filter in front of the database save?",
       "options": [
         "Most hash computations for long URLs it has seen before",
@@ -243,6 +275,7 @@
     {
       "id": "c8-18",
       "topic": "Base 62 Conversion",
+      "area": "Base 62 Conversion",
       "q": "Why does a URL shortener write a numeric ID in base 62 instead of base 10?",
       "options": [
         "More values per character means shorter codes",
@@ -256,6 +289,7 @@
     {
       "id": "c8-19",
       "topic": "Base 62 Conversion",
+      "area": "Base 62 Conversion",
       "q": "Base 62 digits are 0-9, then a-z (10-35), then A-Z (36-61). What is decimal 200 in base 62?",
       "options": [
         "e3",
@@ -269,6 +303,7 @@
     {
       "id": "c8-20",
       "topic": "Base 62 Conversion",
+      "area": "Comparison of the Two Approaches",
       "q": "Why can base 62 conversion never produce a collision in a URL shortener?",
       "options": [
         "Every code is checked against the database before saving",
@@ -282,6 +317,7 @@
     {
       "id": "c8-21",
       "topic": "Approach Trade-offs",
+      "area": "Comparison of the Two Approaches",
       "q": "Compared with hashing the long URL, what extra component does base 62 URL shortening depend on?",
       "options": [
         "A bloom filter",
@@ -295,6 +331,7 @@
     {
       "id": "c8-22",
       "topic": "Approach Trade-offs",
+      "area": "Comparison of the Two Approaches",
       "q": "A base 62 URL shortener's new codes were 6 characters last year and are 7 now. What explains this?",
       "options": [
         "Bigger IDs need more base 62 characters",
@@ -308,6 +345,7 @@
     {
       "id": "c8-23",
       "topic": "Approach Trade-offs",
+      "area": "Comparison of the Two Approaches",
       "q": "A URL shortener base 62 encodes IDs that go up by 1 for each new URL. What is the security concern?",
       "options": [
         "Two long URLs can receive the same short URL",
@@ -321,6 +359,7 @@
     {
       "id": "c8-24",
       "topic": "Approach Trade-offs",
+      "area": "Comparison of the Two Approaches",
       "q": "A team wants fixed-length short URLs and has no unique ID generator. Which approach fits, and why?",
       "options": [
         "Base 62 conversion: its codes always have the same length",
@@ -334,6 +373,7 @@
     {
       "id": "c8-25",
       "topic": "Request Flows",
+      "area": "URL Shortening Deep Dive",
       "q": "When a base 62 URL shortener gets a shortening request, why does it first check if the long URL is already stored?",
       "options": [
         "To detect a hash collision with a different long URL",
@@ -347,6 +387,7 @@
     {
       "id": "c8-26",
       "topic": "Request Flows",
+      "area": "URL Shortening Deep Dive",
       "q": "In a base 62 URL shortener, what happens, in order, when a brand-new long URL arrives?",
       "options": [
         "Get a unique ID, convert it to base 62, save the row",
@@ -361,6 +402,7 @@
     {
       "id": "c8-27",
       "topic": "Request Flows",
+      "area": "URL Redirecting Deep Dive",
       "q": "Why does a URL shortener keep short-to-long URL mappings in a cache?",
       "options": [
         "Writes far outnumber reads, so the cache absorbs write bursts",
@@ -375,6 +417,7 @@
     {
       "id": "c8-28",
       "topic": "Request Flows",
+      "area": "URL Redirecting Deep Dive",
       "q": "During a redirect, a URL shortener's web server does not find the short URL in the cache. What happens next?",
       "options": [
         "It returns an error to the user right away",
@@ -388,6 +431,7 @@
     {
       "id": "c8-29",
       "topic": "Request Flows",
+      "area": "URL Redirecting Deep Dive",
       "q": "A URL shortener finds a requested short URL in neither its cache nor its database. What most likely happened?",
       "options": [
         "The cache evicted the entry too early",
@@ -401,6 +445,7 @@
     {
       "id": "c8-30",
       "topic": "Scaling & Security",
+      "area": "Wrap Up",
       "q": "Malicious users flood a URL shortener with shortening requests. Which component deals with this?",
       "options": [
         "A rate limiter that filters by IP address or other rules",
@@ -414,6 +459,7 @@
     {
       "id": "c8-31",
       "topic": "Scaling & Security",
+      "area": "Wrap Up",
       "q": "Why is the web tier of a URL shortener easy to scale?",
       "options": [
         "Each web server keeps its own copy of every mapping",
@@ -427,6 +473,7 @@
     {
       "id": "c8-32",
       "topic": "Scaling & Security",
+      "area": "Wrap Up",
       "q": "A URL shortener's table has outgrown a single database server. Which technique splits the rows across servers?",
       "options": [
         "Replication",

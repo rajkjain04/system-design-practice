@@ -1,0 +1,1396 @@
+{
+  "book": "hi",
+  "chapter": 19,
+  "title": "Database Indexing",
+  "areas": [
+    "How Indexes Work",
+    "Index Costs",
+    "B-Tree Indexes",
+    "LSM Trees",
+    "Hash Indexes",
+    "Geospatial Indexes",
+    "Geohash",
+    "Quadtree",
+    "R-Tree",
+    "Inverted Indexes",
+    "Composite Indexes",
+    "Covering Indexes",
+    "Wrapping Up"
+  ],
+  "questions": [
+    {
+      "id": "h19-01",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "With no index, how does a database find a user by email?",
+      "options": [
+        "It jumps to the right page",
+        "It asks the cache first",
+        "It scans every row",
+        "It hashes the table name"
+      ],
+      "answer": 2,
+      "explain": "Without an index the database checks rows one by one until it finds a match.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-02",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "What is a database index, at its core?",
+      "options": [
+        "A copy of the table in RAM",
+        "A separate search structure",
+        "A nightly backup",
+        "A list of column names"
+      ],
+      "answer": 1,
+      "explain": "An index is an extra data structure built for searching, kept alongside the table.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-03",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "How is a table's main data usually stored on disk?",
+      "options": [
+        "A heap file",
+        "A sorted B-tree",
+        "A hash map",
+        "One file per row"
+      ],
+      "answer": 0,
+      "explain": "The heap file holds rows in no particular order, roughly in the order they arrived."
+    },
+    {
+      "id": "h19-04",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "Choosing which columns to index is a common focus in system design interviews.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Knowing when to add an index, on which columns and of what type is a core design skill.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-05",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "Where must data be before the database can check it?",
+      "options": [
+        "In the write-ahead log",
+        "On a replica",
+        "In memory",
+        "In the query plan"
+      ],
+      "answer": 2,
+      "explain": "Data lives on disk but can only be processed once loaded into RAM.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-06",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "What does an index mainly reduce?",
+      "options": [
+        "Rows stored",
+        "Pages read",
+        "Columns per table",
+        "Network hops"
+      ],
+      "answer": 1,
+      "explain": "An index points straight to the pages holding the data, so far fewer pages are loaded."
+    },
+    {
+      "id": "h19-07",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "On SSDs, random reads are as fast as sequential reads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The gap is smaller than on HDDs but still real; random access is slower even on SSDs."
+    },
+    {
+      "id": "h19-08",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "A table has 10 million rows, about 100 per page. How many pages does a full scan read?",
+      "options": [
+        "1,000",
+        "100,000",
+        "10,000",
+        "10 million"
+      ],
+      "answer": 1,
+      "explain": "10,000,000 ÷ 100 = 100,000 pages, versus a handful of page reads with an index."
+    },
+    {
+      "id": "h19-09",
+      "topic": "Index Basics",
+      "area": "How Indexes Work",
+      "q": "Prefetching and caching make full scans fast enough that indexes are rarely needed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "These help, but scanning every page is still far too slow on large tables."
+    },
+    {
+      "id": "h19-10",
+      "topic": "Index Costs",
+      "area": "Index Costs",
+      "q": "What does each extra index cost?",
+      "options": [
+        "Slower reads",
+        "Lost data",
+        "Space and write speed",
+        "Weaker consistency"
+      ],
+      "answer": 2,
+      "explain": "Every index takes disk space and must be updated on each write.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-11",
+      "topic": "Index Costs",
+      "area": "Index Costs",
+      "q": "Why do indexes slow down inserts?",
+      "options": [
+        "Each index is updated too",
+        "They lock the whole table",
+        "They compress every row",
+        "They delay the write-ahead log"
+      ],
+      "answer": 0,
+      "explain": "A write changes the table and every index on it, so one insert can mean several disk writes."
+    },
+    {
+      "id": "h19-12",
+      "topic": "Index Costs",
+      "area": "Index Costs",
+      "q": "A table has 3 indexes. One insert updates how many structures?",
+      "options": [
+        "1",
+        "3",
+        "6",
+        "4"
+      ],
+      "answer": 3,
+      "explain": "The table itself plus each of the 3 indexes: 1 + 3 = 4."
+    },
+    {
+      "id": "h19-13",
+      "topic": "Index Costs",
+      "area": "Index Costs",
+      "q": "Which table may not be worth indexing?",
+      "options": [
+        "A busy, rarely read log",
+        "Users, read at every login",
+        "A catalog searched all day",
+        "Orders, looked up by customer"
+      ],
+      "answer": 0,
+      "explain": "Constant inserts pay the index cost while rare reads barely benefit."
+    },
+    {
+      "id": "h19-14",
+      "topic": "Index Costs",
+      "area": "Index Costs",
+      "q": "For a table with a few hundred rows, a plain scan can beat using an index.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Small tables fit in a few pages, so walking an index can cost more than scanning."
+    },
+    {
+      "id": "h19-15",
+      "topic": "Index Costs",
+      "area": "Index Costs",
+      "q": "An index can take nearly as much disk space as the table itself.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Indexes are full extra structures; some approach the size of the original data."
+    },
+    {
+      "id": "h19-16",
+      "topic": "Index Costs",
+      "area": "Index Costs",
+      "q": "Indexing every column is a safe default.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each index costs space and write speed; index only what your queries need.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-17",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "Which index type is the most common?",
+      "options": [
+        "Hash index",
+        "Inverted index",
+        "R-tree",
+        "B-tree"
+      ],
+      "answer": 3,
+      "explain": "B-trees are the default in most databases.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-18",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "In practice, how many children can a B-tree node have?",
+      "options": [
+        "Hundreds",
+        "At most two",
+        "Exactly four",
+        "Only one"
+      ],
+      "answer": 0,
+      "explain": "Unlike a binary tree, a B-tree node holds many keys and pointers."
+    },
+    {
+      "id": "h19-19",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "Where do all the leaf nodes of a B-tree sit?",
+      "options": [
+        "At random depths",
+        "At the same depth",
+        "Only on the left",
+        "In a separate file"
+      ],
+      "answer": 1,
+      "explain": "The tree stays balanced, so every lookup walks the same number of levels."
+    },
+    {
+      "id": "h19-20",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "A B-tree node holds 5 keys. How many children does it have?",
+      "options": [
+        "5",
+        "4",
+        "10",
+        "6"
+      ],
+      "answer": 3,
+      "explain": "A node with k keys has k + 1 children: one for each gap around the keys."
+    },
+    {
+      "id": "h19-21",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "Keys inside a B-tree node are kept in sorted order.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Sorted keys let the search pick the right child at each step.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-22",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "Why do B-trees use a high fan-out?",
+      "options": [
+        "Fewer levels to read",
+        "Less RAM per key",
+        "Simpler code",
+        "Faster hashing"
+      ],
+      "answer": 0,
+      "explain": "More children per node means a shallower tree, so fewer disk reads per lookup."
+    },
+    {
+      "id": "h19-23",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "Each B-tree node holds about 500 keys. Roughly how many keys fit in a 3-level tree?",
+      "options": [
+        "About 1,500",
+        "About 250,000",
+        "About 125 billion",
+        "About 125 million"
+      ],
+      "answer": 3,
+      "explain": "The root fans out to ~500 nodes, then ~250,000 leaves of ~500 keys each: 500 × 500 × 500 ≈ 125 million."
+    },
+    {
+      "id": "h19-24",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "Finding one row by id through a B-tree usually takes about how many page reads?",
+      "options": [
+        "Exactly 1",
+        "2 or 3",
+        "Hundreds",
+        "About a million"
+      ],
+      "answer": 1,
+      "explain": "Root, maybe an internal node, then a leaf: a few pages even for big tables."
+    },
+    {
+      "id": "h19-25",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "A B-tree can become unbalanced after many random inserts.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "B-trees rebalance themselves on inserts and deletes, so performance stays predictable."
+    },
+    {
+      "id": "h19-26",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "A PostgreSQL table has a primary key and a UNIQUE email. Which indexes are created for you?",
+      "options": [
+        "None",
+        "One hash index",
+        "One B-tree",
+        "Two B-trees"
+      ],
+      "answer": 3,
+      "explain": "PostgreSQL builds a B-tree for the primary key and another for the unique constraint."
+    },
+    {
+      "id": "h19-27",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "In a B+ tree, where is the data stored?",
+      "options": [
+        "Only in the root",
+        "In every node",
+        "Only in leaf nodes",
+        "In a side hash table"
+      ],
+      "answer": 2,
+      "explain": "Internal nodes only guide the search; all entries live in the leaves."
+    },
+    {
+      "id": "h19-28",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "What does a B-tree index give you that a hash index does not?",
+      "options": [
+        "Faster exact lookups",
+        "Zero write cost",
+        "Sorted order",
+        "Text search"
+      ],
+      "answer": 2,
+      "explain": "Sorted keys make ORDER BY and range scans cheap."
+    },
+    {
+      "id": "h19-29",
+      "topic": "B-Trees",
+      "area": "B-Tree Indexes",
+      "q": "You must pick an index type and are unsure. What is the safe default?",
+      "options": [
+        "Hash index",
+        "Quadtree",
+        "B-tree",
+        "Inverted index"
+      ],
+      "answer": 2,
+      "explain": "B-trees handle most queries well, so they are a safe bet.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-30",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "Which workload are LSM trees built for?",
+      "options": [
+        "Write-heavy",
+        "Read-heavy",
+        "Text search",
+        "Map search"
+      ],
+      "answer": 0,
+      "explain": "LSM trees buffer and batch writes, trading some read speed for much faster writes.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-31",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "Why do B-trees struggle at around 100,000 writes per second?",
+      "options": [
+        "Random seeks per write",
+        "They run out of keys",
+        "They skip the log",
+        "They lock the database"
+      ],
+      "answer": 0,
+      "explain": "Each write finds, reads, updates and rewrites a leaf page somewhere on disk."
+    },
+    {
+      "id": "h19-32",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "Where does a new write first land in an LSM tree?",
+      "options": [
+        "An SSTable",
+        "The memtable",
+        "The compaction queue",
+        "A B-tree leaf"
+      ],
+      "answer": 1,
+      "explain": "Writes go to an in-memory sorted buffer, which is very fast."
+    },
+    {
+      "id": "h19-33",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "Why is each LSM write also appended to a write-ahead log?",
+      "options": [
+        "Faster reads",
+        "Compression",
+        "Relevance ranking",
+        "Crash durability"
+      ],
+      "answer": 3,
+      "explain": "The memtable is in RAM; the log on disk lets data be rebuilt after a crash."
+    },
+    {
+      "id": "h19-34",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "Once a memtable reaches its size limit, what becomes of it?",
+      "options": [
+        "Written out as an SSTable",
+        "New writes are rejected",
+        "It merges into a B-tree",
+        "It is sent to a replica"
+      ],
+      "answer": 0,
+      "explain": "It is frozen and flushed to disk as an immutable sorted file."
+    },
+    {
+      "id": "h19-35",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "SSTables are changed in place when a key is updated.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SSTables are immutable; newer values go into newer files and old ones are cleaned up by compaction."
+    },
+    {
+      "id": "h19-36",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "What does compaction do?",
+      "options": [
+        "Merges files, drops stale data",
+        "Flushes the memtable",
+        "Replays the log",
+        "Builds the memtable"
+      ],
+      "answer": 0,
+      "explain": "It merges SSTables in the background, removing duplicates and deleted entries."
+    },
+    {
+      "id": "h19-37",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "What is the core trick that makes LSM writes fast?",
+      "options": [
+        "Skipping durability",
+        "Writing every replica first",
+        "Batched sequential writes",
+        "Indexing fewer columns"
+      ],
+      "answer": 2,
+      "explain": "Many small random writes become a few large sequential ones."
+    },
+    {
+      "id": "h19-38",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "LSM trees write data in an append-only way.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Instead of updating pages in place, they append to memory and a log, then flush whole files.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-39",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "In what order does a read check the SSTables on disk?",
+      "options": [
+        "Oldest to newest",
+        "Largest first",
+        "Random order",
+        "Newest to oldest"
+      ],
+      "answer": 3,
+      "explain": "Newer files hold the most recent values, so they are checked first."
+    },
+    {
+      "id": "h19-40",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "Why can an LSM read be slower than a B-tree read?",
+      "options": [
+        "Its data is unsorted",
+        "It may check many files",
+        "It skips the cache",
+        "It replays the log"
+      ],
+      "answer": 1,
+      "explain": "A key could be in the memtable or any SSTable, so a lookup may touch several files."
+    },
+    {
+      "id": "h19-41",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "What can a bloom filter tell you about an SSTable?",
+      "options": [
+        "A key is definitely absent",
+        "The key's exact offset",
+        "A key is definitely present",
+        "The file's newest key"
+      ],
+      "answer": 0,
+      "explain": "It rules files out for sure; a \"maybe\" still needs a real check."
+    },
+    {
+      "id": "h19-42",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "A bloom filter answering \"maybe\" means the key is certainly in that SSTable.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "\"Maybe\" can be a false positive; only \"no\" is certain."
+    },
+    {
+      "id": "h19-43",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "How do sparse indexes help LSM reads?",
+      "options": [
+        "Compress values",
+        "Skip key ranges that can't match",
+        "Cache hot rows",
+        "Remove deleted keys"
+      ],
+      "answer": 1,
+      "explain": "Sorted files record each block's key range, so blocks outside the range are skipped."
+    },
+    {
+      "id": "h19-44",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "Even with bloom filters, LSM trees give up some read speed for write speed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The optimizations narrow the gap, but the trade-off remains."
+    },
+    {
+      "id": "h19-45",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "Which system suits an LSM-based store best?",
+      "options": [
+        "A product detail page",
+        "Metrics ingestion",
+        "Full-text search",
+        "Nearby-driver search"
+      ],
+      "answer": 1,
+      "explain": "It writes far more than it reads, and queries can tolerate slightly higher latency."
+    },
+    {
+      "id": "h19-46",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "A user-facing app runs several queries per page load. What usually performs better?",
+      "options": [
+        "LSM tree",
+        "Inverted index",
+        "Quadtree",
+        "B-tree"
+      ],
+      "answer": 3,
+      "explain": "Read-heavy user-facing workloads favor B-trees' few-page lookups."
+    },
+    {
+      "id": "h19-47",
+      "topic": "LSM Trees",
+      "area": "LSM Trees",
+      "q": "DynamoDB switches storage engines on the fly based on access patterns.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It does not switch engines; it is generally understood to use one LSM-style design."
+    },
+    {
+      "id": "h19-48",
+      "topic": "Hash Indexes",
+      "area": "Hash Indexes",
+      "q": "Which query is a hash index fastest at?",
+      "options": [
+        "Exact match",
+        "Range scan",
+        "Sorting",
+        "Prefix search"
+      ],
+      "answer": 0,
+      "explain": "Hash the value, go to the bucket, follow the pointer.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-49",
+      "topic": "Hash Indexes",
+      "area": "Hash Indexes",
+      "q": "What is the average lookup cost in a hash index?",
+      "options": [
+        "O(log n)",
+        "O(1)",
+        "O(n)",
+        "O(n log n)"
+      ],
+      "answer": 1,
+      "explain": "With a good hash function and load factor, lookups take constant time on average."
+    },
+    {
+      "id": "h19-50",
+      "topic": "Hash Indexes",
+      "area": "Hash Indexes",
+      "q": "Why can't a hash index help with ORDER BY?",
+      "options": [
+        "Hashes are too long",
+        "It stores no row pointers",
+        "Hashing scatters nearby values",
+        "It only works in RAM"
+      ],
+      "answer": 2,
+      "explain": "Similar values land in unrelated buckets, so there is no order to walk."
+    },
+    {
+      "id": "h19-51",
+      "topic": "Hash Indexes",
+      "area": "Hash Indexes",
+      "q": "Why doesn't PostgreSQL use hash indexes by default?",
+      "options": [
+        "Hash lookups are O(n)",
+        "Hashes can't index text",
+        "B-trees are nearly as fast",
+        "Hash indexes are smaller"
+      ],
+      "answer": 2,
+      "explain": "B-trees match hash speed on equality closely while also supporting ranges and sorting."
+    },
+    {
+      "id": "h19-52",
+      "topic": "Hash Indexes",
+      "area": "Hash Indexes",
+      "q": "Where do hash indexes shine?",
+      "options": [
+        "Disk-based SQL tables",
+        "Full-text search",
+        "Map searches",
+        "In-memory stores"
+      ],
+      "answer": 3,
+      "explain": "With all data in RAM, disk access patterns stop mattering and O(1) lookups win."
+    },
+    {
+      "id": "h19-53",
+      "topic": "Hash Indexes",
+      "area": "Hash Indexes",
+      "q": "Hash indexes are usually smaller than B-trees.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They tend to be larger, which is why they need plenty of memory."
+    },
+    {
+      "id": "h19-54",
+      "topic": "Hash Indexes",
+      "area": "Hash Indexes",
+      "q": "Leaning heavily on hash indexes in an interview can make you seem out of touch.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "They are rare in production; B-trees cover most of their use cases."
+    },
+    {
+      "id": "h19-55",
+      "topic": "Hash Indexes",
+      "area": "Hash Indexes",
+      "q": "When might a hash index make sense?",
+      "options": [
+        "Date-range reports",
+        "Exact lookups only, ample RAM",
+        "Sorted leaderboards",
+        "Nearby search"
+      ],
+      "answer": 1,
+      "explain": "Use one only if you need the fastest exact matches and never need ranges or sorting."
+    },
+    {
+      "id": "h19-56",
+      "topic": "Geospatial",
+      "area": "Geospatial Indexes",
+      "q": "Why do geospatial indexes come up so often in interviews?",
+      "options": [
+        "Every database needs them",
+        "They replace B-trees",
+        "They are the simplest index",
+        "Proximity search is popular"
+      ],
+      "answer": 3,
+      "explain": "Location apps like Uber and Yelp made \"find nearby\" a favorite problem.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-57",
+      "topic": "Geospatial",
+      "area": "Geospatial Indexes",
+      "q": "For a 5-mile search, what does a latitude-only index range return?",
+      "options": [
+        "A worldwide strip",
+        "Exactly the circle",
+        "No rows",
+        "A single row"
+      ],
+      "answer": 0,
+      "explain": "Every point at that latitude band matches, across the whole world."
+    },
+    {
+      "id": "h19-58",
+      "topic": "Geospatial",
+      "area": "Geospatial Indexes",
+      "q": "Intersecting separate latitude and longitude indexes still leaves what problem?",
+      "options": [
+        "Too few rows",
+        "No decimal support",
+        "Two large sets to merge",
+        "Both indexes get locked"
+      ],
+      "answer": 2,
+      "explain": "Each index returns a big set, and their overlap is a box larger than the circle."
+    },
+    {
+      "id": "h19-59",
+      "topic": "Geospatial",
+      "area": "Geospatial Indexes",
+      "q": "Most interviews expect deep expertise in all three spatial index types.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Explain why regular indexes fall short and reason about at least one solution."
+    },
+    {
+      "id": "h19-60",
+      "topic": "Geospatial",
+      "area": "Geohash",
+      "q": "What does geohash turn a latitude and longitude into?",
+      "options": [
+        "A polygon",
+        "A tree node",
+        "A bloom filter",
+        "A short string"
+      ],
+      "answer": 3,
+      "explain": "It encodes a 2D point as a 1D string that keeps nearby points close.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-61",
+      "topic": "Geospatial",
+      "area": "Geohash",
+      "q": "What does a longer geohash string mean?",
+      "options": [
+        "A smaller area",
+        "A bigger area",
+        "A newer point",
+        "A hash collision"
+      ],
+      "answer": 0,
+      "explain": "Each extra character subdivides the cell further, adding precision."
+    },
+    {
+      "id": "h19-62",
+      "topic": "Geospatial",
+      "area": "Geohash",
+      "q": "Two places have geohashes starting \"9q8yy\". What does that suggest?",
+      "options": [
+        "They are the same place",
+        "They are near each other",
+        "They were added together",
+        "They are far apart"
+      ],
+      "answer": 1,
+      "explain": "A shared prefix means the same cell, so the points are close."
+    },
+    {
+      "id": "h19-63",
+      "topic": "Geospatial",
+      "area": "Geohash",
+      "q": "For a radius search with geohash, what else must you scan?",
+      "options": [
+        "Every cell on Earth",
+        "The country cell",
+        "Adjacent cells",
+        "Nothing else"
+      ],
+      "answer": 2,
+      "explain": "The circle can cross cell borders, so neighbors are scanned too."
+    },
+    {
+      "id": "h19-64",
+      "topic": "Geospatial",
+      "area": "Geohash",
+      "q": "What is geohash's main weakness?",
+      "options": [
+        "It can't be indexed",
+        "Cell borders split neighbors",
+        "It needs special hardware",
+        "It only works on land"
+      ],
+      "answer": 1,
+      "explain": "Two close points on opposite sides of a cell boundary can have different prefixes."
+    },
+    {
+      "id": "h19-65",
+      "topic": "Geospatial",
+      "area": "Geohash",
+      "q": "What does Redis use under the hood for its geo commands?",
+      "options": [
+        "R-tree",
+        "Quadtree",
+        "Geohash",
+        "Inverted index"
+      ],
+      "answer": 2,
+      "explain": "Redis stores geohash values and searches them by range."
+    },
+    {
+      "id": "h19-66",
+      "topic": "Geospatial",
+      "area": "Geohash",
+      "q": "If you learn only one spatial index for interviews, make it geohash.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is simple, works on top of B-trees, and is easy to explain.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-67",
+      "topic": "Geospatial",
+      "area": "Quadtree",
+      "q": "How does a quadtree split a region?",
+      "options": [
+        "Into four equal quadrants",
+        "Into two halves",
+        "Into overlapping boxes",
+        "Into base32 strings"
+      ],
+      "answer": 0,
+      "explain": "Each crowded square is divided into four equal squares, recursively."
+    },
+    {
+      "id": "h19-68",
+      "topic": "Geospatial",
+      "area": "Quadtree",
+      "q": "When does a quadtree node split?",
+      "options": [
+        "Too many points",
+        "Every hour",
+        "A query is slow",
+        "It is empty"
+      ],
+      "answer": 0,
+      "explain": "Once a square passes a threshold, often 4 to 8 points, it splits into four."
+    },
+    {
+      "id": "h19-69",
+      "topic": "Geospatial",
+      "area": "Quadtree",
+      "q": "What is the main advantage of a quadtree?",
+      "options": [
+        "It needs no tree",
+        "It runs on a plain B-tree",
+        "All cells are the same size",
+        "Finer cells where data is dense"
+      ],
+      "answer": 3,
+      "explain": "Dense areas get small cells and sparse areas keep big ones."
+    },
+    {
+      "id": "h19-70",
+      "topic": "Geospatial",
+      "area": "Quadtree",
+      "q": "Why are quadtrees less common in production databases?",
+      "options": [
+        "They need a custom structure",
+        "They can't find neighbors",
+        "They only handle text",
+        "They use no memory"
+      ],
+      "answer": 0,
+      "explain": "Unlike geohash, they can't reuse existing B-tree machinery."
+    },
+    {
+      "id": "h19-71",
+      "topic": "Geospatial",
+      "area": "Quadtree",
+      "q": "Map tiles at different zoom levels follow a quadtree-like idea.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each zoom level splits tiles into four smaller ones, like quadtree levels."
+    },
+    {
+      "id": "h19-72",
+      "topic": "Geospatial",
+      "area": "R-Tree",
+      "q": "What is the default spatial index in PostGIS and MySQL?",
+      "options": [
+        "Geohash",
+        "Quadtree",
+        "Hash index",
+        "R-tree"
+      ],
+      "answer": 3,
+      "explain": "R-trees are the production standard for spatial data in these databases."
+    },
+    {
+      "id": "h19-73",
+      "topic": "Geospatial",
+      "area": "R-Tree",
+      "q": "One index must hold store points and delivery-zone polygons. Which fits best?",
+      "options": [
+        "Geohash",
+        "Hash index",
+        "R-tree",
+        "Quadtree"
+      ],
+      "answer": 2,
+      "explain": "Bounding rectangles adapt to any shape, so points and polygons share one index."
+    },
+    {
+      "id": "h19-74",
+      "topic": "Geospatial",
+      "area": "R-Tree",
+      "q": "What is the cost of R-trees' overlapping rectangles?",
+      "options": [
+        "Losing some points",
+        "No range queries",
+        "No use of disk",
+        "Searching several branches"
+      ],
+      "answer": 3,
+      "explain": "Rectangles can overlap, so a search may have to follow several branches."
+    },
+    {
+      "id": "h19-75",
+      "topic": "Geospatial",
+      "area": "R-Tree",
+      "q": "Which contrast best shows depth on spatial indexing in an interview?",
+      "options": [
+        "Geohash vs tree-based",
+        "B-tree vs hash index",
+        "SQL vs NoSQL",
+        "LSM vs B-tree"
+      ],
+      "answer": 0,
+      "explain": "Compare hash-based geohash with tree-based R-trees and their trade-offs."
+    },
+    {
+      "id": "h19-76",
+      "topic": "Inverted Indexes",
+      "area": "Inverted Indexes",
+      "q": "What does an inverted index map?",
+      "options": [
+        "Words to documents",
+        "Documents to words",
+        "Keys to pages",
+        "Points to cells"
+      ],
+      "answer": 0,
+      "explain": "It flips the relationship: each term lists the documents that contain it.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-77",
+      "topic": "Inverted Indexes",
+      "area": "Inverted Indexes",
+      "q": "Which LIKE pattern can a B-tree index on title use?",
+      "options": [
+        "'%data%'",
+        "'data%'",
+        "'%data'",
+        "'%da%ta%'"
+      ],
+      "answer": 1,
+      "explain": "B-trees help only with prefix matches; a leading wildcard forces a scan."
+    },
+    {
+      "id": "h19-78",
+      "topic": "Inverted Indexes",
+      "area": "Inverted Indexes",
+      "q": "What does stemming do?",
+      "options": [
+        "Lowercases text",
+        "Splits text into tokens",
+        "Cuts words to their root",
+        "Ranks documents"
+      ],
+      "answer": 2,
+      "explain": "\"Databases\" and \"database\" both reduce to the same root, so they match."
+    },
+    {
+      "id": "h19-79",
+      "topic": "Inverted Indexes",
+      "area": "Inverted Indexes",
+      "q": "A search for \"Databases\" finds posts that say \"database\". What made that work?",
+      "options": [
+        "A hash index",
+        "A geohash",
+        "Text analysis",
+        "A covering index"
+      ],
+      "answer": 2,
+      "explain": "The analysis pipeline lowercases and stems both the query and the stored text."
+    },
+    {
+      "id": "h19-80",
+      "topic": "Inverted Indexes",
+      "area": "Inverted Indexes",
+      "q": "What are the main costs of an inverted index?",
+      "options": [
+        "No exact matches",
+        "No ranking possible",
+        "One word per document",
+        "Big storage, costly updates"
+      ],
+      "answer": 3,
+      "explain": "It is large, and a changed document means updating the entry for every term in it."
+    },
+    {
+      "id": "h19-81",
+      "topic": "Inverted Indexes",
+      "area": "Inverted Indexes",
+      "q": "Search engines like Elasticsearch add relevance scoring on top of the inverted index.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "They rank which documents best match, using signals like term frequency."
+    },
+    {
+      "id": "h19-82",
+      "topic": "Inverted Indexes",
+      "area": "Inverted Indexes",
+      "q": "Expect detailed questions on inverted index internals in most interviews.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Detailed questions are unlikely; know the basic mapping from words to documents."
+    },
+    {
+      "id": "h19-83",
+      "topic": "Composite Indexes",
+      "area": "Composite Indexes",
+      "q": "What is a composite index?",
+      "options": [
+        "Several indexes on one column",
+        "An index plus a cache",
+        "A copy of a table",
+        "One index on several columns"
+      ],
+      "answer": 3,
+      "explain": "It combines columns, in a set order, into a single index.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-84",
+      "topic": "Composite Indexes",
+      "area": "Composite Indexes",
+      "q": "A feed runs WHERE user_id = ? AND created_at > ? ORDER BY created_at. Which index fits best?",
+      "options": [
+        "(created_at, user_id)",
+        "Separate single-column ones",
+        "(user_id, created_at)",
+        "A hash on user_id"
+      ],
+      "answer": 2,
+      "explain": "Filter on the equality column first, then the rows come out already in time order."
+    },
+    {
+      "id": "h19-85",
+      "topic": "Composite Indexes",
+      "area": "Composite Indexes",
+      "q": "With separate indexes on user_id and created_at, what extra work does that feed query need?",
+      "options": [
+        "None at all",
+        "A full table scan",
+        "An index rebuild",
+        "Merge and sort"
+      ],
+      "answer": 3,
+      "explain": "The two result sets must be intersected and the final rows sorted."
+    },
+    {
+      "id": "h19-86",
+      "topic": "Composite Indexes",
+      "area": "Composite Indexes",
+      "q": "How are entries sorted in an index on (user_id, created_at)?",
+      "options": [
+        "By created_at, then user_id",
+        "By user_id only",
+        "By user_id, then created_at",
+        "In insert order"
+      ],
+      "answer": 2,
+      "explain": "Keys are tuples ordered by the first column, then the second within each group."
+    },
+    {
+      "id": "h19-87",
+      "topic": "Composite Indexes",
+      "area": "Composite Indexes",
+      "q": "An index on (status, priority, created_at) exists. Which filter can use it well?",
+      "options": [
+        "priority only",
+        "created_at only",
+        "status and priority",
+        "priority and created_at"
+      ],
+      "answer": 2,
+      "explain": "Only leading prefixes of the column list can use the index efficiently."
+    },
+    {
+      "id": "h19-88",
+      "topic": "Composite Indexes",
+      "area": "Composite Indexes",
+      "q": "An index on (a, b) also helps queries that filter on a alone.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "a is a leading prefix of the index, so its entries are grouped together."
+    },
+    {
+      "id": "h19-89",
+      "topic": "Composite Indexes",
+      "area": "Composite Indexes",
+      "q": "What is the common rule of thumb for column order?",
+      "options": [
+        "Alphabetical order",
+        "Least selective first",
+        "Widest column first",
+        "Most selective first"
+      ],
+      "answer": 3,
+      "explain": "Experts often say to order from most to least selective."
+    },
+    {
+      "id": "h19-90",
+      "topic": "Composite Indexes",
+      "area": "Composite Indexes",
+      "q": "When might you break the \"most selective first\" rule?",
+      "options": [
+        "To save disk space",
+        "To skip a sort",
+        "To speed up inserts",
+        "For tiny tables"
+      ],
+      "answer": 1,
+      "explain": "Query patterns can win: a sort column in the index removes costly sorts."
+    },
+    {
+      "id": "h19-91",
+      "topic": "Covering Indexes",
+      "area": "Covering Indexes",
+      "q": "What is a covering index?",
+      "options": [
+        "Spans many tables",
+        "Indexes the primary key",
+        "Indexes every table",
+        "Holds every needed column"
+      ],
+      "answer": 3,
+      "explain": "It holds every column the query reads, not just filter and sort columns.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-92",
+      "topic": "Covering Indexes",
+      "area": "Covering Indexes",
+      "q": "What does a covering index let the query skip?",
+      "options": [
+        "Index traversal",
+        "Table lookups",
+        "The WHERE filter",
+        "The write-ahead log"
+      ],
+      "answer": 1,
+      "explain": "Results come straight from the index, with no trip to the table pages."
+    },
+    {
+      "id": "h19-93",
+      "topic": "Covering Indexes",
+      "area": "Covering Indexes",
+      "q": "What is the main cost of a covering index?",
+      "options": [
+        "Slower reads",
+        "No sorting",
+        "More storage",
+        "Lost rows"
+      ],
+      "answer": 2,
+      "explain": "It stores extra columns, adding size and upkeep."
+    },
+    {
+      "id": "h19-94",
+      "topic": "Covering Indexes",
+      "area": "Covering Indexes",
+      "q": "Covering indexes should be your go-to fix for slow queries in an interview.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They are a niche optimization; use them only with a clear reason."
+    },
+    {
+      "id": "h19-95",
+      "topic": "Covering Indexes",
+      "area": "Covering Indexes",
+      "q": "Where does a covering index most often pay off?",
+      "options": [
+        "Write-heavy log tables",
+        "Hot, few-column reads",
+        "Rare monthly reports",
+        "Full-text search"
+      ],
+      "answer": 1,
+      "explain": "Read-heavy queries like feeds or leaderboards that need only a few columns benefit."
+    },
+    {
+      "id": "h19-96",
+      "topic": "Covering Indexes",
+      "area": "Covering Indexes",
+      "q": "When unsure whether a covering index is needed, lean toward the simpler design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Covering indexes carry storage and maintenance costs, so justify them first."
+    },
+    {
+      "id": "h19-97",
+      "topic": "Choosing Indexes",
+      "area": "Wrapping Up",
+      "q": "What are the two main exceptions to \"default to a B-tree\"?",
+      "options": [
+        "Reads and writes",
+        "Small and large tables",
+        "Strings and numbers",
+        "Location and text"
+      ],
+      "answer": 3,
+      "explain": "Use a geospatial index for nearby points and an inverted index for full-text search.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-98",
+      "topic": "Choosing Indexes",
+      "area": "Wrapping Up",
+      "q": "When designing a schema, what should drive your index choices?",
+      "options": [
+        "The column count",
+        "The table names",
+        "Query patterns",
+        "The disk brand"
+      ],
+      "answer": 2,
+      "explain": "Index the columns you will filter or sort on.",
+      "level": "easy"
+    },
+    {
+      "id": "h19-99",
+      "topic": "Choosing Indexes",
+      "area": "Wrapping Up",
+      "q": "An app must find drivers within 2 km of a rider. Which index type?",
+      "options": [
+        "Composite",
+        "Inverted",
+        "Spatial",
+        "Covering"
+      ],
+      "answer": 2,
+      "explain": "Proximity over latitude and longitude needs a spatial index, such as geohash."
+    },
+    {
+      "id": "h19-100",
+      "topic": "Choosing Indexes",
+      "area": "Wrapping Up",
+      "q": "A report lists orders created in the last week. Which index type fits?",
+      "options": [
+        "Hash",
+        "B-tree",
+        "Inverted",
+        "R-tree"
+      ],
+      "answer": 1,
+      "explain": "A date range is a range scan, which B-trees handle well and hash indexes cannot."
+    }
+  ]
+}

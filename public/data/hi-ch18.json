@@ -1,0 +1,1401 @@
+{
+  "book": "hi",
+  "chapter": 18,
+  "title": "Networking Essentials",
+  "areas": [
+    "Networking 101",
+    "UDP",
+    "TCP",
+    "When to Choose Each Protocol",
+    "HTTP/HTTPS",
+    "REST",
+    "GraphQL",
+    "gRPC",
+    "Server-Sent Events (SSE)",
+    "WebSockets",
+    "WebRTC",
+    "Load Balancing",
+    "Dedicated Load Balancers",
+    "Regionalization and Latency",
+    "Timeouts, Retries & Backoff",
+    "Circuit Breakers"
+  ],
+  "questions": [
+    {
+      "id": "h18-01",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "Which three network layers matter most in system design interviews?",
+      "options": [
+        "Physical, data link, session",
+        "Session, presentation, application",
+        "Network, transport, application",
+        "Physical, network, transport"
+      ],
+      "answer": 2,
+      "explain": "IP (Layer 3), TCP/UDP (Layer 4) and HTTP-style protocols (Layer 7) come up most.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-02",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "Which layer does IP belong to?",
+      "options": [
+        "Transport (Layer 4)",
+        "Network (Layer 3)",
+        "Application (Layer 7)",
+        "Physical (Layer 1)"
+      ],
+      "answer": 1,
+      "explain": "IP handles addressing and routing, which is the network layer's job.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-03",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "Which of these is an application-layer (Layer 7) protocol?",
+      "options": [
+        "IP",
+        "UDP",
+        "TCP",
+        "DNS"
+      ],
+      "answer": 3,
+      "explain": "DNS sits at Layer 7 with HTTP and WebSockets; TCP and UDP are Layer 4, IP is Layer 3."
+    },
+    {
+      "id": "h18-04",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "What do transport protocols like TCP add on top of IP?",
+      "options": [
+        "Routing between networks",
+        "Ordering and reliability",
+        "Domain name lookup",
+        "Content encoding"
+      ],
+      "answer": 1,
+      "explain": "Layer 4 adds end-to-end features such as reliability, ordering and flow control; routing is IP's job."
+    },
+    {
+      "id": "h18-05",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "Network layers let app developers ignore how bits physically move on the wire.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each layer is an abstraction: you use the layer just below and skip the details underneath."
+    },
+    {
+      "id": "h18-06",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "When a browser loads a page by name, what happens first?",
+      "options": [
+        "TCP handshake",
+        "HTTP GET",
+        "TCP teardown",
+        "DNS lookup"
+      ],
+      "answer": 3,
+      "explain": "The browser must turn the domain name into an IP address before it can connect.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-07",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "What are the three steps of the TCP handshake?",
+      "options": [
+        "SYN, SYN-ACK, ACK",
+        "SYN, ACK, FIN",
+        "FIN, ACK, FIN",
+        "GET, OK, ACK"
+      ],
+      "answer": 0,
+      "explain": "Client sends SYN, server answers SYN-ACK, client confirms with ACK."
+    },
+    {
+      "id": "h18-08",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "How many messages does a normal TCP teardown use?",
+      "options": [
+        "Two",
+        "Four",
+        "Three",
+        "One"
+      ],
+      "answer": 1,
+      "explain": "FIN, ACK, FIN, ACK: each side closes its own half of the connection."
+    },
+    {
+      "id": "h18-09",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "In a simple web request, which part of the latency do most engineers control?",
+      "options": [
+        "DNS lookup",
+        "Server processing",
+        "TCP handshake",
+        "Packet routing"
+      ],
+      "answer": 1,
+      "explain": "The handshakes and routing happen below the app; the server's own work is what you usually tune."
+    },
+    {
+      "id": "h18-10",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "An open TCP connection is state that only the server has to keep.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Both the client and the server keep connection state, which is why setup and persistent connections cost something."
+    },
+    {
+      "id": "h18-11",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "What does IP mainly handle?",
+      "options": [
+        "Retransmitting lost data",
+        "Addressing and routing",
+        "Encrypting traffic",
+        "Naming websites"
+      ],
+      "answer": 1,
+      "explain": "IP gives packets addresses and forwards them between networks; TCP retransmits and DNS names.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-12",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "IP guarantees that packets arrive in the order they were sent.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "IP is best-effort only. Ordering and retries come from the transport layer, such as TCP."
+    },
+    {
+      "id": "h18-13",
+      "topic": "Network Basics",
+      "area": "Networking 101",
+      "q": "Who allocates the public IP addresses that internet routers can reach?",
+      "options": [
+        "A regional registry (RIR)",
+        "Your DHCP server",
+        "The DNS resolver",
+        "Any server owner"
+      ],
+      "answer": 0,
+      "explain": "You can pick any private IPs, but internet-routable ones are allocated by regional internet registries."
+    },
+    {
+      "id": "h18-14",
+      "topic": "TCP vs UDP",
+      "area": "UDP",
+      "q": "Which protocol needs no handshake before sending data?",
+      "options": [
+        "UDP",
+        "TCP",
+        "HTTP",
+        "WebSocket"
+      ],
+      "answer": 0,
+      "explain": "UDP is connectionless: it just sends datagrams. TCP and everything built on it set up a connection first.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-15",
+      "topic": "TCP vs UDP",
+      "area": "UDP",
+      "q": "Which app is the best fit for UDP?",
+      "options": [
+        "Bank transfers",
+        "VoIP calls",
+        "File downloads",
+        "Checkout pages"
+      ],
+      "answer": 1,
+      "explain": "Voice can tolerate a few lost packets; the others need every byte to arrive.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-16",
+      "topic": "TCP vs UDP",
+      "area": "UDP",
+      "q": "Why is UDP a good fit for voice calls?",
+      "options": [
+        "UDP resends lost audio fast",
+        "Audio packets never get lost",
+        "Small losses are OK",
+        "UDP keeps packets in order"
+      ],
+      "answer": 2,
+      "explain": "Dropping a packet gives a tiny hiccup, which beats waiting on retransmits and ACKs."
+    },
+    {
+      "id": "h18-17",
+      "topic": "TCP vs UDP",
+      "area": "UDP",
+      "q": "Browser users can't receive your UDP stream of live reactions. What is a sensible fallback?",
+      "options": [
+        "Drop browser users",
+        "Batched HTTP updates",
+        "Send reactions via DNS",
+        "Put reactions in cookies"
+      ],
+      "answer": 1,
+      "explain": "App users can get the fast UDP stream while browsers get a slower, batched HTTP feed."
+    },
+    {
+      "id": "h18-18",
+      "topic": "TCP vs UDP",
+      "area": "UDP",
+      "q": "Browsers broadly support raw UDP outside of WebRTC.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Browser UDP support is limited to WebRTC, so plan another path for browser clients."
+    },
+    {
+      "id": "h18-19",
+      "topic": "TCP vs UDP",
+      "area": "TCP",
+      "q": "Which protocol gives reliable, ordered delivery?",
+      "options": [
+        "UDP",
+        "TCP",
+        "IP",
+        "DNS"
+      ],
+      "answer": 1,
+      "explain": "TCP acknowledges, retransmits and orders data; UDP and IP are best-effort.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-20",
+      "topic": "TCP vs UDP",
+      "area": "TCP",
+      "q": "What does TCP do when the receiver doesn't acknowledge a message?",
+      "options": [
+        "Drops it silently",
+        "Closes the connection",
+        "Retransmits it",
+        "Resends it over UDP"
+      ],
+      "answer": 2,
+      "explain": "TCP keeps resending until the data is acknowledged."
+    },
+    {
+      "id": "h18-21",
+      "topic": "TCP vs UDP",
+      "area": "TCP",
+      "q": "What does TCP flow control prevent?",
+      "options": [
+        "Swamping the receiver",
+        "Network-wide collapse",
+        "Wrong IP routing",
+        "Unencrypted traffic"
+      ],
+      "answer": 0,
+      "explain": "Flow control matches the sending rate to the receiver. Congestion control is what protects the network."
+    },
+    {
+      "id": "h18-22",
+      "topic": "TCP vs UDP",
+      "area": "TCP",
+      "q": "What does TCP congestion control react to?",
+      "options": [
+        "A congested network",
+        "A slow database",
+        "A full disk",
+        "High server CPU"
+      ],
+      "answer": 0,
+      "explain": "It slows sending when the network is congested, to avoid collapse."
+    },
+    {
+      "id": "h18-23",
+      "topic": "TCP vs UDP",
+      "area": "TCP",
+      "q": "A UDP header is 8 bytes, smaller than TCP's 20-60 bytes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "UDP carries little more than ports and a length, so its header is tiny."
+    },
+    {
+      "id": "h18-24",
+      "topic": "TCP vs UDP",
+      "area": "When to Choose Each Protocol",
+      "q": "In an interview, which transport should you assume by default?",
+      "options": [
+        "TCP",
+        "UDP",
+        "QUIC",
+        "Raw IP"
+      ],
+      "answer": 0,
+      "explain": "Interviewers expect TCP unless you argue UDP is a better fit.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-25",
+      "topic": "TCP vs UDP",
+      "area": "When to Choose Each Protocol",
+      "q": "Which requirement is a good reason to choose UDP?",
+      "options": [
+        "Every byte must arrive",
+        "Browser-only clients",
+        "Some data loss is fine",
+        "A strictly ordered ledger"
+      ],
+      "answer": 2,
+      "explain": "UDP fits low-latency use where losing some data is acceptable, like media or telemetry."
+    },
+    {
+      "id": "h18-26",
+      "topic": "TCP vs UDP",
+      "area": "When to Choose Each Protocol",
+      "q": "How do video call apps usually split their protocols?",
+      "options": [
+        "UDP signaling, TCP media",
+        "TCP signaling, UDP media",
+        "TCP for everything",
+        "UDP for everything"
+      ],
+      "answer": 1,
+      "explain": "Login and setup need reliability; the audio and video stream needs low latency."
+    },
+    {
+      "id": "h18-27",
+      "topic": "TCP vs UDP",
+      "area": "When to Choose Each Protocol",
+      "q": "You usually need to say out loud that your design uses TCP.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "TCP is the assumed default; spend your words on the cases where UDP is better."
+    },
+    {
+      "id": "h18-28",
+      "topic": "HTTP",
+      "area": "HTTP/HTTPS",
+      "q": "What kind of protocol is HTTP?",
+      "options": [
+        "Request-response",
+        "Peer-to-peer",
+        "Publish-subscribe",
+        "Broadcast"
+      ],
+      "answer": 0,
+      "explain": "Clients send requests and servers send back responses.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-29",
+      "topic": "HTTP",
+      "area": "HTTP/HTTPS",
+      "q": "Why is HTTP's statelessness usually good?",
+      "options": [
+        "Less state to manage",
+        "Faster encryption",
+        "Smaller packets",
+        "Guaranteed delivery"
+      ],
+      "answer": 0,
+      "explain": "Each request stands alone, so servers keep less state. Keeping the stateful part of a system small makes it easier to scale."
+    },
+    {
+      "id": "h18-30",
+      "topic": "HTTP",
+      "area": "HTTP/HTTPS",
+      "q": "Which status code means a new resource was created?",
+      "options": [
+        "200",
+        "302",
+        "301",
+        "201"
+      ],
+      "answer": 3,
+      "explain": "201 Created. 200 is plain success; 301 and 302 are redirects."
+    },
+    {
+      "id": "h18-31",
+      "topic": "HTTP",
+      "area": "HTTP/HTTPS",
+      "q": "A client sends too many requests in a short time. Which status fits?",
+      "options": [
+        "404",
+        "429",
+        "500",
+        "301"
+      ],
+      "answer": 1,
+      "explain": "429 Too Many Requests is the standard rate-limit response."
+    },
+    {
+      "id": "h18-32",
+      "topic": "HTTP",
+      "area": "HTTP/HTTPS",
+      "q": "Which status means the request needs authentication?",
+      "options": [
+        "403",
+        "404",
+        "502",
+        "401"
+      ],
+      "answer": 3,
+      "explain": "401 means \"log in first\"; 403 means you are known but not allowed."
+    },
+    {
+      "id": "h18-33",
+      "topic": "HTTP",
+      "area": "HTTP/HTTPS",
+      "q": "How does a client tell the server it can accept gzip responses?",
+      "options": [
+        "An Accept-Encoding header",
+        "A 201 status code",
+        "A new URL path",
+        "A POST body field"
+      ],
+      "answer": 0,
+      "explain": "The server can then reply with the best encoding it supports and say so in Content-Encoding."
+    },
+    {
+      "id": "h18-34",
+      "topic": "HTTP",
+      "area": "HTTP/HTTPS",
+      "q": "An API fetches data for the userId found in the request body. What is the risk?",
+      "options": [
+        "The client can forge it",
+        "HTTPS hides the ID",
+        "Bodies can't hold IDs",
+        "It breaks caching"
+      ],
+      "answer": 0,
+      "explain": "Anyone can edit a request body; get the user from a validated source, like the auth token."
+    },
+    {
+      "id": "h18-35",
+      "topic": "HTTP",
+      "area": "HTTP/HTTPS",
+      "q": "HTTPS guarantees the request body was built by your own client.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "HTTPS only encrypts data in transit. Always validate what the request contains."
+    },
+    {
+      "id": "h18-36",
+      "topic": "API Styles",
+      "area": "REST",
+      "q": "Which API style should you default to in interviews?",
+      "options": [
+        "GraphQL",
+        "gRPC",
+        "WebSockets",
+        "REST"
+      ],
+      "answer": 3,
+      "explain": "REST is well understood; reach for the others only when REST can't meet a need.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-37",
+      "topic": "API Styles",
+      "area": "REST",
+      "q": "What are REST APIs modeled around?",
+      "options": [
+        "Function names",
+        "Database queries",
+        "Open connections",
+        "Resources"
+      ],
+      "answer": 3,
+      "explain": "You design nouns (users, posts) and act on them with HTTP methods."
+    },
+    {
+      "id": "h18-38",
+      "topic": "API Styles",
+      "area": "REST",
+      "q": "Which is the RESTful way to update user 7?",
+      "options": [
+        "PUT /users/7",
+        "POST /updateUser",
+        "GET /users/7/update",
+        "DELETE /users/7"
+      ],
+      "answer": 0,
+      "explain": "REST uses the HTTP verb on the resource path, not an operation name like updateUser."
+    },
+    {
+      "id": "h18-39",
+      "topic": "API Styles",
+      "area": "REST",
+      "q": "Most applications are bottlenecked by JSON serialization.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "JSON is not the most efficient format, but it is rarely the real bottleneck."
+    },
+    {
+      "id": "h18-40",
+      "topic": "API Styles",
+      "area": "REST",
+      "q": "The core entities in your design often map straight to REST resources.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Entities like User or Post become paths like /users and /posts."
+    },
+    {
+      "id": "h18-41",
+      "topic": "API Styles",
+      "area": "GraphQL",
+      "q": "What does GraphQL let clients do?",
+      "options": [
+        "Push events to the server",
+        "Call methods in binary",
+        "Choose exact fields",
+        "Connect peer-to-peer"
+      ],
+      "answer": 2,
+      "explain": "One query asks for exactly the data a screen needs, in the shape it needs.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-42",
+      "topic": "API Styles",
+      "area": "GraphQL",
+      "q": "A page makes one call for a user list, then one more per user. What problem is this?",
+      "options": [
+        "Over-fetching",
+        "Hot partitioning",
+        "Thundering herd",
+        "Under-fetching"
+      ],
+      "answer": 3,
+      "explain": "Each endpoint returns too little, so the page needs many round trips."
+    },
+    {
+      "id": "h18-43",
+      "topic": "API Styles",
+      "area": "GraphQL",
+      "q": "When is GraphQL worth raising in an interview?",
+      "options": [
+        "Hard latency targets",
+        "Video streaming",
+        "Peer-to-peer calls",
+        "Fluid requirements"
+      ],
+      "answer": 3,
+      "explain": "Its strength is flexible queries for fast-moving clients, not raw speed."
+    },
+    {
+      "id": "h18-44",
+      "topic": "API Styles",
+      "area": "GraphQL",
+      "q": "GraphQL's benefits are often murky in an interview with fixed requirements.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "With a fixed scope you usually optimize specific queries, and GraphQL can get in the way."
+    },
+    {
+      "id": "h18-45",
+      "topic": "API Styles",
+      "area": "gRPC",
+      "q": "What is gRPC built on?",
+      "options": [
+        "HTTP/1.1 and JSON",
+        "UDP and XML",
+        "HTTP/2 and Protocol Buffers",
+        "WebSockets and CSV"
+      ],
+      "answer": 2,
+      "explain": "gRPC sends compact binary Protocol Buffers over HTTP/2.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-46",
+      "topic": "API Styles",
+      "area": "gRPC",
+      "q": "Where does gRPC fit best?",
+      "options": [
+        "Public browser APIs",
+        "Third-party integrations",
+        "Static web pages",
+        "Internal service calls"
+      ],
+      "answer": 3,
+      "explain": "It is fast and strongly typed, ideal between your own microservices."
+    },
+    {
+      "id": "h18-47",
+      "topic": "API Styles",
+      "area": "gRPC",
+      "q": "Why avoid gRPC for public APIs?",
+      "options": [
+        "It is slower than REST",
+        "It has no typing",
+        "Poor browser support",
+        "It can't stream data"
+      ],
+      "answer": 2,
+      "explain": "Browsers don't support gRPC, and its tooling is less mature than JSON over HTTP."
+    },
+    {
+      "id": "h18-48",
+      "topic": "API Styles",
+      "area": "gRPC",
+      "q": "Which API split is a common, sensible default?",
+      "options": [
+        "REST outside, gRPC inside",
+        "gRPC outside, REST inside",
+        "GraphQL for everything",
+        "SOAP outside, REST inside"
+      ],
+      "answer": 0,
+      "explain": "Public clients get easy REST; internal services get efficient gRPC."
+    },
+    {
+      "id": "h18-49",
+      "topic": "API Styles",
+      "area": "gRPC",
+      "q": "Switching to gRPC should be one of your first optimizations in an interview.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Handle the real bottlenecks first; tuning the RPC format early is premature optimization."
+    },
+    {
+      "id": "h18-50",
+      "topic": "Real-Time",
+      "area": "Server-Sent Events (SSE)",
+      "q": "What does Server-Sent Events (SSE) do?",
+      "options": [
+        "Two-way client-server chat",
+        "Server push over HTTP",
+        "Peers talk directly",
+        "Client polls every second"
+      ],
+      "answer": 1,
+      "explain": "SSE lets the server stream many messages to the client over one HTTP response.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-51",
+      "topic": "Real-Time",
+      "area": "Server-Sent Events (SSE)",
+      "q": "How does SSE deliver many events to a client?",
+      "options": [
+        "One request per event",
+        "A UDP stream",
+        "One long response",
+        "A WebSocket upgrade"
+      ],
+      "answer": 2,
+      "explain": "It stays one HTTP response; the client handles each line as it arrives."
+    },
+    {
+      "id": "h18-52",
+      "topic": "Real-Time",
+      "area": "Server-Sent Events (SSE)",
+      "q": "An SSE connection drops. What does the browser's EventSource do?",
+      "options": [
+        "Gives up for good",
+        "Switches to WebSockets",
+        "Replays from the start",
+        "Resumes from last ID"
+      ],
+      "answer": 3,
+      "explain": "It reconnects and sends the last event ID so the server can resend what was missed."
+    },
+    {
+      "id": "h18-53",
+      "topic": "Real-Time",
+      "area": "Server-Sent Events (SSE)",
+      "q": "Which feature suits SSE well?",
+      "options": [
+        "Multiplayer game input",
+        "Video calls",
+        "Uploading files",
+        "Live auction prices"
+      ],
+      "answer": 3,
+      "explain": "Bidders only need server-to-client updates, which is exactly what SSE gives."
+    },
+    {
+      "id": "h18-54",
+      "topic": "Real-Time",
+      "area": "Server-Sent Events (SSE)",
+      "q": "An SSE connection can stay open forever without being cut.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Servers, load balancers or proxies close long connections, so clients must reconnect."
+    },
+    {
+      "id": "h18-55",
+      "topic": "Real-Time",
+      "area": "WebSockets",
+      "q": "What do WebSockets give you that SSE doesn't?",
+      "options": [
+        "Server push",
+        "Two-way messaging",
+        "HTTP headers",
+        "Encryption"
+      ],
+      "answer": 1,
+      "explain": "Both push from the server, but only WebSockets let the client send freely on the same connection.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-56",
+      "topic": "Real-Time",
+      "area": "WebSockets",
+      "q": "How does a WebSocket connection start?",
+      "options": [
+        "A UDP handshake",
+        "An HTTP upgrade",
+        "A DNS record",
+        "A STUN request"
+      ],
+      "answer": 1,
+      "explain": "The client starts with HTTP and upgrades, so cookies and headers can be reused."
+    },
+    {
+      "id": "h18-57",
+      "topic": "Real-Time",
+      "area": "WebSockets",
+      "q": "What message format do WebSockets require?",
+      "options": [
+        "JSON only",
+        "Protobuf only",
+        "None; you define it",
+        "XML only"
+      ],
+      "answer": 2,
+      "explain": "WebSockets are just a binary channel; JSON messages are a common choice."
+    },
+    {
+      "id": "h18-58",
+      "topic": "Real-Time",
+      "area": "WebSockets",
+      "q": "Browsers support WebSockets, yet connections still fail. What is a likely cause?",
+      "options": [
+        "TCP can't stay open",
+        "Browsers cap messages",
+        "HTTP forbids upgrades",
+        "Proxies block them"
+      ],
+      "answer": 3,
+      "explain": "Every hop between client and server must support WebSockets."
+    },
+    {
+      "id": "h18-59",
+      "topic": "Real-Time",
+      "area": "WebSockets",
+      "q": "Proposing WebSockets without a clear need can hurt you in an interview.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "They bring costly infra and stateful connections; justify them first."
+    },
+    {
+      "id": "h18-60",
+      "topic": "Real-Time",
+      "area": "WebSockets",
+      "q": "WebSocket connections are stateless, so they are cheap to scale.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each one is a long-lived, stateful connection, which needs real design work at scale."
+    },
+    {
+      "id": "h18-61",
+      "topic": "Real-Time",
+      "area": "WebRTC",
+      "q": "What is WebRTC mainly for?",
+      "options": [
+        "Server-to-server RPC",
+        "Server push to browsers",
+        "Peer-to-peer calls",
+        "Resolving domain names"
+      ],
+      "answer": 2,
+      "explain": "WebRTC connects browsers directly, ideal for audio and video calls.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-62",
+      "topic": "Real-Time",
+      "area": "WebRTC",
+      "q": "What does a WebRTC signaling server do?",
+      "options": [
+        "Helps peers connect",
+        "Relays all the media",
+        "Records every call",
+        "Assigns IP addresses"
+      ],
+      "answer": 0,
+      "explain": "It shares who is available and how to reach them; media then flows peer to peer."
+    },
+    {
+      "id": "h18-63",
+      "topic": "Real-Time",
+      "area": "WebRTC",
+      "q": "What does a STUN server tell a client?",
+      "options": [
+        "Its public address",
+        "The peer's password",
+        "The fastest route",
+        "Which codec to use"
+      ],
+      "answer": 0,
+      "explain": "Behind NAT, a client needs its public address to share with peers."
+    },
+    {
+      "id": "h18-64",
+      "topic": "Real-Time",
+      "area": "WebRTC",
+      "q": "A direct WebRTC connection can't be made. What is the fallback?",
+      "options": [
+        "A CDN edge",
+        "A DNS failover",
+        "A TURN relay",
+        "An L7 load balancer"
+      ],
+      "answer": 2,
+      "explain": "TURN relays traffic through a central server when peers can't connect directly."
+    },
+    {
+      "id": "h18-65",
+      "topic": "Real-Time",
+      "area": "WebRTC",
+      "q": "In interviews, WebRTC is best kept for audio and video calling.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Peer-to-peer designs are hard to get right; most other problems don't need them."
+    },
+    {
+      "id": "h18-66",
+      "topic": "Load Balancing",
+      "area": "Load Balancing",
+      "q": "What is horizontal scaling?",
+      "options": [
+        "A bigger server",
+        "Adding more servers",
+        "Faster disks",
+        "More RAM"
+      ],
+      "answer": 1,
+      "explain": "Horizontal means more machines; vertical means a bigger machine.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-67",
+      "topic": "Load Balancing",
+      "area": "Load Balancing",
+      "q": "Scaling up to one bigger machine is often a reasonable choice.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Modern hardware is powerful; a few large servers can often replace many small ones."
+    },
+    {
+      "id": "h18-68",
+      "topic": "Load Balancing",
+      "area": "Load Balancing",
+      "q": "In client-side load balancing, who picks the server?",
+      "options": [
+        "A dedicated proxy",
+        "The client",
+        "The database",
+        "The domain registrar"
+      ],
+      "answer": 1,
+      "explain": "The client gets a server list from a registry and calls one directly."
+    },
+    {
+      "id": "h18-69",
+      "topic": "Load Balancing",
+      "area": "Load Balancing",
+      "q": "How does DNS act as a load balancer?",
+      "options": [
+        "Proxies every request",
+        "Checks server CPU",
+        "Rotates the IP list",
+        "Terminates TLS"
+      ],
+      "answer": 2,
+      "explain": "Different clients get IPs in different orders, so they hit different servers."
+    },
+    {
+      "id": "h18-70",
+      "topic": "Load Balancing",
+      "area": "Load Balancing",
+      "q": "What limits how fast DNS-based balancing reacts to server changes?",
+      "options": [
+        "TCP window size",
+        "Header size",
+        "The record TTL",
+        "Server CPU"
+      ],
+      "answer": 2,
+      "explain": "Resolvers cache records until the TTL expires, so updates can't be faster."
+    },
+    {
+      "id": "h18-71",
+      "topic": "Load Balancing",
+      "area": "Load Balancing",
+      "q": "How do you keep one load balancer from being a single point of failure?",
+      "options": [
+        "One larger LB",
+        "A longer DNS TTL",
+        "Sticky sessions",
+        "Two LBs behind DNS"
+      ],
+      "answer": 3,
+      "explain": "Put load balancers in different regions and let DNS rotate between them."
+    },
+    {
+      "id": "h18-72",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "What does a dedicated load balancer cost you?",
+      "options": [
+        "Slower server updates",
+        "Less routing control",
+        "Lost TCP ordering",
+        "An extra network hop"
+      ],
+      "answer": 3,
+      "explain": "Requests go LB then server; in return you get fast updates and fine control."
+    },
+    {
+      "id": "h18-73",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "What does a Layer 4 load balancer route on?",
+      "options": [
+        "URL paths",
+        "Cookies",
+        "HTTP headers",
+        "IPs and ports"
+      ],
+      "answer": 3,
+      "explain": "L4 never looks inside the request, only at network details.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-74",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "Which load balancer fits WebSocket traffic best?",
+      "options": [
+        "Layer 7",
+        "A CDN",
+        "Layer 4",
+        "DNS alone"
+      ],
+      "answer": 2,
+      "explain": "L4 keeps one TCP connection pinned to one server, which suits persistent connections."
+    },
+    {
+      "id": "h18-75",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "You want /api requests on one server pool and web pages on another. Which load balancer?",
+      "options": [
+        "Layer 4",
+        "DNS round robin",
+        "Layer 7",
+        "Client-side only"
+      ],
+      "answer": 2,
+      "explain": "Only L7 reads the request, so it can route by URL path."
+    },
+    {
+      "id": "h18-76",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "An L7 load balancer can keep a user on one server by reading a cookie.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "L7 sees request content like cookies and headers, so it can route on them."
+    },
+    {
+      "id": "h18-77",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "An L4 load balancer can route requests by URL path.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "L4 sees only IPs and ports; path-based routing needs L7."
+    },
+    {
+      "id": "h18-78",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "Load balancers use health checks to stop sending traffic to crashed servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "This automatic failover is a big reason load balancers give high availability."
+    },
+    {
+      "id": "h18-79",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "Which algorithm is usually fine for stateless services?",
+      "options": [
+        "Send all to one server",
+        "Busiest server first",
+        "Pin each user forever",
+        "Round robin"
+      ],
+      "answer": 3,
+      "explain": "Round robin or random spread load evenly and pick up new servers automatically.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-80",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "Which algorithm suits servers holding many SSE or WebSocket connections?",
+      "options": [
+        "Round robin",
+        "Least connections",
+        "Random selection",
+        "IP hash"
+      ],
+      "answer": 1,
+      "explain": "It stops one server from slowly piling up long-lived connections."
+    },
+    {
+      "id": "h18-81",
+      "topic": "Load Balancing",
+      "area": "Dedicated Load Balancers",
+      "q": "Which algorithm keeps a client on the same server using its address?",
+      "options": [
+        "Round robin",
+        "IP hash",
+        "Random",
+        "Least response time"
+      ],
+      "answer": 1,
+      "explain": "Hashing the client IP picks the same server each time, giving session persistence."
+    },
+    {
+      "id": "h18-82",
+      "topic": "Latency",
+      "area": "Regionalization and Latency",
+      "q": "Light in fiber moves about 200,000 km/s. What is the minimum round trip New York-London (about 5,600 km)?",
+      "options": [
+        "About 28 ms",
+        "About 56 ms",
+        "About 5 ms",
+        "About 560 ms"
+      ],
+      "answer": 1,
+      "explain": "2 × 5,600 km ÷ 200,000 km/s = 0.056 s. 28 ms is only one way."
+    },
+    {
+      "id": "h18-83",
+      "topic": "Latency",
+      "area": "Regionalization and Latency",
+      "q": "What is the core fix for latency across regions?",
+      "options": [
+        "Keep data near users",
+        "Faster CPUs",
+        "More indexes",
+        "Switching to UDP"
+      ],
+      "answer": 0,
+      "explain": "Physics limits speed, so move data and compute close to users.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-84",
+      "topic": "Latency",
+      "area": "Regionalization and Latency",
+      "q": "How does a CDN cut latency?",
+      "options": [
+        "Compresses database rows",
+        "Makes light travel faster",
+        "Runs all business logic",
+        "Serves cached data nearby"
+      ],
+      "answer": 3,
+      "explain": "Edge servers near users answer from cache, so requests don't cross the world.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-85",
+      "topic": "Latency",
+      "area": "Regionalization and Latency",
+      "q": "Which content suits a CDN best?",
+      "options": [
+        "Bank balances",
+        "Live auction bids",
+        "Static images and video",
+        "Private chat messages"
+      ],
+      "answer": 2,
+      "explain": "Content that rarely changes caches well at the edge."
+    },
+    {
+      "id": "h18-86",
+      "topic": "Latency",
+      "area": "Regionalization and Latency",
+      "q": "Several data centers in one region (availability zones) protect against one building failing.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A broken pipe in one building shouldn't take down the whole service."
+    },
+    {
+      "id": "h18-87",
+      "topic": "Latency",
+      "area": "Regionalization and Latency",
+      "q": "Why can a ride-hailing app partition its data by region?",
+      "options": [
+        "Riders match local drivers",
+        "Drivers move cities hourly",
+        "Payments require it",
+        "Regions share all data"
+      ],
+      "answer": 0,
+      "explain": "A rider in Miami never needs a driver in New York, so each region holds its own data."
+    },
+    {
+      "id": "h18-88",
+      "topic": "Latency",
+      "area": "Regionalization and Latency",
+      "q": "Regional partitioning removes the latency between users who are far apart.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Far-apart users are still far apart; partitioning only keeps each region's queries local."
+    },
+    {
+      "id": "h18-89",
+      "topic": "Failure Handling",
+      "area": "Timeouts, Retries & Backoff",
+      "q": "What is the most basic protection for network calls?",
+      "options": [
+        "Bigger servers",
+        "Timeouts and retries",
+        "More logging",
+        "Longer DNS TTLs"
+      ],
+      "answer": 1,
+      "explain": "Give up on slow calls and try again; it handles most transient failures.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-90",
+      "topic": "Failure Handling",
+      "area": "Timeouts, Retries & Backoff",
+      "q": "Why add backoff between retries?",
+      "options": [
+        "Make retries faster",
+        "Keep messages ordered",
+        "Ease the load",
+        "Skip the timeout"
+      ],
+      "answer": 2,
+      "explain": "Waiting longer each time eases load on a struggling service."
+    },
+    {
+      "id": "h18-91",
+      "topic": "Failure Handling",
+      "area": "Timeouts, Retries & Backoff",
+      "q": "What does jitter add to a backoff strategy?",
+      "options": [
+        "A fixed delay",
+        "More retries",
+        "Encryption",
+        "Randomness"
+      ],
+      "answer": 3,
+      "explain": "Random waits stop all clients from retrying at the same moment."
+    },
+    {
+      "id": "h18-92",
+      "topic": "Failure Handling",
+      "area": "Timeouts, Retries & Backoff",
+      "q": "Retries without backoff can make an outage worse.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Immediate retries pile more load on a service that is already failing."
+    },
+    {
+      "id": "h18-93",
+      "topic": "Failure Handling",
+      "area": "Timeouts, Retries & Backoff",
+      "q": "What makes retries safe for a payment API?",
+      "options": [
+        "Lower timeouts",
+        "More retries",
+        "Idempotency",
+        "Faster servers"
+      ],
+      "answer": 2,
+      "explain": "An idempotent call can repeat without charging the user twice.",
+      "level": "easy"
+    },
+    {
+      "id": "h18-94",
+      "topic": "Failure Handling",
+      "area": "Timeouts, Retries & Backoff",
+      "q": "What is an idempotency key?",
+      "options": [
+        "An encryption key",
+        "A database index",
+        "A unique request ID",
+        "A user password"
+      ],
+      "answer": 2,
+      "explain": "The server uses it to spot repeats of the same logical request."
+    },
+    {
+      "id": "h18-95",
+      "topic": "Failure Handling",
+      "area": "Timeouts, Retries & Backoff",
+      "q": "A request arrives with an idempotency key the server already processed. What should happen?",
+      "options": [
+        "Process it again",
+        "Charge, then refund",
+        "End the user's session",
+        "Don't process it again"
+      ],
+      "answer": 3,
+      "explain": "The server returns the earlier result or an error, but never repeats the side effect."
+    },
+    {
+      "id": "h18-96",
+      "topic": "Failure Handling",
+      "area": "Circuit Breakers",
+      "q": "When does a circuit breaker trip open?",
+      "options": [
+        "Too many failures",
+        "On the first slow call",
+        "Every hour",
+        "When traffic drops"
+      ],
+      "answer": 0,
+      "explain": "It watches failures and trips once they exceed a set threshold."
+    },
+    {
+      "id": "h18-97",
+      "topic": "Failure Handling",
+      "area": "Circuit Breakers",
+      "q": "While a circuit breaker is open, what happens to calls?",
+      "options": [
+        "They wait for timeouts",
+        "They retry forever",
+        "They fail right away",
+        "They queue on disk"
+      ],
+      "answer": 2,
+      "explain": "Failing fast avoids waiting on a dead service and sparing it more load."
+    },
+    {
+      "id": "h18-98",
+      "topic": "Failure Handling",
+      "area": "Circuit Breakers",
+      "q": "What happens in a circuit breaker's half-open state?",
+      "options": [
+        "A test call is sent",
+        "All traffic resumes",
+        "Calls are queued",
+        "The service restarts"
+      ],
+      "answer": 0,
+      "explain": "If the test call works the circuit closes; if not it stays open."
+    },
+    {
+      "id": "h18-99",
+      "topic": "Failure Handling",
+      "area": "Circuit Breakers",
+      "q": "A database is booting, but a flood of retries keeps knocking it over. What is this called?",
+      "options": [
+        "Split brain",
+        "Thundering herd",
+        "Head-of-line blocking",
+        "Hot partition"
+      ],
+      "answer": 1,
+      "explain": "Many clients hit at once and stop the service from ever coming back up."
+    },
+    {
+      "id": "h18-100",
+      "topic": "Failure Handling",
+      "area": "Circuit Breakers",
+      "q": "A circuit breaker needs an engineer to close it after the service recovers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It self-heals: after a timeout it tests the service and closes on success."
+    }
+  ]
+}

@@ -13,105 +13,105 @@
           "title": "Scale From Zero To Millions Of Users",
           "file": "sdi-ch01.json",
           "count": 40,
-          "hash": "8b041b65"
+          "hash": "439718b0"
         },
         {
           "chapter": 2,
           "title": "Back-Of-The-Envelope Estimation",
           "file": "sdi-ch02.json",
           "count": 35,
-          "hash": "00b11130"
+          "hash": "5bd69f04"
         },
         {
           "chapter": 3,
           "title": "A Framework For System Design Interviews",
           "file": "sdi-ch03.json",
           "count": 34,
-          "hash": "2d48d010"
+          "hash": "85875bc5"
         },
         {
           "chapter": 4,
           "title": "Design A Rate Limiter",
           "file": "sdi-ch04.json",
           "count": 39,
-          "hash": "a9bdf682"
+          "hash": "224640ee"
         },
         {
           "chapter": 5,
           "title": "Design Consistent Hashing",
           "file": "sdi-ch05.json",
           "count": 32,
-          "hash": "631598c7"
+          "hash": "73d9ecf4"
         },
         {
           "chapter": 6,
           "title": "Design A Key-Value Store",
           "file": "sdi-ch06.json",
           "count": 40,
-          "hash": "ec490f6b"
+          "hash": "320f6b0f"
         },
         {
           "chapter": 7,
           "title": "Design A Unique ID Generator In Distributed Systems",
           "file": "sdi-ch07.json",
           "count": 36,
-          "hash": "96d0c8a1"
+          "hash": "e7527768"
         },
         {
           "chapter": 8,
           "title": "Design A URL Shortener",
           "file": "sdi-ch08.json",
           "count": 33,
-          "hash": "1b379474"
+          "hash": "3111d3be"
         },
         {
           "chapter": 9,
           "title": "Design A Web Crawler",
           "file": "sdi-ch09.json",
           "count": 39,
-          "hash": "05ca224c"
+          "hash": "0a41d495"
         },
         {
           "chapter": 10,
           "title": "Design A Notification System",
           "file": "sdi-ch10.json",
           "count": 35,
-          "hash": "8e05daef"
+          "hash": "adeeb6f1"
         },
         {
           "chapter": 11,
           "title": "Design A News Feed System",
           "file": "sdi-ch11.json",
           "count": 35,
-          "hash": "b30a25bf"
+          "hash": "08c6c7a9"
         },
         {
           "chapter": 12,
           "title": "Design A Chat System",
           "file": "sdi-ch12.json",
           "count": 39,
-          "hash": "d082d558"
+          "hash": "0e251b90"
         },
         {
           "chapter": 13,
           "title": "Design A Search Autocomplete System",
           "file": "sdi-ch13.json",
           "count": 38,
-          "hash": "fcbb6f66"
+          "hash": "ccc601ff"
         },
         {
           "chapter": 14,
           "title": "Design YouTube",
           "file": "sdi-ch14.json",
           "count": 39,
-          "hash": "1c0fc699"
+          "hash": "aa4c99e2"
         },
         {
           "chapter": 15,
           "title": "Design Google Drive",
           "file": "sdi-ch15.json",
           "count": 38,
-          "hash": "9db6a0d7"
+          "hash": "e8043e40"
         }
       ]
     },
@@ -238,8 +238,43 @@
           "chapter": 17,
           "title": "Multi-step Processes",
           "file": "hi-ch17.json",
-          "count": 50,
-          "hash": "8b14f889"
+          "count": 100,
+          "hash": "b42958d7"
+        },
+        {
+          "chapter": 18,
+          "title": "Networking Essentials",
+          "file": "hi-ch18.json",
+          "count": 100,
+          "hash": "bebf2fac"
+        },
+        {
+          "chapter": 19,
+          "title": "Database Indexing",
+          "file": "hi-ch19.json",
+          "count": 100,
+          "hash": "f39adc9f"
+        },
+        {
+          "chapter": 20,
+          "title": "Real-time Updates",
+          "file": "hi-ch20.json",
+          "count": 100,
+          "hash": "5580e0e7"
+        },
+        {
+          "chapter": 21,
+          "title": "FB Live Comments",
+          "file": "hi-ch21.json",
+          "count": 75,
+          "hash": "67c97d6e"
+        },
+        {
+          "chapter": 22,
+          "title": "Payment System",
+          "file": "hi-ch22.json",
+          "count": 100,
+          "hash": "a6817df7"
         }
       ],
       "sections": [
@@ -249,8 +284,10 @@
             {
               "title": "",
               "chapters": [
+                18,
                 1,
-                4
+                4,
+                19
               ]
             }
           ]
@@ -297,6 +334,13 @@
               ]
             },
             {
+              "title": "Real-time Updates",
+              "chapters": [
+                21,
+                20
+              ]
+            },
+            {
               "title": "Dealing with Contention",
               "chapters": [
                 16
@@ -305,7 +349,8 @@
             {
               "title": "Multi-step Processes",
               "chapters": [
-                17
+                17,
+                22
               ]
             }
           ]

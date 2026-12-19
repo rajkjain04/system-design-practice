@@ -2,10 +2,22 @@
   "book": "sdi",
   "chapter": 12,
   "title": "Design A Chat System",
+  "areas": [
+    "Scope & Requirements",
+    "Polling vs WebSocket",
+    "High-Level Architecture",
+    "Storage",
+    "Data Models",
+    "Service Discovery",
+    "Message Flows",
+    "Online Presence",
+    "Wrap Up"
+  ],
   "questions": [
     {
       "id": "c12-01",
       "topic": "Scope & Extensions",
+      "area": "Scope & Requirements",
       "q": "When asked to design a chat system, why first clarify 1-on-1 versus group chat and the group size?",
       "options": [
         "Group chat cannot run over WebSocket connections",
@@ -20,6 +32,7 @@
     {
       "id": "c12-02",
       "topic": "Polling",
+      "area": "Polling vs WebSocket",
       "q": "Why is plain HTTP awkward for delivering a chat message to the receiver?",
       "options": [
         "HTTP is client-initiated, so servers can't just push",
@@ -34,6 +47,7 @@
     {
       "id": "c12-03",
       "topic": "Polling",
+      "area": "Polling vs WebSocket",
       "q": "What is the main cost of short polling for new chat messages?",
       "options": [
         "The server must hold every request open",
@@ -47,6 +61,7 @@
     {
       "id": "c12-04",
       "topic": "Polling",
+      "area": "Polling vs WebSocket",
       "q": "How does long polling differ from regular (short) polling?",
       "options": [
         "The client polls far less often, such as once a minute",
@@ -60,6 +75,7 @@
     {
       "id": "c12-05",
       "topic": "Polling",
+      "area": "Polling vs WebSocket",
       "q": "With long polling behind a round-robin load balancer, why might a new chat message miss its receiver?",
       "options": [
         "The server that gets it has no open poll from the receiver",
@@ -73,6 +89,7 @@
     {
       "id": "c12-06",
       "topic": "Polling",
+      "area": "Polling vs WebSocket",
       "q": "Which is NOT a drawback of long polling for chat?",
       "options": [
         "The server can't easily tell that a client disconnected",
@@ -86,6 +103,7 @@
     {
       "id": "c12-07",
       "topic": "WebSocket",
+      "area": "Polling vs WebSocket",
       "q": "Which best describes a WebSocket connection?",
       "options": [
         "Server-initiated, bidirectional and persistent",
@@ -100,6 +118,7 @@
     {
       "id": "c12-08",
       "topic": "WebSocket",
+      "area": "Polling vs WebSocket",
       "q": "How does a WebSocket connection start its life?",
       "options": [
         "As a raw TCP socket on a dedicated non-web port",
@@ -113,6 +132,7 @@
     {
       "id": "c12-09",
       "topic": "WebSocket",
+      "area": "Polling vs WebSocket",
       "q": "Why do WebSocket connections usually work even behind firewalls?",
       "options": [
         "They run over UDP, which firewalls ignore",
@@ -126,6 +146,7 @@
     {
       "id": "c12-10",
       "topic": "WebSocket",
+      "area": "Polling vs WebSocket",
       "q": "A chat app could send over HTTP and receive over WebSocket. Why use WebSocket for both?",
       "options": [
         "One two-way protocol keeps client and server simpler",
@@ -139,6 +160,7 @@
     {
       "id": "c12-11",
       "topic": "Architecture",
+      "area": "High-Level Architecture",
       "q": "A chat app uses WebSocket for messaging. Which features still fit plain HTTP request/response?",
       "options": [
         "Delivery of new 1-on-1 messages",
@@ -152,6 +174,7 @@
     {
       "id": "c12-12",
       "topic": "Architecture",
+      "area": "High-Level Architecture",
       "q": "In a chat system, which service is stateful, and why?",
       "options": [
         "API service: every login must hit the same server",
@@ -165,6 +188,7 @@
     {
       "id": "c12-13",
       "topic": "Architecture",
+      "area": "High-Level Architecture",
       "q": "1 million concurrent chat users each need about 10 KB of server memory for their connection. Roughly how much in total?",
       "options": [
         "About 100 MB",
@@ -178,6 +202,7 @@
     {
       "id": "c12-14",
       "topic": "Architecture",
+      "area": "High-Level Architecture",
       "q": "All of a chat system's connections could fit in one big server. What is the biggest reason a single-server design still fails?",
       "options": [
         "It is a single point of failure for everyone",
@@ -191,6 +216,7 @@
     {
       "id": "c12-15",
       "topic": "Storage",
+      "area": "Storage",
       "q": "A chat system keeps chat history in a key-value store. Which data fits a relational database instead?",
       "options": [
         "Group chat messages, keyed by channel",
@@ -204,6 +230,7 @@
     {
       "id": "c12-16",
       "topic": "Storage",
+      "area": "Storage",
       "q": "Why store chat history in a key-value store rather than a relational database?",
       "options": [
         "It supports joins between users and messages",
@@ -217,6 +244,7 @@
     {
       "id": "c12-17",
       "topic": "Storage",
+      "area": "Storage",
       "q": "Chat history has a long tail of old, rarely read messages. Why does that hurt a relational database?",
       "options": [
         "Old rows cannot be replicated to other servers",
@@ -230,6 +258,7 @@
     {
       "id": "c12-18",
       "topic": "Storage",
+      "area": "Storage",
       "q": "When choosing storage for a 1-on-1 chat app, roughly what read-to-write ratio should you expect?",
       "options": [
         "About 1:100",
@@ -243,6 +272,7 @@
     {
       "id": "c12-19",
       "topic": "Message IDs",
+      "area": "Data Models",
       "q": "Why can't a chat system rely on created_at timestamps to order messages?",
       "options": [
         "Two messages can be created at the same time",
@@ -256,6 +286,7 @@
     {
       "id": "c12-20",
       "topic": "Message IDs",
+      "area": "Data Models",
       "q": "Which two properties must a chat message_id have so that it can decide message order?",
       "options": [
         "Unique, and unguessable by clients",
@@ -270,6 +301,7 @@
     {
       "id": "c12-21",
       "topic": "Message IDs",
+      "area": "Data Models",
       "q": "A group chat message table has primary key (channel_id, message_id). Why is channel_id the partition key?",
       "options": [
         "It spreads one group's messages across many nodes",
@@ -283,6 +315,7 @@
     {
       "id": "c12-22",
       "topic": "Message IDs",
+      "area": "Data Models",
       "q": "Which approach gives chat messages globally unique, time-sortable 64-bit IDs?",
       "options": [
         "A local sequence number per channel",
@@ -296,6 +329,7 @@
     {
       "id": "c12-23",
       "topic": "Message IDs",
+      "area": "Data Models",
       "q": "Why is a local, per-channel sequence number enough for chat message IDs?",
       "options": [
         "Order only needs to hold within each channel",
@@ -309,6 +343,7 @@
     {
       "id": "c12-24",
       "topic": "Service Discovery",
+      "area": "Service Discovery",
       "q": "What is the main job of service discovery in a chat system?",
       "options": [
         "Route HTTP requests to API servers by path",
@@ -323,6 +358,7 @@
     {
       "id": "c12-25",
       "topic": "Service Discovery",
+      "area": "Service Discovery",
       "q": "Chat servers register with service discovery (such as ZooKeeper). How does a client learn which chat server to use?",
       "options": [
         "The load balancer relays its WebSocket to any server",
@@ -334,21 +370,9 @@
       "explain": "Login goes through the load balancer to the API servers. After authentication, service discovery picks a chat server and its info is returned; the client then opens a WebSocket straight to that server."
     },
     {
-      "id": "c12-26",
-      "topic": "Service Discovery",
-      "q": "A chat server holding 100,000 WebSocket connections dies. How do its clients get back online?",
-      "options": [
-        "Service discovery gives them a new chat server to join",
-        "The load balancer moves their open WebSockets to a peer",
-        "They wait until that same server restarts",
-        "They switch to short polling for the rest of the session"
-      ],
-      "answer": 0,
-      "explain": "Open connections die with the server and cannot be moved. Service discovery hands each client another chat server, and the client opens a fresh WebSocket there."
-    },
-    {
       "id": "c12-27",
       "topic": "Message Flow",
+      "area": "Message Flows",
       "q": "A chat server receives a new 1-on-1 message. What must it get before the message can be stored and ordered?",
       "options": [
         "The recipient's current online status",
@@ -362,6 +386,7 @@
     {
       "id": "c12-28",
       "topic": "Message Flow",
+      "area": "Message Flows",
       "q": "User B is online on a different chat server than sender A. How does A's chat message reach B?",
       "options": [
         "A's chat server opens a new connection to B's device",
@@ -375,6 +400,7 @@
     {
       "id": "c12-29",
       "topic": "Message Flow",
+      "area": "Message Flows",
       "q": "User B is offline when User A sends them a chat message. What happens to it?",
       "options": [
         "It is dropped, and A is asked to resend later",
@@ -388,6 +414,7 @@
     {
       "id": "c12-30",
       "topic": "Message Flow",
+      "area": "Message Flows",
       "q": "A chat user's phone holds messages up to ID 653 and their laptop up to ID 842. What does the phone fetch when it syncs?",
       "options": [
         "Messages to the user with IDs above 653",
@@ -401,6 +428,7 @@
     {
       "id": "c12-31",
       "topic": "Group Chat",
+      "area": "Message Flows",
       "q": "In a small group chat with members A, B and C, what happens when A sends a message?",
       "options": [
         "It is written once, and B and C poll the group",
@@ -414,6 +442,7 @@
     {
       "id": "c12-32",
       "topic": "Group Chat",
+      "area": "Message Flows",
       "q": "In a group chat, what is the main benefit of copying each message into every member's inbox?",
       "options": [
         "Each message is stored just once for the whole group",
@@ -427,6 +456,7 @@
     {
       "id": "c12-33",
       "topic": "Group Chat",
+      "area": "Message Flows",
       "q": "Why does a copy-per-member inbox design break down for very large chat groups?",
       "options": [
         "Storing one copy per member costs too much",
@@ -440,6 +470,7 @@
     {
       "id": "c12-34",
       "topic": "Presence",
+      "area": "Online Presence",
       "q": "Why is it a bad idea to mark a chat user offline the instant their connection drops?",
       "options": [
         "Servers cannot detect a dropped WebSocket",
@@ -453,6 +484,7 @@
     {
       "id": "c12-35",
       "topic": "Presence",
+      "area": "Online Presence",
       "q": "How does a presence heartbeat decide that a chat user has gone offline?",
       "options": [
         "The client's connection has just dropped",
@@ -466,6 +498,7 @@
     {
       "id": "c12-36",
       "topic": "Presence",
+      "area": "Online Presence",
       "q": "A chat client sends a heartbeat every 5 s; the offline timeout is 30 s. Its signal drops for 12 s. What do friends see?",
       "options": [
         "Offline right away, then online 12 s later",
@@ -479,6 +512,7 @@
     {
       "id": "c12-37",
       "topic": "Presence",
+      "area": "Online Presence",
       "q": "How do a chat user's friends learn right away that the user's online status changed?",
       "options": [
         "Presence servers publish it to a channel per friend pair",
@@ -492,6 +526,7 @@
     {
       "id": "c12-38",
       "topic": "Presence",
+      "area": "Online Presence",
       "q": "In a 100,000-member chat group, pushing every online status change to all members is too costly. What is a practical fix?",
       "options": [
         "Send a heartbeat only once every five minutes",
@@ -503,8 +538,23 @@
       "explain": "Each change would create 100,000 events. Switching from push to pull fixes this: status is fetched only when a user enters the group or manually refreshes."
     },
     {
+      "id": "c12-26",
+      "topic": "Service Discovery",
+      "area": "Wrap Up",
+      "q": "A chat server holding 100,000 WebSocket connections dies. How do its clients get back online?",
+      "options": [
+        "Service discovery gives them a new chat server to join",
+        "The load balancer moves their open WebSockets to a peer",
+        "They wait until that same server restarts",
+        "They switch to short polling for the rest of the session"
+      ],
+      "answer": 0,
+      "explain": "Open connections die with the server and cannot be moved. Service discovery hands each client another chat server, and the client opens a fresh WebSocket there."
+    },
+    {
       "id": "c12-39",
       "topic": "Scope & Extensions",
+      "area": "Wrap Up",
       "q": "What does end-to-end encryption guarantee in a chat app?",
       "options": [
         "Messages can never be lost in transit",

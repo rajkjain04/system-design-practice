@@ -20,7 +20,7 @@ const MIN_EXPLAIN = 40;
 const BANK_KEYS = ['book', 'chapter', 'title', 'areas', 'questions'];
 const QUESTION_KEYS = ['id', 'topic', 'area', 'q', 'options', 'answer', 'explain', 'level'];
 const MAX_AREA = 34;
-const BOOKS_NEEDING_AREAS = ['hi']; // Hello Interview chapters are split into the article's sections
+const BOOKS_NEEDING_AREAS = ['hi', 'sdi']; // Hello Interview chapters are split into the article's sections
 
 // Not allowed anywhere in a stem or an option (ERROR).
 const BANNED_PHRASES = [

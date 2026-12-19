@@ -12,6 +12,7 @@
     "Managed Workflows",
     "Implementations",
     "When to Use",
+    "Deep Dive: Saga Crashes",
     "Deep Dive: Workflow Updates",
     "Deep Dive: State Size",
     "Deep Dive: External Events",
@@ -46,6 +47,47 @@
       ],
       "answer": 1,
       "explain": "System concerns (crashes, retries) get mixed into business logic in every service."
+    },
+    {
+      "id": "h17-51",
+      "topic": "The Problem",
+      "area": "The Problem",
+      "q": "Why do interviewers like asking about multi-step processes?",
+      "options": [
+        "They are easy to grade",
+        "They need no diagrams",
+        "They dominate on-call",
+        "They are rarely used"
+      ],
+      "answer": 2,
+      "explain": "Stuck, half-finished processes are a top source of production pain, so the topic probes real experience."
+    },
+    {
+      "id": "h17-52",
+      "topic": "The Problem",
+      "area": "The Problem",
+      "q": "AI system design interviews lean on multi-step processes less than other interviews.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They lean on it more: agent pipelines are long chains of flaky, stateful steps."
+    },
+    {
+      "id": "h17-53",
+      "topic": "The Problem",
+      "area": "The Problem",
+      "q": "Which is a system-level concern, not a business one?",
+      "options": [
+        "An item out of stock",
+        "A server crash",
+        "A discount rule",
+        "Which email to send"
+      ],
+      "answer": 1,
+      "explain": "Crashes, retries and failures are system concerns; patching them into each service tangles them with business rules.",
+      "level": "easy"
     },
     {
       "id": "h17-03",
@@ -103,6 +145,62 @@
       ],
       "answer": 1,
       "explain": "Undoing a step that already committed, e.g. refund the charge if inventory can't be reserved.",
+      "level": "easy"
+    },
+    {
+      "id": "h17-54",
+      "topic": "Single Server",
+      "area": "Single Server",
+      "q": "How does a payment gateway usually report a charge result?",
+      "options": [
+        "On the same connection",
+        "By email",
+        "A webhook, later",
+        "In a nightly file"
+      ],
+      "answer": 2,
+      "explain": "It calls an endpoint you host minutes later, so the reply may land on a different server.",
+      "level": "easy"
+    },
+    {
+      "id": "h17-55",
+      "topic": "Single Server",
+      "area": "Single Server",
+      "q": "Why save order progress to a database after each step?",
+      "options": [
+        "Charges get faster",
+        "Any host can resume",
+        "Webhooks stop coming",
+        "No undo is needed"
+      ],
+      "answer": 1,
+      "explain": "No single host has to remember the order, so whichever server is free can pick it up."
+    },
+    {
+      "id": "h17-56",
+      "topic": "Single Server",
+      "area": "Single Server",
+      "q": "Saving progress to a database after each step also solves compensation.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It only remembers progress. Undoing committed steps, like refunding a charge, still has to be built."
+    },
+    {
+      "id": "h17-57",
+      "topic": "Single Server",
+      "area": "Single Server",
+      "q": "Writing a DB checkpoint after every step means hand-building what?",
+      "options": [
+        "A state machine",
+        "A cache",
+        "A load balancer",
+        "A search index"
+      ],
+      "answer": 0,
+      "explain": "You track each order's current step and transitions yourself, which a workflow engine would do for you.",
       "level": "easy"
     },
     {
@@ -188,6 +286,63 @@
       "answer": 2,
       "explain": "Events between workers, or one central coordinator.",
       "level": "easy"
+    },
+    {
+      "id": "h17-58",
+      "topic": "Sagas",
+      "area": "The Saga Pattern",
+      "q": "How does each step of a saga commit?",
+      "options": [
+        "All together at the end",
+        "On its own",
+        "Under one global lock",
+        "Through two-phase commit"
+      ],
+      "answer": 1,
+      "explain": "Each step commits locally, so nothing holds a lock across services while it waits."
+    },
+    {
+      "id": "h17-59",
+      "topic": "Sagas",
+      "area": "The Saga Pattern",
+      "q": "A saga has charged the card but not shipped yet. What state is the order in?",
+      "options": [
+        "Shipped",
+        "Cancelled",
+        "Pending",
+        "Refunded"
+      ],
+      "answer": 2,
+      "explain": "A pending state covers the brief window where money is taken but the order isn't done.",
+      "level": "easy"
+    },
+    {
+      "id": "h17-60",
+      "topic": "Sagas",
+      "area": "The Saga Pattern",
+      "q": "In two-phase commit, what happens when the coordinator stalls?",
+      "options": [
+        "Participants all wait",
+        "Each step auto-commits",
+        "Only it restarts",
+        "Nothing changes"
+      ],
+      "answer": 0,
+      "explain": "Participants stay locked until it decides, which is why 2PC fits poorly for long flows."
+    },
+    {
+      "id": "h17-61",
+      "topic": "Sagas",
+      "area": "The Saga Pattern",
+      "q": "Which part of running a saga is the hard part?",
+      "options": [
+        "Writing each step",
+        "Naming the events",
+        "Crash-safe state",
+        "Picking a database"
+      ],
+      "answer": 2,
+      "explain": "State that outlives crashes, plus retries and compensation, is what you'd rather not build by hand."
     },
     {
       "id": "h17-13",
@@ -313,6 +468,32 @@
       "explain": "The event contracts of the workers on either side must change."
     },
     {
+      "id": "h17-62",
+      "topic": "Choreography",
+      "area": "Choreography",
+      "q": "In choreography, what does the API service do with a new order?",
+      "options": [
+        "Calls each service",
+        "Emits an event",
+        "Charges the card",
+        "Waits for shipping"
+      ],
+      "answer": 1,
+      "explain": "It is a thin wrapper: it writes \"OrderPlaced\" and the workers take it from there."
+    },
+    {
+      "id": "h17-63",
+      "topic": "Choreography",
+      "area": "Choreography",
+      "q": "The event log alone makes it easy to trace why an event happened at scale.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The log is a full audit trail, but explaining chains of events at scale needs extra tooling built on top."
+    },
+    {
       "id": "h17-22",
       "topic": "Orchestration",
       "area": "Workflow Orchestration",
@@ -323,6 +504,75 @@
       ],
       "answer": 0,
       "explain": "Central control and visibility suit the most complex workflows."
+    },
+    {
+      "id": "h17-64",
+      "topic": "Orchestration",
+      "area": "Workflow Orchestration",
+      "q": "Past mid-complexity, what becomes choreography's main problem?",
+      "options": [
+        "Too few events",
+        "No audit trail",
+        "The implicit flow",
+        "Slow consumers"
+      ],
+      "answer": 2,
+      "explain": "No one place knows the sequence, so changes ripple through many workers' event contracts."
+    },
+    {
+      "id": "h17-65",
+      "topic": "Orchestration",
+      "area": "Workflow Orchestration",
+      "q": "What do workflow engines add on top of event-driven benefits?",
+      "options": [
+        "Built-in two-phase commit",
+        "No need for idempotency",
+        "Faster disks",
+        "A durable coordinator"
+      ],
+      "answer": 3,
+      "explain": "They act as a crash-proof saga coordinator, without you building the infrastructure."
+    },
+    {
+      "id": "h17-66",
+      "topic": "Orchestration",
+      "area": "Workflow Orchestration",
+      "q": "How do durable execution engines differ from managed workflow systems?",
+      "options": [
+        "Whether they survive crashes",
+        "How flows are written",
+        "Whether they record progress",
+        "Whether they call steps"
+      ],
+      "answer": 1,
+      "explain": "Both orchestrate and record progress; one uses code, the other declarative definitions."
+    },
+    {
+      "id": "h17-67",
+      "topic": "Orchestration",
+      "area": "Workflow Orchestration",
+      "q": "Workflow engines give you orchestration without hand-building event stores and worker plumbing.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That infrastructure is what makes choreography costly; the engine provides it for you."
+    },
+    {
+      "id": "h17-68",
+      "topic": "Orchestration",
+      "area": "Workflow Orchestration",
+      "q": "What is a workflow, in this sense?",
+      "options": [
+        "A durable long process",
+        "A single SQL query",
+        "A cache entry",
+        "A one-off script"
+      ],
+      "answer": 0,
+      "explain": "A reliable, long-running process that survives failures and continues where it left off.",
+      "level": "easy"
     },
     {
       "id": "h17-23",
@@ -432,6 +682,75 @@
       "explain": "The server hands out tasks, tracks timeouts and records history."
     },
     {
+      "id": "h17-69",
+      "topic": "Durable Execution",
+      "area": "Durable Execution",
+      "q": "How do most durable execution engines define a workflow?",
+      "options": [
+        "As JSON",
+        "As code",
+        "As SQL",
+        "As a spreadsheet"
+      ],
+      "answer": 1,
+      "explain": "You write a normal function and the engine handles orchestrating it.",
+      "level": "easy"
+    },
+    {
+      "id": "h17-70",
+      "topic": "Durable Execution",
+      "area": "Durable Execution",
+      "q": "Workflow code awaits an Activity. Who makes the real service call?",
+      "options": [
+        "An activity worker",
+        "The workflow worker",
+        "The Temporal Server",
+        "The client app"
+      ],
+      "answer": 0,
+      "explain": "The workflow worker asks the server to schedule it; an activity worker runs it and reports back."
+    },
+    {
+      "id": "h17-71",
+      "topic": "Durable Execution",
+      "area": "Durable Execution",
+      "q": "What kind of store is Temporal's history database?",
+      "options": [
+        "In-memory cache",
+        "Mutable key-value table",
+        "Search index",
+        "Append-only log"
+      ],
+      "answer": 3,
+      "explain": "It appends every workflow decision and Activity result, which replay reads back."
+    },
+    {
+      "id": "h17-72",
+      "topic": "Durable Execution",
+      "area": "Durable Execution",
+      "q": "Temporal retries an Activity even after it reported success.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It won't. Retries only happen when the engine is unsure an Activity finished, e.g. after a crash."
+    },
+    {
+      "id": "h17-73",
+      "topic": "Durable Execution",
+      "area": "Durable Execution",
+      "q": "Why do teams often split workflow and activity workers?",
+      "options": [
+        "Temporal requires it",
+        "Isolation",
+        "Smaller history",
+        "Determinism"
+      ],
+      "answer": 1,
+      "explain": "One process can host both, but splitting them isolates failures and load."
+    },
+    {
       "id": "h17-32",
       "topic": "Managed Workflows",
       "area": "Managed Workflows",
@@ -474,6 +793,47 @@
       "explain": "It tracks the state machine's position server-side; Temporal replays code instead."
     },
     {
+      "id": "h17-74",
+      "topic": "Managed Workflows",
+      "area": "Managed Workflows",
+      "q": "Managed workflow systems describe a flow as what?",
+      "options": [
+        "A plain function",
+        "A SQL trigger",
+        "A cron entry",
+        "A state machine"
+      ],
+      "answer": 3,
+      "explain": "Written in JSON, YAML or a DSL, like AWS Step Functions or Google Cloud Workflows.",
+      "level": "easy"
+    },
+    {
+      "id": "h17-75",
+      "topic": "Managed Workflows",
+      "area": "Managed Workflows",
+      "q": "The deeper limit of Step Functions is its JSON syntax, not its state machine model.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Tools like CDK hide the JSON. The real limit is that your logic must fit a state machine."
+    },
+    {
+      "id": "h17-76",
+      "topic": "Managed Workflows",
+      "area": "Managed Workflows",
+      "q": "Which is a managed workflow system?",
+      "options": [
+        "Apache Kafka",
+        "Google Cloud Workflows",
+        "Redis Streams",
+        "PostgreSQL"
+      ],
+      "answer": 1,
+      "explain": "Like Step Functions, it runs a declarative workflow definition for you."
+    },
+    {
       "id": "h17-35",
       "topic": "Managed Workflows",
       "area": "Implementations",
@@ -512,6 +872,75 @@
       ],
       "answer": 1,
       "explain": "They're close to interchangeable. Know how yours recovers and its limits."
+    },
+    {
+      "id": "h17-77",
+      "topic": "Managed Workflows",
+      "area": "Implementations",
+      "q": "What is the main catch of self-hosted Temporal?",
+      "options": [
+        "No loops allowed",
+        "A one-year limit",
+        "You must operate it",
+        "JSON-only workflows"
+      ],
+      "answer": 2,
+      "explain": "It is the most powerful open-source option, but you run it yourself or pay for Temporal Cloud.",
+      "level": "easy"
+    },
+    {
+      "id": "h17-78",
+      "topic": "Managed Workflows",
+      "area": "Implementations",
+      "q": "What is DBOS?",
+      "options": [
+        "Workflows on Postgres",
+        "A queue on Kafka",
+        "A Python ETL scheduler",
+        "A cache on Redis"
+      ],
+      "answer": 0,
+      "explain": "A newer durable execution option built on Postgres; fine to name-drop if asked."
+    },
+    {
+      "id": "h17-79",
+      "topic": "Managed Workflows",
+      "area": "Implementations",
+      "q": "Azure Durable Functions is easier to operate than Temporal but less flexible.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Cloud-native options like it and Google Cloud Workflows trade flexibility for less to run."
+    },
+    {
+      "id": "h17-80",
+      "topic": "Managed Workflows",
+      "area": "Implementations",
+      "q": "How are Apache Airflow DAGs defined?",
+      "options": [
+        "In declarative JSON",
+        "In SQL",
+        "In Python code",
+        "In XML"
+      ],
+      "answer": 2,
+      "explain": "Airflow DAGs are Python, unlike Step Functions' JSON state machines."
+    },
+    {
+      "id": "h17-81",
+      "topic": "Managed Workflows",
+      "area": "Implementations",
+      "q": "What gets you marked down when picking a workflow tool?",
+      "options": [
+        "Picking Temporal",
+        "Picking Step Functions",
+        "Naming a second tool",
+        "Not knowing it well"
+      ],
+      "answer": 3,
+      "explain": "Any tool works; know its recovery model and limits, and why it fits."
     },
     {
       "id": "h17-38",
@@ -584,6 +1013,116 @@
       "explain": "The flow waits on a person, the driver, to accept before it continues."
     },
     {
+      "id": "h17-82",
+      "topic": "When to Use",
+      "area": "When to Use",
+      "q": "Your design has a step sequence that needs a flowchart. What fits?",
+      "options": [
+        "A load balancer",
+        "A read replica",
+        "A bigger cache",
+        "A workflow engine"
+      ],
+      "answer": 3,
+      "explain": "Stateful processes with many steps are the classic sign a workflow system belongs.",
+      "level": "easy"
+    },
+    {
+      "id": "h17-83",
+      "topic": "When to Use",
+      "area": "When to Use",
+      "q": "What is usually enough from a mid-level candidate here?",
+      "options": [
+        "Build a custom engine",
+        "Answer every deep dive",
+        "Spot it, name an engine",
+        "Avoid workflows"
+      ],
+      "answer": 2,
+      "explain": "Senior and staff candidates should also defend the choice and walk through failure handling."
+    },
+    {
+      "id": "h17-84",
+      "topic": "When to Use",
+      "area": "When to Use",
+      "q": "Audit requirements are a good reason to introduce a workflow.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Along with partial failure handling, long-running processes and complex orchestration."
+    },
+    {
+      "id": "h17-85",
+      "topic": "When to Use",
+      "area": "When to Use",
+      "q": "Why do payment systems often call for workflows?",
+      "options": [
+        "Heavy read traffic",
+        "Large media files",
+        "Low-latency lookups",
+        "State and failures"
+      ],
+      "answer": 3,
+      "explain": "Failures must be handled cleanly so no one pays for something they never get."
+    },
+    {
+      "id": "h17-86",
+      "topic": "Sagas",
+      "area": "Deep Dive: Saga Crashes",
+      "q": "A saga tracked progress only in memory and crashed. What does it know on restart?",
+      "options": [
+        "Its last finished step",
+        "Nothing",
+        "Which undos to run",
+        "The payment status"
+      ],
+      "answer": 1,
+      "explain": "With no durable record it can't tell whether to retry, move on or compensate.",
+      "level": "easy"
+    },
+    {
+      "id": "h17-87",
+      "topic": "Sagas",
+      "area": "Deep Dive: Saga Crashes",
+      "q": "What is the fix for a saga coordinator crashing mid-flow?",
+      "options": [
+        "Saved progress",
+        "A bigger server",
+        "Longer timeouts",
+        "In-memory retries"
+      ],
+      "answer": 0,
+      "explain": "Record completed steps in a store that survives the crash, then read it on restart."
+    },
+    {
+      "id": "h17-88",
+      "topic": "Sagas",
+      "area": "Deep Dive: Saga Crashes",
+      "q": "A restarted coordinator has read its saved progress. What can it do next?",
+      "options": [
+        "Only restart at step 1",
+        "Only page a human",
+        "Drop the order",
+        "Resume or compensate"
+      ],
+      "answer": 3,
+      "explain": "It knows where it stopped, so it pushes forward or rolls back with compensations."
+    },
+    {
+      "id": "h17-89",
+      "topic": "Sagas",
+      "area": "Deep Dive: Saga Crashes",
+      "q": "A recovering coordinator may re-run a step, so steps and their undos must be idempotent.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It may not know if a step finished, so running it twice must be harmless."
+    },
+    {
       "id": "h17-43",
       "topic": "Versioning",
       "area": "Deep Dive: Workflow Updates",
@@ -638,6 +1177,46 @@
       "explain": "Running executions stay pinned to the definition they started with."
     },
     {
+      "id": "h17-90",
+      "topic": "Versioning",
+      "area": "Deep Dive: Workflow Updates",
+      "q": "What is a workflow migration?",
+      "options": [
+        "Running a new version beside",
+        "Moving history to a new DB",
+        "Deleting old runs",
+        "Editing live runs in place"
+      ],
+      "answer": 3,
+      "explain": "Unlike versioning, running executions pick up the change. It is more complex."
+    },
+    {
+      "id": "h17-91",
+      "topic": "Versioning",
+      "area": "Deep Dive: Workflow Updates",
+      "q": "In-flight Step Functions runs need a new step. What can you do?",
+      "options": [
+        "Nothing; they pick it up",
+        "Stop and restart them",
+        "Call patched()",
+        "Use Continue-as-New"
+      ],
+      "answer": 1,
+      "explain": "Runs stay pinned to their starting definition, unless the branch was modeled in ahead of time."
+    },
+    {
+      "id": "h17-92",
+      "topic": "Versioning",
+      "area": "Deep Dive: Workflow Updates",
+      "q": "patched() returns true for an in-flight run reaching that point for the first time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Only runs whose history already went past that point on old code get false."
+    },
+    {
       "id": "h17-47",
       "topic": "History Size",
       "area": "Deep Dive: State Size",
@@ -666,6 +1245,34 @@
       "explain": "A fresh run with empty history, seeded with current state, resumes where it was."
     },
     {
+      "id": "h17-93",
+      "topic": "History Size",
+      "area": "Deep Dive: State Size",
+      "q": "Why can Temporal workflow history grow very large?",
+      "options": [
+        "All results are kept",
+        "Code is copied per step",
+        "Workers never restart",
+        "Signals are polled"
+      ],
+      "answer": 0,
+      "explain": "Replay needs every Activity input and result, so the full history is persisted."
+    },
+    {
+      "id": "h17-94",
+      "topic": "History Size",
+      "area": "Deep Dive: State Size",
+      "q": "Which workflow most needs Continue-as-New?",
+      "options": [
+        "A three-step order",
+        "A single image resize",
+        "A one-off email",
+        "A months-long loop"
+      ],
+      "answer": 3,
+      "explain": "Long-looping workflows rack up huge histories; a fresh run keeps them small."
+    },
+    {
       "id": "h17-31",
       "topic": "Durable Execution",
       "area": "Deep Dive: External Events",
@@ -678,6 +1285,46 @@
       ],
       "answer": 3,
       "explain": "Only saved state and a durable timer; the engine rehydrates it on the signal."
+    },
+    {
+      "id": "h17-95",
+      "topic": "Durable Execution",
+      "area": "Deep Dive: External Events",
+      "q": "A signing webhook fires. How does it reach the waiting workflow?",
+      "options": [
+        "Via the engine API",
+        "Straight to a worker",
+        "A database poll",
+        "The client's browser"
+      ],
+      "answer": 0,
+      "explain": "The handler calls the engine with the workflow ID, and the engine wakes that execution."
+    },
+    {
+      "id": "h17-96",
+      "topic": "Durable Execution",
+      "area": "Deep Dive: External Events",
+      "q": "How do you cap how long a workflow waits for a human?",
+      "options": [
+        "A sleeping thread",
+        "A client-side retry",
+        "A longer HTTP timeout",
+        "A durable timer"
+      ],
+      "answer": 3,
+      "explain": "Wait on the signal with a timeout; if it expires, remind, cancel or move on."
+    },
+    {
+      "id": "h17-97",
+      "topic": "Durable Execution",
+      "area": "Deep Dive: External Events",
+      "q": "Signals suit webhook callbacks and external systems, not just human tasks.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Any outside event, from a person or a system, can be delivered to a workflow as a signal."
     },
     {
       "id": "h17-49",
@@ -706,6 +1353,46 @@
       ],
       "answer": 2,
       "explain": "It may or may not have sent; reconcile, e.g. ask the provider."
+    },
+    {
+      "id": "h17-98",
+      "topic": "Exactly Once",
+      "area": "Deep Dive: Exactly Once",
+      "q": "With idempotent activities, what is truly exactly-once?",
+      "options": [
+        "The delivery",
+        "Each attempt",
+        "The network send",
+        "The effect"
+      ],
+      "answer": 3,
+      "explain": "Attempts are at-least-once; idempotency makes repeats harmless, so the effect happens once."
+    },
+    {
+      "id": "h17-99",
+      "topic": "Exactly Once",
+      "area": "Deep Dive: Exactly Once",
+      "q": "Side effects like sending email should be kept out of activities.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Activities are exactly where side effects belong; idempotency makes retrying them safe."
+    },
+    {
+      "id": "h17-100",
+      "topic": "Exactly Once",
+      "area": "Deep Dive: Exactly Once",
+      "q": "Why can't an idempotency check fully close the duplicate gap?",
+      "options": [
+        "It isn't atomic",
+        "Keys expire too fast",
+        "Databases lose writes",
+        "Emails are slow"
+      ],
+      "answer": 0,
+      "explain": "A crash after the send but before recording the key leaves it unknown."
     }
   ]
 }

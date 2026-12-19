@@ -2,10 +2,21 @@
   "book": "sdi",
   "chapter": 13,
   "title": "Design A Search Autocomplete System",
+  "areas": [
+    "Scope & Estimation",
+    "High-Level Design",
+    "Trie Data Structure",
+    "Data Gathering Service",
+    "Query Service",
+    "Trie Operations",
+    "Scale the Storage",
+    "Wrap Up"
+  ],
   "questions": [
     {
       "id": "c13-01",
       "topic": "Requirements",
+      "area": "Scope & Estimation",
       "q": "What response-time budget is usually set for search autocomplete so that typing does not stutter?",
       "options": [
         "About 10 milliseconds",
@@ -20,6 +31,7 @@
     {
       "id": "c13-02",
       "topic": "Requirements",
+      "area": "Scope & Estimation",
       "q": "Search autocomplete is also called the \"design top k\" problem. Top k of what?",
       "options": [
         "Most visited web pages that contain the typed words",
@@ -34,6 +46,7 @@
     {
       "id": "c13-03",
       "topic": "Requirements",
+      "area": "Scope & Estimation",
       "q": "Autocomplete sends one request per typed character. 10 million users each make 10 searches a day, 20 characters each. Average QPS?",
       "options": [
         "About 1,200",
@@ -47,6 +60,7 @@
     {
       "id": "c13-04",
       "topic": "High-Level Design",
+      "area": "High-Level Design",
       "q": "In a search autocomplete system, what does the data gathering service do?",
       "options": [
         "Returns the top suggestions for a typed prefix",
@@ -61,6 +75,7 @@
     {
       "id": "c13-05",
       "topic": "High-Level Design",
+      "area": "High-Level Design",
       "q": "A small autocomplete system keeps (query, frequency) rows in SQL. Which query returns the top 5 suggestions for a prefix?",
       "options": [
         "WHERE query LIKE 'prefix%' ORDER BY frequency DESC LIMIT 5",
@@ -74,6 +89,7 @@
     {
       "id": "c13-06",
       "topic": "High-Level Design",
+      "area": "High-Level Design",
       "q": "An autocomplete system runs a SQL top-5 query on a frequency table for every keystroke. What goes wrong as the data grows?",
       "options": [
         "LIKE can no longer match on a prefix",
@@ -87,6 +103,7 @@
     {
       "id": "c13-07",
       "topic": "Trie Basics",
+      "area": "Trie Data Structure",
       "q": "Why is a trie (prefix tree) a good fit for search autocomplete?",
       "options": [
         "Queries are kept sorted by search frequency",
@@ -100,6 +117,7 @@
     {
       "id": "c13-08",
       "topic": "Trie Basics",
+      "area": "Trie Data Structure",
       "q": "Top-k lookup in a basic autocomplete trie costs O(p) + O(c) + O(c log c): p = prefix length, c = queries under the prefix. Which step costs O(c log c)?",
       "options": [
         "Walking from the root to the prefix node",
@@ -113,6 +131,7 @@
     {
       "id": "c13-09",
       "topic": "Trie Basics",
+      "area": "Trie Data Structure",
       "q": "A basic autocomplete trie caches nothing at its nodes. Which prefix is slowest to answer?",
       "options": [
         "A one-letter prefix such as \"t\"",
@@ -126,6 +145,7 @@
     {
       "id": "c13-10",
       "topic": "Trie Basics",
+      "area": "Trie Data Structure",
       "q": "An autocomplete trie holds toy: 40, true: 35, try: 29, tree: 10 (query: frequency). A user types \"tr\". Which top 2 suggestions come back?",
       "options": [
         "toy and true",
@@ -139,6 +159,7 @@
     {
       "id": "c13-11",
       "topic": "Trie Optimizations",
+      "area": "Trie Data Structure",
       "q": "In an autocomplete trie, what does capping the prefix length at a small number such as 50 achieve?",
       "options": [
         "Sorting the candidates becomes O(1) instead of O(c log c)",
@@ -152,6 +173,7 @@
     {
       "id": "c13-12",
       "topic": "Trie Optimizations",
+      "area": "Trie Data Structure",
       "q": "In an autocomplete trie, what work does caching the top k queries at each node remove?",
       "options": [
         "Walking from the root to the prefix node",
@@ -165,6 +187,7 @@
     {
       "id": "c13-13",
       "topic": "Trie Optimizations",
+      "area": "Trie Data Structure",
       "q": "What is the main cost of caching the top k queries at every node of an autocomplete trie?",
       "options": [
         "Slower lookups for short prefixes",
@@ -179,6 +202,7 @@
     {
       "id": "c13-14",
       "topic": "Trie Optimizations",
+      "area": "Trie Data Structure",
       "q": "An autocomplete trie caps prefix length at a small constant and caches the top k at every node. How long does fetching the top k for a prefix take?",
       "options": [
         "O(1): constant time",
@@ -192,6 +216,7 @@
     {
       "id": "c13-15",
       "topic": "Trie Optimizations",
+      "area": "Trie Data Structure",
       "q": "An autocomplete trie caches the top 5 queries at each node. The only queries starting with \"be\" are best: 35, bet: 29, bee: 20, be: 15, beer: 10. What does node \"bee\" cache?",
       "options": [
         "[best: 35, bet: 29, bee: 20, be: 15, beer: 10]",
@@ -205,6 +230,7 @@
     {
       "id": "c13-16",
       "topic": "Data Gathering",
+      "area": "Data Gathering Service",
       "q": "Why should an autocomplete system NOT update its trie in real time on every search?",
       "options": [
         "Writing on every query would slow the query service",
@@ -218,6 +244,7 @@
     {
       "id": "c13-17",
       "topic": "Data Gathering",
+      "area": "Data Gathering Service",
       "q": "In an autocomplete data pipeline, workers build the trie on a schedule. What is the order from raw searches to the served trie?",
       "options": [
         "Analytics logs → workers → aggregators → trie cache → trie DB",
@@ -231,6 +258,7 @@
     {
       "id": "c13-18",
       "topic": "Data Gathering",
+      "area": "Data Gathering Service",
       "q": "A Twitter-like app needs fresh autocomplete suggestions; a general search engine's top queries barely change. How often should each aggregate query logs?",
       "options": [
         "Both weekly, to keep the trie stable",
@@ -244,6 +272,7 @@
     {
       "id": "c13-20",
       "topic": "Trie Storage",
+      "area": "Data Gathering Service",
       "q": "What is the role of the trie cache in an autocomplete system?",
       "options": [
         "Keeps the trie in memory for fast reads",
@@ -258,6 +287,7 @@
     {
       "id": "c13-21",
       "topic": "Trie Storage",
+      "area": "Data Gathering Service",
       "q": "When an autocomplete trie is saved in a key-value store, what are the key and the value?",
       "options": [
         "Key: a full query; value: the time it was last searched",
@@ -271,6 +301,7 @@
     {
       "id": "c13-22",
       "topic": "Trie Storage",
+      "area": "Data Gathering Service",
       "q": "A weekly-rebuilt autocomplete trie is saved in a document store such as MongoDB. In what form?",
       "options": [
         "As a list of raw search events",
@@ -284,6 +315,7 @@
     {
       "id": "c13-23",
       "topic": "Query Service",
+      "area": "Query Service",
       "q": "A trie cache server runs out of memory and drops a prefix. What does the autocomplete query service do on the next request for it?",
       "options": [
         "Returns an empty suggestion list",
@@ -297,6 +329,7 @@
     {
       "id": "c13-24",
       "topic": "Query Service",
+      "area": "Query Service",
       "q": "Why do web browsers fetch autocomplete suggestions with AJAX requests?",
       "options": [
         "The page updates without a full refresh",
@@ -311,6 +344,7 @@
     {
       "id": "c13-25",
       "topic": "Query Service",
+      "area": "Query Service",
       "q": "An autocomplete response has the header cache-control: private, max-age=3600. What does it mean?",
       "options": [
         "Shared caches such as CDNs may cache it, for 1 hour",
@@ -324,6 +358,7 @@
     {
       "id": "c13-26",
       "topic": "Query Service",
+      "area": "Query Service",
       "q": "Why would a large autocomplete system log only 1 in every N search queries?",
       "options": [
         "To keep each user's searches private",
@@ -337,6 +372,7 @@
     {
       "id": "c13-27",
       "topic": "Trie Operations",
+      "area": "Trie Operations",
       "q": "What is the preferred way to keep a large autocomplete trie up to date?",
       "options": [
         "Update each node as soon as a query arrives",
@@ -350,6 +386,7 @@
     {
       "id": "c13-28",
       "topic": "Trie Operations",
+      "area": "Trie Operations",
       "q": "An autocomplete trie caches top queries at every node. One query's count changes. Which nodes must be updated?",
       "options": [
         "Only that query's own node",
@@ -363,6 +400,7 @@
     {
       "id": "c13-29",
       "topic": "Trie Operations",
+      "area": "Trie Operations",
       "q": "How does an autocomplete system hide a hateful suggestion right away, before the next trie build?",
       "options": [
         "A filter layer in front of the trie cache drops it",
@@ -376,6 +414,7 @@
     {
       "id": "c13-30",
       "topic": "Trie Operations",
+      "area": "Trie Operations",
       "q": "A filter layer already hides an unwanted autocomplete suggestion. Why is it also deleted from the database asynchronously?",
       "options": [
         "So API servers can bypass the trie cache",
@@ -389,6 +428,7 @@
     {
       "id": "c13-31",
       "topic": "Sharding",
+      "area": "Scale the Storage",
       "q": "An English-only autocomplete store is sharded by first letter and needs more than 26 servers. What is the next step?",
       "options": [
         "Shard by the last character of each query",
@@ -402,6 +442,7 @@
     {
       "id": "c13-32",
       "topic": "Sharding",
+      "area": "Scale the Storage",
       "q": "What is the main flaw of sharding autocomplete data by equal ranges of first letters?",
       "options": [
         "Shards hold very uneven amounts of data",
@@ -416,6 +457,7 @@
     {
       "id": "c13-33",
       "topic": "Sharding",
+      "area": "Scale the Storage",
       "q": "As many past autocomplete queries start with 's' as with 'u' to 'z' combined. Which split keeps the shards balanced?",
       "options": [
         "One shard per letter, seven shards in total",
@@ -429,6 +471,7 @@
     {
       "id": "c13-39",
       "topic": "Sharding",
+      "area": "Scale the Storage",
       "q": "Autocomplete shards are sized by past query volume, not even letter ranges. How does a server find the shard for a prefix?",
       "options": [
         "It hashes the prefix modulo the shard count",
@@ -442,6 +485,7 @@
     {
       "id": "c13-34",
       "topic": "Extensions",
+      "area": "Wrap Up",
       "q": "How is an autocomplete trie extended to support languages other than English?",
       "options": [
         "Translate every query to English first",
@@ -455,6 +499,7 @@
     {
       "id": "c13-35",
       "topic": "Extensions",
+      "area": "Wrap Up",
       "q": "Top search queries differ from country to country. How should an autocomplete system handle this?",
       "options": [
         "Use one global trie with a larger k",
@@ -468,6 +513,7 @@
     {
       "id": "c13-36",
       "topic": "Extensions",
+      "area": "Wrap Up",
       "q": "An autocomplete trie is built offline from aggregated logs. Why does it miss a query that starts trending after breaking news?",
       "options": [
         "Builds run only on a schedule, such as weekly",
@@ -481,6 +527,7 @@
     {
       "id": "c13-37",
       "topic": "Extensions",
+      "area": "Wrap Up",
       "q": "Which change helps an autocomplete system favor trending queries?",
       "options": [
         "Raise the browser cache max-age to a full day",
@@ -494,6 +541,7 @@
     {
       "id": "c13-38",
       "topic": "Extensions",
+      "area": "Wrap Up",
       "q": "For real-time trending autocomplete, search data keeps arriving and is never complete. What kind of system handles that?",
       "options": [
         "Batch processing, run weekly over the full logs",

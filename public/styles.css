@@ -15,6 +15,7 @@
   --accent-soft: #e8edfc;
   --good: #1c7f47;
   --good-bg: #e5f4eb;
+  --right: #6cc590;         /* answered right, not mastered yet: a lighter green than mastered */
   --bad: #c03535;
   --bad-bg: #fbe9e9;
   --warn: #a8690e;
@@ -45,6 +46,7 @@
     --accent-soft: #1f2845;
     --good: #55c990;
     --good-bg: #14301f;
+    --right: #2f8f5c;
     --bad: #ff8080;
     --bad-bg: #3a1b1b;
     --warn: #e5ad4f;
@@ -152,7 +154,8 @@ h2.section + .small-note { margin: -4px 0 10px; }
 }
 .chip.topic { background: var(--accent-soft); color: var(--accent-text); }
 .chip.mistake { background: var(--bad-bg); color: var(--bad); }
-.chip.learning, .chip.due { background: var(--warn-bg); color: var(--warn); }
+.chip.due { background: var(--warn-bg); color: var(--warn); }
+.chip.learning { background: var(--good-bg); color: var(--good); }
 .chip.mastered { background: var(--good-bg); color: var(--good); }
 
 kbd {
@@ -280,7 +283,7 @@ h2.section {
 .bar { display: flex; height: 6px; border-radius: 99px; overflow: hidden; background: var(--new); }
 .bar i { display: block; height: 100%; }
 .bar .mastered, .legend .mastered { background: var(--good); }
-.bar .learning, .legend .learning { background: var(--warn); }
+.bar .learning, .legend .learning { background: var(--right); }
 .bar .mistake, .legend .mistake { background: var(--bad); }
 .legend .new { background: var(--new); }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 12px; color: var(--muted); margin-top: 16px; }
@@ -481,8 +484,8 @@ body[data-view="quiz"] #app {
   .btn:hover:not(:disabled), .books button:hover, .seg button:hover:not(.on) { border-color: var(--accent-text); }
   .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
   .btn.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
-  .qlist-row:hover:not(.is-current), .area-row:hover:not(.is-current) { background: var(--surface-2); }
-  .qnav-btn:hover:not(:disabled), .qstrip-dot:hover { border-color: var(--accent-text); }
+  .area-row:hover:not(.is-current) { background: var(--surface-2); }
+  .qnav-btn:hover:not(:disabled), .qstrip-dot:hover, .qlist-row:hover { border-color: var(--accent-text); }
   .action:hover:not(:disabled), .chapter-row:hover, .section-head:hover { border-color: var(--accent-text); }
   .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
   .reveal-toggle:hover .tap-hint { text-decoration: underline; }
@@ -629,22 +632,21 @@ body[data-view="quiz"] #app {
 .panel-count { font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .qlist-items, .areas-items { position: relative; overflow-y: auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-content: start; }
 
+/* The question list: a grid of numbered tiles, green with a tick when right, red with a cross when wrong. */
+.qlist-items { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 2px; }
 .qlist-row {
-  display: flex; align-items: center; gap: 8px;
-  width: 100%; min-height: 44px; padding: 6px 8px;
-  border: 0; border-radius: 8px;
-  background: none; color: var(--text);
-  font: inherit; font-size: 13px; text-align: left;
+  position: relative;
+  display: grid; place-items: center;
+  min-height: 44px; padding: 0;
+  border: 1.5px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--muted);
+  font: inherit; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.qlist-mark { flex: none; width: 16px; text-align: center; font-weight: 800; }
-.qlist-row.is-right .qlist-mark { color: var(--good); }
-.qlist-row.is-wrong .qlist-mark { color: var(--bad); }
-.qlist-row.is-open .qlist-mark::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 99px; border: 1.5px solid var(--border); }
-.qlist-num { flex: none; width: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.qlist-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.qlist-row.is-current { background: var(--accent-soft); }
-.qlist-row.is-current .qlist-num, .qlist-row.is-current .qlist-text { color: var(--accent-text); font-weight: 650; }
+.qlist-mark { position: absolute; top: 2px; right: 4px; font-size: 10px; font-weight: 800; line-height: 1; }
+.qlist-row.is-right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.qlist-row.is-wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.qlist-row.is-current { border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-soft); }
 
 .area-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 4px 8px;

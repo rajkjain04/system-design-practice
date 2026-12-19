@@ -2,10 +2,25 @@
   "book": "sdi",
   "chapter": 14,
   "title": "Design YouTube",
+  "areas": [
+    "Scope & Estimation",
+    "High-Level Design",
+    "Video Uploading Flow",
+    "Video Streaming Flow",
+    "Video Transcoding",
+    "DAG Model",
+    "Video Transcoding Architecture",
+    "Speed Optimization",
+    "Safety Optimization",
+    "Cost-Saving Optimization",
+    "Error Handling",
+    "Wrap Up"
+  ],
   "questions": [
     {
       "id": "c14-01",
       "topic": "Estimation",
+      "area": "Scope & Estimation",
       "q": "A video site has 5 million daily users; 10% upload one 300 MB video a day. How much storage does that add daily?",
       "options": [
         "15 TB",
@@ -19,6 +34,7 @@
     {
       "id": "c14-02",
       "topic": "Estimation",
+      "area": "Scope & Estimation",
       "q": "A CDN charges $0.02 per GB delivered. 5 million users each watch five 0.3 GB videos a day. What is the daily CDN bill?",
       "options": [
         "$150,000",
@@ -32,6 +48,7 @@
     {
       "id": "c14-03",
       "topic": "High-Level Design",
+      "area": "High-Level Design",
       "q": "Why do most video platforms use a cloud CDN and cloud blob storage instead of building their own?",
       "options": [
         "Cloud blob storage removes the need to transcode videos",
@@ -45,6 +62,7 @@
     {
       "id": "c14-04",
       "topic": "High-Level Design",
+      "area": "High-Level Design",
       "q": "In a YouTube-like system, which component streams the video to the viewer when they press play?",
       "options": [
         "API servers",
@@ -59,6 +77,7 @@
     {
       "id": "c14-05",
       "topic": "High-Level Design",
+      "area": "High-Level Design",
       "q": "Which kind of storage fits the original and transcoded video files in a YouTube-like system?",
       "options": [
         "Blob storage",
@@ -73,6 +92,7 @@
     {
       "id": "c14-06",
       "topic": "Upload Flow",
+      "area": "Video Uploading Flow",
       "q": "When a client uploads a video to a YouTube-like system, how do the video file and its metadata travel?",
       "options": [
         "Together in a single request to the API servers",
@@ -86,6 +106,7 @@
     {
       "id": "c14-07",
       "topic": "Upload Flow",
+      "area": "Video Uploading Flow",
       "q": "A creator's upload has just landed in a video platform's original storage. Why can't viewers stream it yet?",
       "options": [
         "It must first be copied into the metadata database",
@@ -99,6 +120,7 @@
     {
       "id": "c14-08",
       "topic": "Upload Flow",
+      "area": "Video Uploading Flow",
       "q": "In a video upload pipeline, completion handler workers pull transcoding-complete events from a queue. What do they update?",
       "options": [
         "The transcoded files in blob storage",
@@ -112,6 +134,7 @@
     {
       "id": "c14-09",
       "topic": "Video Streaming",
+      "area": "Video Streaming Flow",
       "q": "How does streaming a video differ from downloading it?",
       "options": [
         "Streaming plays while small pieces keep arriving",
@@ -126,6 +149,7 @@
     {
       "id": "c14-10",
       "topic": "Video Streaming",
+      "area": "Video Streaming Flow",
       "q": "What is a streaming protocol such as MPEG-DASH or Apple HLS?",
       "options": [
         "A compression algorithm that shrinks video size",
@@ -139,6 +163,7 @@
     {
       "id": "c14-11",
       "topic": "Video Streaming",
+      "area": "Video Streaming Flow",
       "q": "Why must a video service choose its streaming protocol with care?",
       "options": [
         "Protocols set the price the CDN charges per GB",
@@ -152,6 +177,7 @@
     {
       "id": "c14-12",
       "topic": "Transcoding",
+      "area": "Video Transcoding",
       "q": "Which is NOT a reason to transcode uploaded videos?",
       "options": [
         "Raw video takes up far too much storage space",
@@ -165,6 +191,7 @@
     {
       "id": "c14-13",
       "topic": "Transcoding",
+      "area": "Video Transcoding",
       "q": "In video encoding, what does a higher bitrate generally mean?",
       "options": [
         "Smaller files, but lower picture quality",
@@ -178,6 +205,7 @@
     {
       "id": "c14-14",
       "topic": "Transcoding",
+      "area": "Video Transcoding",
       "q": "In a video encoding format, what is the container?",
       "options": [
         "The wrapper for video, audio and metadata, like .mp4",
@@ -191,6 +219,7 @@
     {
       "id": "c14-15",
       "topic": "Transcoding",
+      "area": "Video Transcoding",
       "q": "Mid-video, a viewer's phone drops from fast Wi-Fi to a weak mobile signal. What keeps playback smooth?",
       "options": [
         "Requesting a new pre-signed URL from the API servers",
@@ -204,6 +233,7 @@
     {
       "id": "c14-16",
       "topic": "DAG Pipeline",
+      "area": "DAG Model",
       "q": "Why model video processing as a DAG (directed acyclic graph) of tasks?",
       "options": [
         "It guarantees that tasks never fail or need retries",
@@ -217,6 +247,7 @@
     {
       "id": "c14-17",
       "topic": "DAG Pipeline",
+      "area": "DAG Model",
       "q": "A creator wants a logo overlaid on every video they upload. Which task in the video processing DAG does this?",
       "options": [
         "Inspection",
@@ -231,6 +262,7 @@
     {
       "id": "c14-18",
       "topic": "DAG Pipeline",
+      "area": "Video Transcoding Architecture",
       "q": "In video processing, what is a GOP (Group of Pictures)?",
       "options": [
         "A set of thumbnails generated from one video",
@@ -245,6 +277,7 @@
     {
       "id": "c14-19",
       "topic": "DAG Pipeline",
+      "area": "Video Transcoding Architecture",
       "q": "In a video transcoding pipeline, which job belongs to the preprocessor?",
       "options": [
         "Splitting the video into GOPs and generating the DAG",
@@ -258,6 +291,7 @@
     {
       "id": "c14-20",
       "topic": "DAG Pipeline",
+      "area": "Video Transcoding Architecture",
       "q": "Why does a video transcoding preprocessor store GOPs (video chunks) and metadata in temporary storage?",
       "options": [
         "So viewers can stream chunks before encoding ends",
@@ -271,6 +305,7 @@
     {
       "id": "c14-21",
       "topic": "DAG Pipeline",
+      "area": "Video Transcoding Architecture",
       "q": "Which video transcoding component splits the task graph into stages of tasks and puts them in the task queue?",
       "options": [
         "Preprocessor",
@@ -284,6 +319,7 @@
     {
       "id": "c14-22",
       "topic": "DAG Pipeline",
+      "area": "Video Transcoding Architecture",
       "q": "In a video transcoding pipeline, what is the resource manager's job?",
       "options": [
         "Splitting each video into chunks and building the task graph",
@@ -297,6 +333,7 @@
     {
       "id": "c14-23",
       "topic": "DAG Pipeline",
+      "area": "Video Transcoding Architecture",
       "q": "In a video transcoding pipeline's temporary storage, why is metadata cached in memory?",
       "options": [
         "It must be kept long after processing ends",
@@ -308,21 +345,9 @@
       "explain": "Pick storage by data type, size, access frequency and life span: metadata is small and read often by workers, so memory fits. Bulky video and audio chunks go to blob storage instead."
     },
     {
-      "id": "c14-24",
-      "topic": "Speed Optimization",
-      "q": "Why split a video into GOP-aligned chunks before uploading it?",
-      "options": [
-        "Chunks can upload in parallel and resume after a failure",
-        "Chunks skip transcoding and go straight to the CDN",
-        "Chunks need no authorization to be uploaded",
-        "Chunks are encrypted automatically by the client"
-      ],
-      "answer": 0,
-      "explain": "Uploading a video as one unit is inefficient. With GOP-aligned chunks (pieces that play on their own), a failed upload resumes quickly instead of restarting, and the client can send several chunks at once."
-    },
-    {
       "id": "c14-25",
       "topic": "Speed Optimization",
+      "area": "Video Transcoding Architecture",
       "q": "An old client app cannot split a video into GOP chunks before uploading. How does the upload still work?",
       "options": [
         "The upload is refused with an error code",
@@ -334,8 +359,23 @@
       "explain": "Client-side splitting is an optimization, not a requirement. If an older client cannot split by GOP, it passes the entire video to the server and the preprocessor does the splitting."
     },
     {
+      "id": "c14-24",
+      "topic": "Speed Optimization",
+      "area": "Speed Optimization",
+      "q": "Why split a video into GOP-aligned chunks before uploading it?",
+      "options": [
+        "Chunks can upload in parallel and resume after a failure",
+        "Chunks skip transcoding and go straight to the CDN",
+        "Chunks need no authorization to be uploaded",
+        "Chunks are encrypted automatically by the client"
+      ],
+      "answer": 0,
+      "explain": "Uploading a video as one unit is inefficient. With GOP-aligned chunks (pieces that play on their own), a failed upload resumes quickly instead of restarting, and the client can send several chunks at once."
+    },
+    {
       "id": "c14-26",
       "topic": "Speed Optimization",
+      "area": "Speed Optimization",
       "q": "How can a global video platform speed up uploads for users far from its main data center?",
       "options": [
         "Route all uploads through one central region",
@@ -349,6 +389,7 @@
     {
       "id": "c14-27",
       "topic": "Speed Optimization",
+      "area": "Speed Optimization",
       "q": "In a video pipeline, the encoding module must wait for the download module's output. What removes this tight coupling?",
       "options": [
         "Message queues between the modules",
@@ -362,6 +403,7 @@
     {
       "id": "c14-28",
       "topic": "Safety",
+      "area": "Safety Optimization",
       "q": "What does a pre-signed URL ensure in a video upload flow?",
       "options": [
         "Only encrypted videos are accepted for upload",
@@ -376,6 +418,7 @@
     {
       "id": "c14-29",
       "topic": "Safety",
+      "area": "Safety Optimization",
       "q": "With pre-signed upload URLs, what does the client do once the API servers return the URL?",
       "options": [
         "Sends the video and URL back to the API servers",
@@ -389,6 +432,7 @@
     {
       "id": "c14-30",
       "topic": "Safety",
+      "area": "Safety Optimization",
       "q": "Which is NOT a way to protect copyrighted videos from being stolen?",
       "options": [
         "Digital rights management (DRM) systems",
@@ -402,6 +446,7 @@
     {
       "id": "c14-31",
       "topic": "Cost Optimization",
+      "area": "Cost-Saving Optimization",
       "q": "Video views are long-tailed: a few videos get most views. How can a platform cut CDN cost yet keep most views fast?",
       "options": [
         "Unpopular videos via CDN; popular ones via its own servers",
@@ -415,6 +460,7 @@
     {
       "id": "c14-32",
       "topic": "Cost Optimization",
+      "area": "Cost-Saving Optimization",
       "q": "A short video is rarely watched. How can a video platform save encoding and storage cost on it?",
       "options": [
         "Keep fewer encoded versions and encode on demand",
@@ -428,6 +474,7 @@
     {
       "id": "c14-33",
       "topic": "Cost Optimization",
+      "area": "Cost-Saving Optimization",
       "q": "A video is popular in Brazil but barely watched elsewhere. To cut CDN cost, where should its copies be kept?",
       "options": [
         "In every region, in case it spreads later",
@@ -441,6 +488,7 @@
     {
       "id": "c14-34",
       "topic": "Cost Optimization",
+      "area": "Cost-Saving Optimization",
       "q": "Why might a very large streaming company build its own CDN and partner with internet providers (ISPs)?",
       "options": [
         "ISPs take over transcoding, so no workers are needed",
@@ -454,6 +502,7 @@
     {
       "id": "c14-35",
       "topic": "Error Handling",
+      "area": "Error Handling",
       "q": "In a video pipeline, one segment fails to transcode. How is this recoverable error handled?",
       "options": [
         "Stop every task for the video at once",
@@ -468,6 +517,7 @@
     {
       "id": "c14-36",
       "topic": "Error Handling",
+      "area": "Error Handling",
       "q": "An uploaded file turns out to have a malformed video format. What should the video pipeline do?",
       "options": [
         "Stop the video's running tasks and return an error code",
@@ -481,6 +531,7 @@
     {
       "id": "c14-37",
       "topic": "Error Handling",
+      "area": "Error Handling",
       "q": "A task worker crashes in the middle of a video transcoding task. What is the standard recovery?",
       "options": [
         "Regenerate the whole DAG",
@@ -494,6 +545,7 @@
     {
       "id": "c14-38",
       "topic": "Error Handling",
+      "area": "Error Handling",
       "q": "In a video platform, an API server goes down. Why is this easy to recover from?",
       "options": [
         "API servers copy their sessions to a standby server",
@@ -507,6 +559,7 @@
     {
       "id": "c14-39",
       "topic": "Video Streaming",
+      "area": "Wrap Up",
       "q": "How does live streaming differ from streaming pre-uploaded videos?",
       "options": [
         "It needs no encoding, so viewers receive raw video",

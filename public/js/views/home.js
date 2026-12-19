@@ -293,7 +293,7 @@ export function homeView(ctx) {
     'div',
     { class: 'legend' },
     h('span', {}, h('i', { class: 'mastered' }), 'Mastered'),
-    h('span', {}, h('i', { class: 'learning' }), 'Learning'),
+    h('span', {}, h('i', { class: 'learning' }), 'Right'),
     h('span', {}, h('i', { class: 'mistake' }), 'Mistake'),
     h('span', {}, h('i', { class: 'new' }), 'New')
   );

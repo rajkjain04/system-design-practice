@@ -2,10 +2,26 @@
   "book": "sdi",
   "chapter": 1,
   "title": "Scale From Zero To Millions Of Users",
+  "areas": [
+    "Single Server Setup",
+    "Database",
+    "Vertical vs Horizontal Scaling",
+    "Load Balancer",
+    "Database Replication",
+    "Cache",
+    "CDN",
+    "Stateless Web Tier",
+    "Data Centers",
+    "Message Queue",
+    "Logging, Metrics, Automation",
+    "Database Scaling",
+    "Millions of Users and Beyond"
+  ],
   "questions": [
     {
       "id": "c1-01",
       "topic": "Scaling Basics",
+      "area": "Single Server Setup",
       "q": "A user opens www.mysite.com in a browser. What does DNS return?",
       "options": [
         "The IP address of the server",
@@ -20,6 +36,7 @@
     {
       "id": "c1-02",
       "topic": "Scaling Basics",
+      "area": "Database",
       "q": "One server runs both the web app and the database. Why move the database to its own server?",
       "options": [
         "So SQL joins can run across tables",
@@ -33,6 +50,7 @@
     {
       "id": "c1-03",
       "topic": "SQL Vs NoSQL",
+      "area": "Database",
       "q": "Which is NOT a good reason to choose a NoSQL database over a relational one?",
       "options": [
         "The app needs super-low latency",
@@ -46,6 +64,7 @@
     {
       "id": "c1-04",
       "topic": "SQL Vs NoSQL",
+      "area": "Database",
       "q": "Key-value, document and column stores are three of the four NoSQL categories. What is the fourth?",
       "options": [
         "Row stores",
@@ -59,6 +78,7 @@
     {
       "id": "c1-05",
       "topic": "Scaling Basics",
+      "area": "Vertical vs Horizontal Scaling",
       "q": "A low-traffic site runs on one server that is short on memory. What is the simplest fix?",
       "options": [
         "Shard the database by user ID",
@@ -73,6 +93,7 @@
     {
       "id": "c1-06",
       "topic": "Scaling Basics",
+      "area": "Vertical vs Horizontal Scaling",
       "q": "Why do large-scale apps prefer horizontal scaling (adding servers) over vertical scaling?",
       "options": [
         "One server has a hard limit and no failover",
@@ -86,6 +107,7 @@
     {
       "id": "c1-07",
       "topic": "Load Balancer",
+      "area": "Load Balancer",
       "q": "Web servers sit behind a load balancer. Why do they use private IP addresses?",
       "options": [
         "Private IPs make HTTP requests faster",
@@ -99,6 +121,7 @@
     {
       "id": "c1-08",
       "topic": "Load Balancer",
+      "area": "Load Balancer",
       "q": "Two web servers sit behind a load balancer and one goes offline. What happens?",
       "options": [
         "The site is down until that server restarts",
@@ -112,6 +135,7 @@
     {
       "id": "c1-09",
       "topic": "Database Replication",
+      "area": "Database Replication",
       "q": "In master-slave database replication, how are reads and writes split?",
       "options": [
         "Reads go to the master; writes go to the slaves",
@@ -126,6 +150,7 @@
     {
       "id": "c1-10",
       "topic": "Database Replication",
+      "area": "Database Replication",
       "q": "Which benefit does master-slave database replication provide?",
       "options": [
         "Data survives if one database server is destroyed",
@@ -139,6 +164,7 @@
     {
       "id": "c1-11",
       "topic": "Database Replication",
+      "area": "Database Replication",
       "q": "A master database has a single slave, and that slave goes offline. Where do reads go?",
       "options": [
         "To the master, until a new slave is added",
@@ -152,6 +178,7 @@
     {
       "id": "c1-12",
       "topic": "Database Replication",
+      "area": "Database Replication",
       "q": "A master database fails and a slave is promoted to master. What problem can this cause in production?",
       "options": [
         "Rejected writes: a promoted slave is read-only",
@@ -163,8 +190,23 @@
       "explain": "A slave may not have copied the master's latest writes yet, so after promotion some data is missing and must be restored with data recovery scripts. That is why failover is harder in production than on paper."
     },
     {
+      "id": "c1-40",
+      "topic": "Database Replication",
+      "area": "Database Replication",
+      "q": "A master-slave database setup is overloaded by reads, while writes are light. Which change adds read capacity?",
+      "options": [
+        "Send all reads to the master",
+        "Add more slave databases",
+        "Shorten the cache expiration time",
+        "Give the web servers more RAM"
+      ],
+      "answer": 1,
+      "explain": "Slaves serve reads, so each extra slave lets more queries run in parallel; that is why read-heavy systems have more slaves than masters. A shorter cache expiry would send the database even more reads."
+    },
+    {
       "id": "c1-13",
       "topic": "Cache",
+      "area": "Cache",
       "q": "On a cache miss, a web server queries the database and saves the result in the cache. What is this strategy called?",
       "options": [
         "Write-through cache",
@@ -178,6 +220,7 @@
     {
       "id": "c1-14",
       "topic": "Cache",
+      "area": "Cache",
       "q": "For which kind of data is a cache most useful?",
       "options": [
         "Data that is written often but rarely read",
@@ -192,6 +235,7 @@
     {
       "id": "c1-15",
       "topic": "Cache",
+      "area": "Cache",
       "q": "What is the trade-off when setting a cache expiration time (TTL)?",
       "options": [
         "Too short: stale data. Too long: constant database reloads",
@@ -205,6 +249,7 @@
     {
       "id": "c1-16",
       "topic": "Cache",
+      "area": "Cache",
       "q": "Why can a cache end up holding data that no longer matches the database?",
       "options": [
         "Database and cache updates are not one transaction",
@@ -218,6 +263,7 @@
     {
       "id": "c1-17",
       "topic": "Cache",
+      "area": "Cache",
       "q": "Every request depends on one cache server. What is the risk, and the usual fix?",
       "options": [
         "Stale data; set a shorter expiration time",
@@ -231,6 +277,7 @@
     {
       "id": "c1-18",
       "topic": "Cache",
+      "area": "Cache",
       "q": "A cache is full and uses LRU eviction. Which item is removed to make room?",
       "options": [
         "The item that was added to the cache first",
@@ -244,6 +291,7 @@
     {
       "id": "c1-19",
       "topic": "CDN",
+      "area": "CDN",
       "q": "Images and CSS load slowly for users far from your servers. What helps most?",
       "options": [
         "Serving static files from a CDN",
@@ -258,6 +306,7 @@
     {
       "id": "c1-20",
       "topic": "CDN",
+      "area": "CDN",
       "q": "A user requests an image that the CDN has not cached yet. What does the CDN do?",
       "options": [
         "Redirects the user's browser to the origin server",
@@ -271,6 +320,7 @@
     {
       "id": "c1-21",
       "topic": "CDN",
+      "area": "CDN",
       "q": "You replace logo.png, but CDN copies will not expire for days. How do users get the new file right away?",
       "options": [
         "Shorten the TTL for future uploads",
@@ -284,6 +334,7 @@
     {
       "id": "c1-22",
       "topic": "CDN",
+      "area": "CDN",
       "q": "Why should rarely requested files be kept out of a CDN?",
       "options": [
         "CDNs refuse to cache files with few requests",
@@ -297,6 +348,7 @@
     {
       "id": "c1-23",
       "topic": "CDN",
+      "area": "CDN",
       "q": "A CDN has a temporary outage. How should a well-built site cope?",
       "options": [
         "Clients detect it and fetch from the origin",
@@ -310,6 +362,7 @@
     {
       "id": "c1-24",
       "topic": "Stateless Web Tier",
+      "area": "Stateless Web Tier",
       "q": "A user's session lives on one web server, so requests that reach another server fail. How does a stateless web tier avoid this?",
       "options": [
         "The load balancer pins each user to one server",
@@ -323,6 +376,7 @@
     {
       "id": "c1-25",
       "topic": "Stateless Web Tier",
+      "area": "Stateless Web Tier",
       "q": "Sticky sessions send each user to the same web server every time. What is the main downside?",
       "options": [
         "Every request needs an extra shared-store lookup",
@@ -336,6 +390,7 @@
     {
       "id": "c1-26",
       "topic": "Stateless Web Tier",
+      "area": "Stateless Web Tier",
       "q": "Why does a stateless web tier make auto-scaling easy?",
       "options": [
         "Session data no longer has to be stored anywhere",
@@ -349,6 +404,7 @@
     {
       "id": "c1-27",
       "topic": "Data Centers",
+      "area": "Data Centers",
       "q": "What does geoDNS do?",
       "options": [
         "Copies data between data centers",
@@ -363,6 +419,7 @@
     {
       "id": "c1-28",
       "topic": "Data Centers",
+      "area": "Data Centers",
       "q": "One data center fails and its users are sent to another. What must already be in place so they still see their data?",
       "options": [
         "Data replicated across the data centers",
@@ -376,6 +433,7 @@
     {
       "id": "c1-29",
       "topic": "Message Queue",
+      "area": "Message Queue",
       "q": "What is the main benefit of putting a message queue between two services?",
       "options": [
         "Work is finished inside the request, before replying",
@@ -389,6 +447,7 @@
     {
       "id": "c1-30",
       "topic": "Message Queue",
+      "area": "Message Queue",
       "q": "Photo-processing jobs pile up in a message queue faster than workers handle them. What should you do?",
       "options": [
         "Add more producers to publish jobs",
@@ -402,6 +461,7 @@
     {
       "id": "c1-31",
       "topic": "Message Queue",
+      "area": "Message Queue",
       "q": "Which task is the best fit for a message queue and background workers?",
       "options": [
         "Loading a user profile to show a page",
@@ -415,6 +475,7 @@
     {
       "id": "c1-32",
       "topic": "Scaling Basics",
+      "area": "Logging, Metrics, Automation",
       "q": "Every server shows normal CPU, memory and disk I/O, yet daily active users fell by half. Which kind of metric reveals this?",
       "options": [
         "Host-level metrics",
@@ -429,6 +490,7 @@
     {
       "id": "c1-33",
       "topic": "Sharding",
+      "area": "Database Scaling",
       "q": "In a sharded database, what is true of every shard?",
       "options": [
         "It holds a full copy of the whole dataset",
@@ -442,6 +504,7 @@
     {
       "id": "c1-35",
       "topic": "Sharding",
+      "area": "Database Scaling",
       "q": "Which is one of the most important criteria for a good sharding key?",
       "options": [
         "It is the column that is updated most often",
@@ -455,6 +518,7 @@
     {
       "id": "c1-36",
       "topic": "Sharding",
+      "area": "Database Scaling",
       "q": "A shard is full, so data must be moved to new shards. Which technique is commonly used to ease this?",
       "options": [
         "Denormalization",
@@ -468,6 +532,7 @@
     {
       "id": "c1-37",
       "topic": "Sharding",
+      "area": "Database Scaling",
       "q": "In a sharded social app, a few hugely popular accounts overload one shard with reads. What is a common fix?",
       "options": [
         "Give each such account its own shard",
@@ -481,6 +546,7 @@
     {
       "id": "c1-38",
       "topic": "Sharding",
+      "area": "Database Scaling",
       "q": "After a database is sharded, joins across shards become hard. What is the common workaround?",
       "options": [
         "Send every join query to the master",
@@ -492,34 +558,9 @@
       "explain": "Denormalizing stores related data together, with some duplication, so a query needs just one table on one shard. The price is extra storage and more work on every write to keep the copies in step."
     },
     {
-      "id": "c1-39",
-      "topic": "Scaling Basics",
-      "q": "Which is NOT part of the usual playbook for scaling a site to millions of users?",
-      "options": [
-        "Caching data as much as you can",
-        "Hosting static assets on a CDN",
-        "Keeping sessions on the web servers",
-        "Building redundancy at every tier"
-      ],
-      "answer": 2,
-      "explain": "Sessions stored on web servers make them stateful; the playbook keeps the web tier stateless. The rest: redundancy at every tier, heavy caching, multiple data centers, static assets on a CDN, a sharded data tier, tiers split into services, monitoring and automation."
-    },
-    {
-      "id": "c1-40",
-      "topic": "Database Replication",
-      "q": "A master-slave database setup is overloaded by reads, while writes are light. Which change adds read capacity?",
-      "options": [
-        "Send all reads to the master",
-        "Add more slave databases",
-        "Shorten the cache expiration time",
-        "Give the web servers more RAM"
-      ],
-      "answer": 1,
-      "explain": "Slaves serve reads, so each extra slave lets more queries run in parallel; that is why read-heavy systems have more slaves than masters. A shorter cache expiry would send the database even more reads."
-    },
-    {
       "id": "c1-41",
       "topic": "Sharding",
+      "area": "Database Scaling",
       "q": "A user table is sharded by user_id % 4. A fifth shard is added, so the function becomes user_id % 5. What happens?",
       "options": [
         "Most users map to a different shard and must move",
@@ -529,6 +570,20 @@
       ],
       "answer": 0,
       "explain": "Changing the function remaps almost everyone: user 14 goes from shard 2 (14 % 4) to shard 4 (14 % 5). About 4 in 5 users move, so resharding is costly; consistent hashing exists to keep that share small."
+    },
+    {
+      "id": "c1-39",
+      "topic": "Scaling Basics",
+      "area": "Millions of Users and Beyond",
+      "q": "Which is NOT part of the usual playbook for scaling a site to millions of users?",
+      "options": [
+        "Caching data as much as you can",
+        "Hosting static assets on a CDN",
+        "Keeping sessions on the web servers",
+        "Building redundancy at every tier"
+      ],
+      "answer": 2,
+      "explain": "Sessions stored on web servers make them stateful; the playbook keeps the web tier stateless. The rest: redundancy at every tier, heavy caching, multiple data centers, static assets on a CDN, a sharded data tier, tiers split into services, monitoring and automation."
     }
   ]
 }

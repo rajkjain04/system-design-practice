@@ -1,0 +1,1395 @@
+{
+  "book": "hi",
+  "chapter": 22,
+  "title": "Payment System",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Initiate Payments",
+    "HLD: Card Payments",
+    "HLD: Status Updates",
+    "Deep Dive: Merchant Auth",
+    "Deep Dive: Card Data Security",
+    "Deep Dive: Durability & Audit",
+    "Deep Dive: Transaction Safety",
+    "Deep Dive: Scaling",
+    "Deep Dive: Webhooks"
+  ],
+  "questions": [
+    {
+      "id": "h22-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is a core functional requirement of a Stripe-like payment system?",
+      "options": [
+        "Initiate payments",
+        "Merchants issue refunds",
+        "Customers save cards",
+        "Merchants get payouts"
+      ],
+      "answer": 0,
+      "explain": "Core: merchants initiate payments, users pay by card, merchants see status. Refunds, saved cards and payouts are out of scope.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which payment method is in scope for the core design?",
+      "options": [
+        "Bank transfers",
+        "Digital wallets",
+        "Cryptocurrency",
+        "Card payments"
+      ],
+      "answer": 3,
+      "explain": "Cards only. Alternative methods like bank transfers and wallets are below the line.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Recurring subscription payments are a core requirement of the payment system.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Subscriptions are explicitly out of scope, along with refunds, saved cards, reports and payouts."
+    },
+    {
+      "id": "h22-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What peak load should the payment system handle?",
+      "options": [
+        "About 100 TPS",
+        "About 1,000 TPS",
+        "About 10,000 TPS",
+        "About 1 million TPS"
+      ],
+      "answer": 2,
+      "explain": "Roughly 10k transactions per second at peak, with bursts like holiday sales.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is NOT one of the core non-functional requirements?",
+      "options": [
+        "High security",
+        "Durability and auditability",
+        "Transaction safety",
+        "Global regulations"
+      ],
+      "answer": 3,
+      "explain": "Regulations across regions are below the line. The core four: security, durability/audit, transaction safety, scale."
+    },
+    {
+      "id": "h22-06",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Bursty traffic, such as holiday sales, is part of the scalability requirement.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The system must scale to 10k+ TPS and handle bursty patterns like holiday spikes."
+    },
+    {
+      "id": "h22-07",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which entity tracks a merchant's intent to collect an amount through its whole lifecycle?",
+      "options": [
+        "PaymentIntent",
+        "Transaction",
+        "Merchant",
+        "LedgerEntry"
+      ],
+      "answer": 0,
+      "explain": "The PaymentIntent owns the payment state machine and enforces idempotency for retries.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-08",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "What is the relationship between PaymentIntent and Transaction?",
+      "options": [
+        "One-to-one",
+        "Many-to-one",
+        "Many-to-many",
+        "One-to-many"
+      ],
+      "answer": 3,
+      "explain": "One PaymentIntent can have many Transactions: retries, partial payments, refunds.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-09",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "A card is declined, and the merchant retries with the same PaymentIntent. What is created?",
+      "options": [
+        "A new PaymentIntent",
+        "A new Transaction",
+        "A new Merchant record",
+        "Nothing new"
+      ],
+      "answer": 1,
+      "explain": "The PaymentIntent stays the same; each attempt gets its own Transaction."
+    },
+    {
+      "id": "h22-10",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "How is a refund recorded in this model?",
+      "options": [
+        "A negative Transaction",
+        "Delete the charge row",
+        "Edit the charge amount",
+        "New PaymentIntent"
+      ],
+      "answer": 0,
+      "explain": "A refund is a new Transaction with a negative amount, linked to the original PaymentIntent."
+    },
+    {
+      "id": "h22-11",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which entity stores API keys and bank account details?",
+      "options": [
+        "Merchant",
+        "PaymentIntent",
+        "Transaction",
+        "Webhook"
+      ],
+      "answer": 0,
+      "explain": "The Merchant entity holds identity, bank info and API keys."
+    },
+    {
+      "id": "h22-12",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which is NOT a Transaction type?",
+      "options": [
+        "Charge",
+        "Refund",
+        "Dispute",
+        "Subscription"
+      ],
+      "answer": 3,
+      "explain": "Transaction types are Charge, Refund, Dispute and Payout. Only Charges are in scope."
+    },
+    {
+      "id": "h22-13",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Merchants must manage each Transaction themselves to get a payment's status.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Merchants just create a PaymentIntent; the system handles Transactions internally and shows one simple status."
+    },
+    {
+      "id": "h22-14",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Collapsing Charge, Refund, Dispute and Payout into one Transaction entity is a simplification for the interview.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Production systems split them out, plus double-entry ledger rows. One polymorphic Transaction keeps the model tight."
+    },
+    {
+      "id": "h22-15",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which call creates a new payment?",
+      "options": [
+        "GET /payment-intents",
+        "POST /merchants",
+        "PUT /transactions",
+        "POST /payment-intents"
+      ],
+      "answer": 3,
+      "explain": "POST /payment-intents with amount, currency and description returns a paymentIntentId.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-16",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Why is the amount sent as amountInCents, like 2499?",
+      "options": [
+        "Shorter JSON",
+        "Required by HTTPS",
+        "No float rounding",
+        "Hides the real price"
+      ],
+      "answer": 2,
+      "explain": "Whole cents avoid floating-point rounding errors with money."
+    },
+    {
+      "id": "h22-17",
+      "topic": "Payment Flow",
+      "area": "HLD: Initiate Payments",
+      "q": "What does the API Gateway do in the payment flow?",
+      "options": [
+        "Charges the card",
+        "Auth and routing",
+        "Stores PaymentIntents",
+        "Settles with banks"
+      ],
+      "answer": 1,
+      "explain": "The gateway authenticates merchants, rate limits and routes to services.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-18",
+      "topic": "Payment Flow",
+      "area": "HLD: Initiate Payments",
+      "q": "What status does a new PaymentIntent start with?",
+      "options": [
+        "pending",
+        "authorized",
+        "created",
+        "captured"
+      ],
+      "answer": 2,
+      "explain": "The service stores it as \"created\" and returns its ID.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-19",
+      "topic": "Payment Flow",
+      "area": "HLD: Initiate Payments",
+      "q": "Creating a PaymentIntent charges the customer's card.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "No money moves yet. It only records the merchant's intent to collect."
+    },
+    {
+      "id": "h22-20",
+      "topic": "Payment Flow",
+      "area": "HLD: Initiate Payments",
+      "q": "What does the merchant typically do with the returned PaymentIntent ID?",
+      "options": [
+        "Email it to the bank",
+        "Store it as an API key",
+        "Pass it to checkout code",
+        "Discard it after creation"
+      ],
+      "answer": 2,
+      "explain": "The ID is embedded in the checkout page and used when card details are collected."
+    },
+    {
+      "id": "h22-21",
+      "topic": "Payment Flow",
+      "area": "HLD: Card Payments",
+      "q": "Why is card payment processing inherently asynchronous?",
+      "options": [
+        "HTTP is asynchronous",
+        "Databases are slow",
+        "Merchants batch orders",
+        "Network steps take days"
+      ],
+      "answer": 3,
+      "explain": "Authorization is just the first step; fraud checks, settlement and chargebacks can take minutes to days.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-22",
+      "topic": "Payment Flow",
+      "area": "HLD: Card Payments",
+      "q": "Which service talks directly to Visa and Mastercard?",
+      "options": [
+        "API Gateway",
+        "PaymentIntent Service",
+        "Webhook Service",
+        "Transaction Service"
+      ],
+      "answer": 3,
+      "explain": "The Transaction Service manages transaction records and the payment network connection."
+    },
+    {
+      "id": "h22-23",
+      "topic": "Payment Flow",
+      "area": "HLD: Card Payments",
+      "q": "What status does a new transaction record get before the network replies?",
+      "options": [
+        "succeeded",
+        "pending",
+        "failed",
+        "captured"
+      ],
+      "answer": 1,
+      "explain": "It is written as \"pending\", then updated as the network responds."
+    },
+    {
+      "id": "h22-24",
+      "topic": "Payment Flow",
+      "area": "HLD: Card Payments",
+      "q": "After the first approval, the Transaction Service keeps listening for network callbacks.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Later changes like settlement or chargebacks arrive as callbacks and update the records."
+    },
+    {
+      "id": "h22-25",
+      "topic": "Payment Flow",
+      "area": "HLD: Card Payments",
+      "q": "Why combine record keeping and network calls in one Transaction Service?",
+      "options": [
+        "Card networks require it",
+        "Fewer network hops",
+        "It removes PCI needs",
+        "It doubles throughput"
+      ],
+      "answer": 1,
+      "explain": "One service owns both, cutting network hops while staying PCI compliant inside it."
+    },
+    {
+      "id": "h22-26",
+      "topic": "Payment Flow",
+      "area": "HLD: Card Payments",
+      "q": "How do payment processors connect to card networks?",
+      "options": [
+        "Public REST APIs",
+        "Email batches",
+        "Plain HTTP webhooks",
+        "Private networks"
+      ],
+      "answer": 3,
+      "explain": "Private networks, HSMs, leased lines, mutual TLS and formats like ISO 8583."
+    },
+    {
+      "id": "h22-27",
+      "topic": "Payment Flow",
+      "area": "HLD: Card Payments",
+      "q": "The Transaction Service updates the PaymentIntent's status as the transaction progresses.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The PaymentIntent tracks the overall status, and the Transaction Service updates it as the network responds."
+    },
+    {
+      "id": "h22-28",
+      "topic": "Status Updates",
+      "area": "HLD: Status Updates",
+      "q": "Why do merchants need payment status?",
+      "options": [
+        "To set prices",
+        "To trigger fulfillment",
+        "To rotate API keys",
+        "To pick a card network"
+      ],
+      "answer": 1,
+      "explain": "Success means ship or grant access; failure means notify the customer or try another method.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-29",
+      "topic": "Status Updates",
+      "area": "HLD: Status Updates",
+      "q": "Which service answers status checks?",
+      "options": [
+        "A new Status Service",
+        "The PaymentIntent Service",
+        "The Transaction Service",
+        "The Reconciliation Service"
+      ],
+      "answer": 1,
+      "explain": "It already owns PaymentIntents, so no separate status service is needed."
+    },
+    {
+      "id": "h22-30",
+      "topic": "Status Updates",
+      "area": "HLD: Status Updates",
+      "q": "Which is NOT one of the basic PaymentIntent statuses?",
+      "options": [
+        "archived",
+        "processing",
+        "succeeded",
+        "failed"
+      ],
+      "answer": 0,
+      "explain": "Basic statuses: created, processing, succeeded, failed (with a reason)."
+    },
+    {
+      "id": "h22-31",
+      "topic": "Status Updates",
+      "area": "HLD: Status Updates",
+      "q": "What is the main weakness of polling for status?",
+      "options": [
+        "Exposes card numbers",
+        "Cannot show failures",
+        "Not real-time",
+        "Breaks idempotency"
+      ],
+      "answer": 2,
+      "explain": "Polling adds delay and many repeated calls; webhooks push changes instead."
+    },
+    {
+      "id": "h22-32",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "What are the two security questions for a payment system?",
+      "options": [
+        "Is it fast; is it cheap",
+        "Is it sharded; is it cached",
+        "Is it REST; is it gRPC",
+        "Who is calling; is card data safe"
+      ],
+      "answer": 3,
+      "explain": "Verify the merchant is who they claim, and protect customers' personal data.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-33",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "What do most payment systems use to identify merchants?",
+      "options": [
+        "Usernames and passwords",
+        "API keys",
+        "IP allowlists only",
+        "Browser cookies"
+      ],
+      "answer": 1,
+      "explain": "Merchants send an API key with each request; the gateway looks it up.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-34",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "What is the main weakness of static API keys?",
+      "options": [
+        "Stolen keys can be replayed",
+        "They are too slow",
+        "They expire every hour",
+        "They need a database per merchant"
+      ],
+      "answer": 0,
+      "explain": "Nothing stops an intercepted key from being reused indefinitely."
+    },
+    {
+      "id": "h22-35",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "Static API keys alone are acceptable for a system that moves money.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Replay and leakage risks are unacceptable; request signing is the great solution."
+    },
+    {
+      "id": "h22-36",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "In request signing, what does the private secret key do?",
+      "options": [
+        "Identifies the merchant",
+        "Encrypts card numbers",
+        "Names the webhook URL",
+        "Signs each request"
+      ],
+      "answer": 3,
+      "explain": "The public key identifies the merchant; the secret creates a signature over the request."
+    },
+    {
+      "id": "h22-37",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "Where must the merchant keep its secret key?",
+      "options": [
+        "On its server only",
+        "In client-side JavaScript",
+        "In the mobile app",
+        "In the URL query string"
+      ],
+      "answer": 0,
+      "explain": "Never in client code, where anyone could read it."
+    },
+    {
+      "id": "h22-38",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "What stops an attacker from replaying a signed request later?",
+      "options": [
+        "HTTPS alone",
+        "Timestamp plus nonce",
+        "A longer API key",
+        "Rate limiting"
+      ],
+      "answer": 1,
+      "explain": "Old timestamps fall outside the window and used nonces are rejected."
+    },
+    {
+      "id": "h22-39",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "Which algorithm family is used to sign requests with a shared secret?",
+      "options": [
+        "RSA encryption",
+        "HMAC (SHA-256)",
+        "MD5 checksum",
+        "Base64 encoding"
+      ],
+      "answer": 1,
+      "explain": "HMAC proves the sender has the secret and the body was not changed."
+    },
+    {
+      "id": "h22-40",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "HMAC request signing gives both authenticity and integrity.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It proves who sent the request and that the data was not tampered with."
+    },
+    {
+      "id": "h22-41",
+      "topic": "Authentication",
+      "area": "Deep Dive: Merchant Auth",
+      "q": "How wide is a typical allowed timestamp window for signed requests?",
+      "options": [
+        "5-15 minutes",
+        "5-15 seconds",
+        "1-2 hours",
+        "24 hours"
+      ],
+      "answer": 0,
+      "explain": "Requests older than the window are rejected; nonces are checked within it."
+    },
+    {
+      "id": "h22-42",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "Why is collecting card data on merchant servers the bad option?",
+      "options": [
+        "Wider attack surface",
+        "It is too slow",
+        "Cards get declined more",
+        "It breaks idempotency"
+      ],
+      "answer": 0,
+      "explain": "Any vulnerable merchant exposes card data, and merchants carry huge liability."
+    },
+    {
+      "id": "h22-43",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "Card data should never touch the merchant's servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is best practice and a PCI DSS requirement.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-44",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "Which standard governs how card data must be handled?",
+      "options": [
+        "SOC 2",
+        "HIPAA",
+        "PCI DSS",
+        "GDPR"
+      ],
+      "answer": 2,
+      "explain": "PCI DSS (Payment Card Industry Data Security Standard).",
+      "level": "easy"
+    },
+    {
+      "id": "h22-45",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "How does the good solution keep card data off merchant servers?",
+      "options": [
+        "A merchant-hosted form",
+        "Emailing card details",
+        "A server-side proxy",
+        "Our hosted iframe"
+      ],
+      "answer": 3,
+      "explain": "Our JavaScript SDK loads an iframe; card data goes straight to our servers."
+    },
+    {
+      "id": "h22-46",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "What stops merchant page code from reading inside the payment iframe?",
+      "options": [
+        "Same-origin policy",
+        "CORS headers",
+        "TLS certificates",
+        "Rate limiting"
+      ],
+      "answer": 0,
+      "explain": "The browser blocks scripts from one origin reading another origin's frame."
+    },
+    {
+      "id": "h22-47",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "Which is a weakness of iframe isolation alone?",
+      "options": [
+        "Card data hits merchant servers",
+        "No PCI scope reduction",
+        "Only HTTPS protects the data",
+        "Requires a mobile app"
+      ],
+      "answer": 2,
+      "explain": "If the iframe is compromised, data protected only by HTTPS could be exposed."
+    },
+    {
+      "id": "h22-48",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "An iframe payment form offers full styling freedom with no mobile issues.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It limits customization and can cause usability problems on mobile browsers."
+    },
+    {
+      "id": "h22-49",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "In the great solution, where is card data first encrypted?",
+      "options": [
+        "At the merchant server",
+        "At the API gateway",
+        "Only at rest in the DB",
+        "In the browser"
+      ],
+      "answer": 3,
+      "explain": "The SDK encrypts with our public key before data leaves the device."
+    },
+    {
+      "id": "h22-50",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "Where is the private key that decrypts card data stored?",
+      "options": [
+        "In the JavaScript SDK",
+        "In HSMs",
+        "On merchant servers",
+        "In the Kafka log"
+      ],
+      "answer": 1,
+      "explain": "HSMs protect the private key used to decrypt on our side."
+    },
+    {
+      "id": "h22-51",
+      "topic": "Card Security",
+      "area": "Deep Dive: Card Data Security",
+      "q": "If a merchant site is compromised under iframe + encryption, the attacker can read card numbers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They only get data encrypted with our public key, which they cannot decrypt."
+    },
+    {
+      "id": "h22-52",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "What is the worst thing a payment system can do?",
+      "options": [
+        "Respond slowly",
+        "Reject a bad card",
+        "Lose data",
+        "Show a stale status"
+      ],
+      "answer": 2,
+      "explain": "Lost records are a financial and legal disaster.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-53",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "Why must you keep the full history, not just current state?",
+      "options": [
+        "To save disk space",
+        "Proof for disputes",
+        "To speed up reads",
+        "To avoid indexes"
+      ],
+      "answer": 1,
+      "explain": "Disputes and audits need the sequence: initiated, authorized, captured, refunded.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-54",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "What is lost when you UPDATE the status in place?",
+      "options": [
+        "The current status",
+        "The history",
+        "ACID guarantees",
+        "The primary key"
+      ],
+      "answer": 1,
+      "explain": "The old state and when it changed are overwritten."
+    },
+    {
+      "id": "h22-55",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "Daily backups plus logs make in-place updates good enough for audits.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Backups restore data but cannot show which records a bug changed or the full change history auditors need."
+    },
+    {
+      "id": "h22-56",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "A bad deploy wrongly updates statuses in a current-state-only database. What happens?",
+      "options": [
+        "Rows auto-revert",
+        "The DB rejects writes",
+        "Silent corruption",
+        "Kafka replays them"
+      ],
+      "answer": 2,
+      "explain": "The original values are gone; you may not even know which rows changed."
+    },
+    {
+      "id": "h22-57",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "In the audit-table approach, how are audit rows treated?",
+      "options": [
+        "Updated in place",
+        "Deleted after a day",
+        "Append-only",
+        "Cached only"
+      ],
+      "answer": 2,
+      "explain": "Never UPDATE or DELETE them; DB permissions can enforce insert-only."
+    },
+    {
+      "id": "h22-58",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "What is the main risk of separate audit tables?",
+      "options": [
+        "Audits become mutable",
+        "Forgotten audit inserts",
+        "Reads cannot use indexes",
+        "Cards get double-charged"
+      ],
+      "answer": 1,
+      "explain": "Every write path must remember both steps; one miss silently loses history."
+    },
+    {
+      "id": "h22-59",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "Keeping years of audit history in the 10k TPS operational database is a drawback of audit tables.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It couples audit and operational loads, so neither can be optimized separately."
+    },
+    {
+      "id": "h22-60",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "How does Change Data Capture find changes?",
+      "options": [
+        "Tails the WAL",
+        "Polls every table",
+        "Gets calls from app code",
+        "Scans backups nightly"
+      ],
+      "answer": 0,
+      "explain": "CDC tails the WAL or oplog, capturing every committed change."
+    },
+    {
+      "id": "h22-61",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "Why is CDC safer than app-written audit records?",
+      "options": [
+        "It is faster to code",
+        "It uses less disk",
+        "It skips commits",
+        "DB-level capture"
+      ],
+      "answer": 3,
+      "explain": "If a change commits, it appears in the stream; no code has to remember."
+    },
+    {
+      "id": "h22-62",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "Where does CDC publish change events?",
+      "options": [
+        "Redis",
+        "The API gateway",
+        "Kafka",
+        "A read replica"
+      ],
+      "answer": 2,
+      "explain": "Kafka holds the append-only log of every state change.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-63",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "Each CDC event includes the row's before and after state.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Events carry full before/after state, so consumers see each transition."
+    },
+    {
+      "id": "h22-64",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "Where do events go for long-term retention past Kafka's window?",
+      "options": [
+        "The operational DB",
+        "Object storage",
+        "Redis",
+        "Merchant servers"
+      ],
+      "answer": 1,
+      "explain": "Kafka keeps days to weeks; events are flushed to S3 for years of audits."
+    },
+    {
+      "id": "h22-65",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "CDC is a single point of failure. Which is a fix?",
+      "options": [
+        "Turn off the WAL",
+        "Write audits by hand",
+        "One bigger CDC server",
+        "Redundant CDC readers"
+      ],
+      "answer": 3,
+      "explain": "Run several CDC readers into separate Kafka clusters, alert on lag, replay from DB logs."
+    },
+    {
+      "id": "h22-66",
+      "topic": "Auditability",
+      "area": "Deep Dive: Durability & Audit",
+      "q": "With CDC, the operational DB still needs its own audit tables.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "No audit tables needed: audit, analytics and reconciliation consume the event stream."
+    },
+    {
+      "id": "h22-67",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "What is the most dangerous risk with async payment networks?",
+      "options": [
+        "Slow dashboards",
+        "Double-charging",
+        "Large logs",
+        "Stale caches"
+      ],
+      "answer": 1,
+      "explain": "A timeout plus a retry can charge the customer twice.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-68",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "A charge request times out. What do you know about the payment?",
+      "options": [
+        "Nothing yet",
+        "It failed",
+        "It succeeded",
+        "It was refunded"
+      ],
+      "answer": 0,
+      "explain": "Timeouts create uncertainty: the bank may have approved and the reply got lost.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-69",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "Treating a payment network timeout as a failure is safe if you retry.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The first charge may have gone through, so a retry can double-charge."
+    },
+    {
+      "id": "h22-70",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "A bank approves, but the response is lost and we report \"failed\". What is the risk?",
+      "options": [
+        "Merchant is paid twice",
+        "Paid, nothing shipped",
+        "Card number leaks",
+        "The DB deadlocks"
+      ],
+      "answer": 1,
+      "explain": "The card is charged, but the merchant never ships."
+    },
+    {
+      "id": "h22-71",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "In the good solution, how is a timed-out payment marked?",
+      "options": [
+        "Failed, ask to retry",
+        "Succeeded by default",
+        "Canceled and refunded",
+        "Pending verification"
+      ],
+      "answer": 3,
+      "explain": "A new pending_verification status marks it uncertain; a background job checks the network later."
+    },
+    {
+      "id": "h22-72",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "How does the good solution stop duplicate charges on merchant retries?",
+      "options": [
+        "Longer timeouts",
+        "A bigger database",
+        "Idempotency keys",
+        "Rejecting all retries"
+      ],
+      "answer": 2,
+      "explain": "A unique constraint on (merchant ID, idempotency key) returns the existing payment on retry."
+    },
+    {
+      "id": "h22-73",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "What is kept for each attempt so its outcome can be checked later?",
+      "options": [
+        "The customer's CVC",
+        "The network reference ID",
+        "The merchant's secret key",
+        "The full card number"
+      ],
+      "answer": 1,
+      "explain": "The recorded reference ID lets a background job ask the network what happened."
+    },
+    {
+      "id": "h22-74",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "What is the main problem with pending states plus manual reconciliation?",
+      "options": [
+        "Manual toil",
+        "Double charges",
+        "Lost card data",
+        "No audit trail"
+      ],
+      "answer": 0,
+      "explain": "Staff must check pending payments against bank files daily; peaks like Black Friday overwhelm it."
+    },
+    {
+      "id": "h22-75",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "In the great solution, what happens before calling the payment network?",
+      "options": [
+        "Mark it succeeded",
+        "Record the attempt",
+        "Notify the merchant",
+        "Refund the customer"
+      ],
+      "answer": 1,
+      "explain": "Write the intention first, which also emits a CDC event."
+    },
+    {
+      "id": "h22-76",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "In the great solution, a timeout updates the attempt to \"timeout\", which emits a CDC event.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The reconciliation service consumes timeout events and checks the network."
+    },
+    {
+      "id": "h22-77",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "Who resolves timed-out attempts in the great solution?",
+      "options": [
+        "Reconciliation service",
+        "The merchant",
+        "The customer",
+        "A finance team, by hand"
+      ],
+      "answer": 0,
+      "explain": "It queries the network by reference ID automatically."
+    },
+    {
+      "id": "h22-78",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "What do networks provide as the definitive record of processed transactions?",
+      "options": [
+        "Reconciliation files",
+        "Webhook logs",
+        "Merchant receipts",
+        "Server access logs"
+      ],
+      "answer": 0,
+      "explain": "Batch files, delivered daily or hourly, are the authoritative record."
+    },
+    {
+      "id": "h22-79",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "With async payment networks, what should the system be designed for?",
+      "options": [
+        "No consistency",
+        "Single-node only",
+        "Eventual consistency",
+        "Synchronous 2PC with banks"
+      ],
+      "answer": 2,
+      "explain": "Uncertainty is inevitable; design to reach the right state eventually."
+    },
+    {
+      "id": "h22-80",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "In a two-phase event model, what is emitted after the DB write succeeds?",
+      "options": [
+        "Transaction Created",
+        "Payment Refunded",
+        "Merchant Updated",
+        "Transaction Completed"
+      ],
+      "answer": 3,
+      "explain": "Created comes before the write; Completed after it."
+    },
+    {
+      "id": "h22-81",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "On retry, the DB write already happened but the Completed event is missing. What is needed?",
+      "options": [
+        "Re-emit the event",
+        "Retry the whole charge",
+        "Refund the customer",
+        "Delete the row"
+      ],
+      "answer": 0,
+      "explain": "Comparing the Created event to DB state shows only the event must be resent."
+    },
+    {
+      "id": "h22-100",
+      "topic": "Transaction Safety",
+      "area": "Deep Dive: Transaction Safety",
+      "q": "An explicit decline from the payment network should be handled the same way as a timeout.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A decline is a known outcome: mark the attempt failed with the reason. A timeout is unknown, so it goes to reconciliation."
+    },
+    {
+      "id": "h22-82",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "How do the stateless services scale?",
+      "options": [
+        "Bigger single server",
+        "Sharding by card number",
+        "Add more instances",
+        "One per merchant"
+      ],
+      "answer": 2,
+      "explain": "Add instances behind load balancers; no need to draw it.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-83",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "Roughly how many messages per second can one Kafka partition handle?",
+      "options": [
+        "50-100",
+        "500-1,000",
+        "5,000-10,000",
+        "1-5 million"
+      ],
+      "answer": 2,
+      "explain": "So 10k TPS needs a few partitions, likely 3-5."
+    },
+    {
+      "id": "h22-84",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "What should Kafka topics be partitioned by?",
+      "options": [
+        "currency",
+        "timestamp",
+        "card network",
+        "payment_intent_id"
+      ],
+      "answer": 3,
+      "explain": "Keeps each payment's events in order while different payments run in parallel."
+    },
+    {
+      "id": "h22-85",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "Partitioning Kafka by payment_intent_id keeps events in order across all payments globally.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Order is kept only within one PaymentIntent; different PaymentIntents are processed in parallel across partitions."
+    },
+    {
+      "id": "h22-86",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "What Kafka replication factor is suggested?",
+      "options": [
+        "1",
+        "3",
+        "2",
+        "10"
+      ],
+      "answer": 1,
+      "explain": "Three copies across brokers survive a broker failure."
+    },
+    {
+      "id": "h22-87",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "What should the database be sharded by?",
+      "options": [
+        "status",
+        "merchant_id",
+        "currency",
+        "created date"
+      ],
+      "answer": 1,
+      "explain": "Sharding by merchant spreads load and keeps a merchant's data together."
+    },
+    {
+      "id": "h22-88",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "About 10k writes/s is easy for any database, with no special planning.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is near the edge of a well-tuned PostgreSQL, so sharding by merchant_id helps."
+    },
+    {
+      "id": "h22-89",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "At 10k rows/s of ~500 bytes, about how much data per day?",
+      "options": [
+        "About 5 GB",
+        "About 50 TB",
+        "About 500 GB",
+        "About 5 MB"
+      ],
+      "answer": 2,
+      "explain": "10,000 x 500 B = 5 MB/s; x ~100,000 s/day = ~500 GB/day."
+    },
+    {
+      "id": "h22-90",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "At ~500 GB per day, roughly how much data per year?",
+      "options": [
+        "About 18 TB",
+        "About 1.8 PB",
+        "About 2 TB",
+        "About 180 TB"
+      ],
+      "answer": 3,
+      "explain": "500 GB x 365 days = about 182 TB, so roughly 180 TB a year."
+    },
+    {
+      "id": "h22-91",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "Where should transactions older than a few months go?",
+      "options": [
+        "Deleted forever",
+        "Redis",
+        "Cold storage",
+        "Merchant servers"
+      ],
+      "answer": 2,
+      "explain": "Archive them to stay accessible for audits without slowing the operational DB."
+    },
+    {
+      "id": "h22-92",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
+      "q": "Most payment queries are reads, so read replicas and a cache help.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Status checks and reports are reads; replicas and Redis for recent statuses spread load."
+    },
+    {
+      "id": "h22-93",
+      "topic": "Webhooks",
+      "area": "Deep Dive: Webhooks",
+      "q": "What do webhooks give merchants?",
+      "options": [
+        "Card encryption",
+        "Push updates",
+        "Faster checkout",
+        "Database backups"
+      ],
+      "answer": 1,
+      "explain": "We POST to the merchant's callback URL when a subscribed event happens.",
+      "level": "easy"
+    },
+    {
+      "id": "h22-94",
+      "topic": "Webhooks",
+      "area": "Deep Dive: Webhooks",
+      "q": "Webhooks are server-to-server, unlike WebSockets or SSE.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Our server calls the merchant's server; WebSockets and SSE push to browsers or apps."
+    },
+    {
+      "id": "h22-95",
+      "topic": "Webhooks",
+      "area": "Deep Dive: Webhooks",
+      "q": "Besides a callback URL, what does a merchant give to set up webhooks?",
+      "options": [
+        "Their secret API key",
+        "Customer card numbers",
+        "A WebSocket port",
+        "Event types"
+      ],
+      "answer": 3,
+      "explain": "They choose which events to be notified about."
+    },
+    {
+      "id": "h22-96",
+      "topic": "Webhooks",
+      "area": "Deep Dive: Webhooks",
+      "q": "Where does the Webhook Service get its events?",
+      "options": [
+        "Polling the merchant",
+        "Card network callbacks",
+        "Customer browsers",
+        "The CDC Kafka stream"
+      ],
+      "answer": 3,
+      "explain": "It consumes the same Kafka stream as reconciliation and other consumers."
+    },
+    {
+      "id": "h22-97",
+      "topic": "Webhooks",
+      "area": "Deep Dive: Webhooks",
+      "q": "How can a merchant verify a webhook really came from us?",
+      "options": [
+        "Check the sender IP only",
+        "Check its signature",
+        "Call the customer",
+        "Trust the payload"
+      ],
+      "answer": 1,
+      "explain": "We sign payloads with a shared secret; the merchant verifies it."
+    },
+    {
+      "id": "h22-98",
+      "topic": "Webhooks",
+      "area": "Deep Dive: Webhooks",
+      "q": "How should failed webhook deliveries be retried?",
+      "options": [
+        "Immediately, forever",
+        "Never",
+        "Once a day",
+        "Exponential backoff"
+      ],
+      "answer": 3,
+      "explain": "E.g. 5s, 25s, 125s, up to about an hour."
+    },
+    {
+      "id": "h22-99",
+      "topic": "Webhooks",
+      "area": "Deep Dive: Webhooks",
+      "q": "What should the merchant return to stop webhook retries?",
+      "options": [
+        "A 2xx status",
+        "A 500 error",
+        "A redirect",
+        "No response"
+      ],
+      "answer": 0,
+      "explain": "A 2xx acknowledges receipt; anything else may be retried."
+    }
+  ]
+}

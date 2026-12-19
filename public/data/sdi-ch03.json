@@ -2,10 +2,21 @@
   "book": "sdi",
   "chapter": 3,
   "title": "A Framework For System Design Interviews",
+  "areas": [
+    "Introduction",
+    "A 4-Step Process",
+    "Understand the Problem & Scope",
+    "High-Level Design & Buy-In",
+    "Design Deep Dive",
+    "Wrap Up",
+    "Dos and Don'ts",
+    "Time Allocation"
+  ],
   "questions": [
     {
       "id": "c3-01",
       "topic": "Interview Goals",
+      "area": "Introduction",
       "q": "What does a system design interview mainly simulate?",
       "options": [
         "A quiz on distributed systems facts",
@@ -20,6 +31,7 @@
     {
       "id": "c3-02",
       "topic": "Interview Goals",
+      "area": "Introduction",
       "q": "In a system design interview, what matters more than the final design?",
       "options": [
         "How closely it matches the real product",
@@ -33,6 +45,7 @@
     {
       "id": "c3-03",
       "topic": "Interview Goals",
+      "area": "Introduction",
       "q": "Besides technical skill, what does a system design interview reveal about a candidate?",
       "options": [
         "Teamwork, calm under pressure, handling ambiguity",
@@ -46,6 +59,7 @@
     {
       "id": "c3-04",
       "topic": "Interview Goals",
+      "area": "Introduction",
       "q": "Why is over-engineering a red flag in a system design interview?",
       "options": [
         "It shows a lack of technical depth",
@@ -59,6 +73,7 @@
     {
       "id": "c3-05",
       "topic": "Interview Goals",
+      "area": "Introduction",
       "q": "In a system design interview, one of your design choices is challenged. What is the best response?",
       "options": [
         "Weigh the point and discuss the trade-offs",
@@ -72,6 +87,7 @@
     {
       "id": "c3-06",
       "topic": "Steps and Timing",
+      "area": "A 4-Step Process",
       "q": "What is the usual order of stages in a system design interview?",
       "options": [
         "High-level design, scope, deep dive, wrap-up",
@@ -86,6 +102,7 @@
     {
       "id": "c3-07",
       "topic": "Clarify Scope",
+      "area": "Understand the Problem & Scope",
       "q": "In a system design interview, why is jumping straight to a solution a mistake?",
       "options": [
         "Interviewers deduct points for finishing early",
@@ -99,6 +116,7 @@
     {
       "id": "c3-08",
       "topic": "Clarify Scope",
+      "area": "Understand the Problem & Scope",
       "q": "In a system design interview you ask about scale and are told to make your own assumption. What next?",
       "options": [
         "Ask again until you get a real number",
@@ -112,6 +130,7 @@
     {
       "id": "c3-09",
       "topic": "Clarify Scope",
+      "area": "Understand the Problem & Scope",
       "q": "Which set of topics should scoping questions cover in a system design interview?",
       "options": [
         "Features, user count, growth rate, tech stack",
@@ -125,6 +144,7 @@
     {
       "id": "c3-10",
       "topic": "Clarify Scope",
+      "area": "Understand the Problem & Scope",
       "q": "When scoping a news feed design, why ask whether posts are shown newest-first or ranked?",
       "options": [
         "A ranked feed cannot be kept in a cache",
@@ -138,6 +158,7 @@
     {
       "id": "c3-11",
       "topic": "High-Level Design",
+      "area": "High-Level Design & Buy-In",
       "q": "Why get your interviewer's buy-in on the high-level design before diving deep?",
       "options": [
         "So the diagram is graded before details are added",
@@ -151,6 +172,7 @@
     {
       "id": "c3-12",
       "topic": "High-Level Design",
+      "area": "High-Level Design & Buy-In",
       "q": "In a system design interview, why do back-of-the-envelope math on your high-level design?",
       "options": [
         "To check the design can handle the scale",
@@ -164,6 +186,7 @@
     {
       "id": "c3-13",
       "topic": "High-Level Design",
+      "area": "High-Level Design & Buy-In",
       "q": "In a system design interview, why walk through concrete use cases during high-level design?",
       "options": [
         "They replace the need for a diagram",
@@ -177,6 +200,7 @@
     {
       "id": "c3-14",
       "topic": "High-Level Design",
+      "area": "High-Level Design & Buy-In",
       "q": "In a system design interview, when do API endpoints and database schema belong in the high-level design?",
       "options": [
         "Never: that detail is always too low-level",
@@ -190,6 +214,7 @@
     {
       "id": "c3-34",
       "topic": "High-Level Design",
+      "area": "High-Level Design & Buy-In",
       "q": "In a system design interview, what does the high-level design diagram show?",
       "options": [
         "Every database table, with all its columns and indexes",
@@ -204,6 +229,7 @@
     {
       "id": "c3-15",
       "topic": "News Feed Design",
+      "area": "High-Level Design & Buy-In",
       "q": "At a high level, a news feed system splits into which two flows?",
       "options": [
         "Post ranking and ad placement",
@@ -218,6 +244,7 @@
     {
       "id": "c3-16",
       "topic": "News Feed Design",
+      "area": "High-Level Design & Buy-In",
       "q": "In a news feed system, what does the fanout service do when a user publishes a post?",
       "options": [
         "Saves the post in the post cache and database",
@@ -231,6 +258,7 @@
     {
       "id": "c3-17",
       "topic": "Deep Dive",
+      "area": "Design Deep Dive",
       "q": "In a system design interview, once the high-level design is agreed, which parts do you detail first?",
       "options": [
         "The simplest parts, to build momentum",
@@ -244,6 +272,7 @@
     {
       "id": "c3-18",
       "topic": "Deep Dive",
+      "area": "Design Deep Dive",
       "q": "For a senior candidate, what might a system design deep dive focus on?",
       "options": [
         "Bottlenecks and resource estimates",
@@ -257,6 +286,7 @@
     {
       "id": "c3-19",
       "topic": "Deep Dive",
+      "area": "Design Deep Dive",
       "q": "In a URL shortener design interview, which part most deserves deep-dive time?",
       "options": [
         "The load balancer in front of the web servers",
@@ -270,6 +300,7 @@
     {
       "id": "c3-20",
       "topic": "Deep Dive",
+      "area": "Design Deep Dive",
       "q": "In a news feed design interview, you spend ten minutes on the post-ranking formula. What is the main problem?",
       "options": [
         "Ranking must wait until the wrap-up stage",
@@ -283,6 +314,7 @@
     {
       "id": "c3-22",
       "topic": "News Feed Design",
+      "area": "Design Deep Dive",
       "q": "In a news feed system, why is a user's feed already in the news feed cache when they open it?",
       "options": [
         "Fanout workers filled it when posts were published",
@@ -296,6 +328,7 @@
     {
       "id": "c3-23",
       "topic": "Wrap Up",
+      "area": "Wrap Up",
       "q": "At the end of a system design interview, you are asked if your design can be improved. Best answer?",
       "options": [
         "Say it is complete and needs no changes",
@@ -309,6 +342,7 @@
     {
       "id": "c3-24",
       "topic": "Wrap Up",
+      "area": "Wrap Up",
       "q": "Which is NOT a typical wrap-up topic in a system design interview?",
       "options": [
         "How to monitor metrics and error logs",
@@ -322,6 +356,7 @@
     {
       "id": "c3-25",
       "topic": "Wrap Up",
+      "area": "Wrap Up",
       "q": "In a system design wrap-up, what does 'handling the next scale curve' mean?",
       "options": [
         "Adding monitoring for metrics and error logs",
@@ -335,6 +370,7 @@
     {
       "id": "c3-35",
       "topic": "Wrap Up",
+      "area": "Wrap Up",
       "q": "At the end of a system design interview, when does recapping your design help most?",
       "options": [
         "When you proposed several solutions along the way",
@@ -348,6 +384,7 @@
     {
       "id": "c3-26",
       "topic": "Dos and Don'ts",
+      "area": "Dos and Don'ts",
       "q": "In a system design interview, a candidate details the cache eviction policy right after scoping. What is wrong?",
       "options": [
         "The high-level design should come first",
@@ -361,6 +398,7 @@
     {
       "id": "c3-27",
       "topic": "Dos and Don'ts",
+      "area": "Dos and Don'ts",
       "q": "Why is there no single best answer in a system design interview?",
       "options": [
         "Interviewers rarely know a good design themselves",
@@ -374,6 +412,7 @@
     {
       "id": "c3-28",
       "topic": "Dos and Don'ts",
+      "area": "Dos and Don'ts",
       "q": "In a system design interview, why think out loud instead of working in silence?",
       "options": [
         "Talking fills time so fewer hard topics come up",
@@ -387,6 +426,7 @@
     {
       "id": "c3-29",
       "topic": "Dos and Don'ts",
+      "area": "Dos and Don'ts",
       "q": "You get stuck partway through a system design interview. What should you do?",
       "options": [
         "Think silently until it clicks",
@@ -401,6 +441,7 @@
     {
       "id": "c3-30",
       "topic": "Dos and Don'ts",
+      "area": "Dos and Don'ts",
       "q": "In a system design interview, you see two workable approaches for a component. What should you do?",
       "options": [
         "Present both and compare their trade-offs",
@@ -414,6 +455,7 @@
     {
       "id": "c3-33",
       "topic": "Dos and Don'ts",
+      "area": "Dos and Don'ts",
       "q": "In a system design interview, when should you ask your interviewer for feedback?",
       "options": [
         "Once, after the whole design has been drawn",
@@ -427,6 +469,7 @@
     {
       "id": "c3-31",
       "topic": "Steps and Timing",
+      "area": "Time Allocation",
       "q": "In a 45-minute system design interview, which stage can take the largest share of time?",
       "options": [
         "Clarifying scope",
@@ -441,6 +484,7 @@
     {
       "id": "c3-32",
       "topic": "Steps and Timing",
+      "area": "Time Allocation",
       "q": "In a 45-minute system design interview, about how long should scoping take?",
       "options": [
         "Under 1 minute",

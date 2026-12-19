@@ -2,10 +2,26 @@
   "book": "sdi",
   "chapter": 10,
   "title": "Design A Notification System",
+  "areas": [
+    "Scope & Requirements",
+    "Notification Types",
+    "Contact Info Gathering",
+    "Initial High-Level Design",
+    "Improved High-Level Design",
+    "Reliability",
+    "Notification Template",
+    "Settings & Rate Limiting",
+    "Retry Mechanism",
+    "Security",
+    "Monitor Queued Notifications",
+    "Events Tracking",
+    "Updated Design"
+  ],
   "questions": [
     {
       "id": "c10-01",
       "topic": "Delivery Guarantees",
+      "area": "Scope & Requirements",
       "q": "A notification system is described as soft real-time. What does that mean?",
       "options": [
         "Every notification must arrive within a strict, fixed deadline",
@@ -19,6 +35,7 @@
     {
       "id": "c10-02",
       "topic": "Notification Channels",
+      "area": "Notification Types",
       "q": "Which pairing of platform and push notification service is correct?",
       "options": [
         "iOS via APNs, Android via FCM",
@@ -33,6 +50,7 @@
     {
       "id": "c10-03",
       "topic": "Notification Channels",
+      "area": "Notification Types",
       "q": "An iOS push involves three parts: a provider, APNs and the device. What does the provider do?",
       "options": [
         "Delivers the notification from APNs to the user's iPhone",
@@ -46,6 +64,7 @@
     {
       "id": "c10-04",
       "topic": "Notification Channels",
+      "area": "Notification Types",
       "q": "What tells a push service such as APNs which device a push notification is for?",
       "options": [
         "The user's phone number",
@@ -60,6 +79,7 @@
     {
       "id": "c10-05",
       "topic": "Notification Channels",
+      "area": "Notification Types",
       "q": "Why do many companies send email through a commercial service instead of their own mail servers?",
       "options": [
         "It guarantees each email is delivered exactly once",
@@ -73,6 +93,7 @@
     {
       "id": "c10-06",
       "topic": "Contact Info",
+      "area": "Contact Info Gathering",
       "q": "When does a notification system collect a user's device token, phone number and email address?",
       "options": [
         "Each time a notification is about to be sent",
@@ -86,6 +107,7 @@
     {
       "id": "c10-07",
       "topic": "Contact Info",
+      "area": "Contact Info Gathering",
       "q": "A user is logged in on an iPhone and an iPad. What data model lets a push notification reach both?",
       "options": [
         "A device table with many device tokens per user",
@@ -99,6 +121,7 @@
     {
       "id": "c10-08",
       "topic": "Notification Channels",
+      "area": "Initial High-Level Design",
       "q": "A notification system expands to a market where FCM is unavailable. Which design property makes this easy to handle?",
       "options": [
         "Idempotency: resending an event causes no duplicates",
@@ -112,6 +135,7 @@
     {
       "id": "c10-09",
       "topic": "Single Server Limits",
+      "area": "Initial High-Level Design",
       "q": "One notification server holds the database, the cache and all sending logic. Why is this hard to scale?",
       "options": [
         "Notifications must be sent in strict order",
@@ -125,6 +149,7 @@
     {
       "id": "c10-10",
       "topic": "Single Server Limits",
+      "area": "Initial High-Level Design",
       "q": "One server handles all notification work. Which tasks make it a performance bottleneck at peak hours?",
       "options": [
         "Comparing event IDs to spot duplicate events",
@@ -138,6 +163,7 @@
     {
       "id": "c10-11",
       "topic": "Single Server Limits",
+      "area": "Initial High-Level Design",
       "q": "A notification system runs on one notification server, a single point of failure. What is the fix?",
       "options": [
         "Run many notification servers that scale out automatically",
@@ -151,6 +177,7 @@
     {
       "id": "c10-12",
       "topic": "Notification Servers",
+      "area": "Improved High-Level Design",
       "q": "A billing service must send payment reminder emails through a queue-based notification system. Which route keeps validation and rate limits in force?",
       "options": [
         "Call the email service directly",
@@ -164,6 +191,7 @@
     {
       "id": "c10-13",
       "topic": "Notification Servers",
+      "area": "Improved High-Level Design",
       "q": "In a queue-based notification system, which job does NOT belong to the notification servers?",
       "options": [
         "Validating emails and phone numbers",
@@ -177,6 +205,7 @@
     {
       "id": "c10-14",
       "topic": "Notification Servers",
+      "area": "Improved High-Level Design",
       "q": "Which data does a notification system keep in its cache?",
       "options": [
         "Notification events still waiting for a free worker",
@@ -190,6 +219,7 @@
     {
       "id": "c10-15",
       "topic": "Message Queues",
+      "area": "Improved High-Level Design",
       "q": "In a notification system, why put message queues between the notification servers and the workers?",
       "options": [
         "To decouple the system's components",
@@ -203,6 +233,7 @@
     {
       "id": "c10-16",
       "topic": "Message Queues",
+      "area": "Improved High-Level Design",
       "q": "A third-party SMS service goes down for an hour. In a well-designed notification system, why do emails and pushes keep flowing?",
       "options": [
         "Workers reroute SMS events to the email service",
@@ -216,6 +247,7 @@
     {
       "id": "c10-17",
       "topic": "Message Queues",
+      "area": "Improved High-Level Design",
       "q": "A campaign creates ten times the usual notifications for a few minutes. What absorbs the spike without dropping any?",
       "options": [
         "A cache that holds the extra notifications in memory",
@@ -229,6 +261,7 @@
     {
       "id": "c10-18",
       "topic": "Message Queues",
+      "area": "Improved High-Level Design",
       "q": "Which path does a notification take through a queue-based notification system?",
       "options": [
         "Notification server → worker → queue → third-party service",
@@ -242,6 +275,7 @@
     {
       "id": "c10-19",
       "topic": "Delivery Guarantees",
+      "area": "Reliability",
       "q": "Which outcome must a notification system never allow?",
       "options": [
         "A notification arrives late",
@@ -256,6 +290,7 @@
     {
       "id": "c10-20",
       "topic": "Delivery Guarantees",
+      "area": "Reliability",
       "q": "How does a notification system make sure notifications are not lost?",
       "options": [
         "It persists them in a notification log and retries failures",
@@ -269,6 +304,7 @@
     {
       "id": "c10-21",
       "topic": "Delivery Guarantees",
+      "area": "Reliability",
       "q": "A notification system must never lose a notification. Can it also guarantee each one is delivered exactly once?",
       "options": [
         "Yes: message queues deliver every event exactly once",
@@ -282,6 +318,7 @@
     {
       "id": "c10-22",
       "topic": "Delivery Guarantees",
+      "area": "Reliability",
       "q": "A notification event arrives and the system has already seen its event ID. What should the dedupe logic do?",
       "options": [
         "Send it with a new event ID",
@@ -296,6 +333,7 @@
     {
       "id": "c10-23",
       "topic": "Templates",
+      "area": "Notification Template",
       "q": "What is a notification template?",
       "options": [
         "A JSON schema used to validate send requests",
@@ -310,6 +348,7 @@
     {
       "id": "c10-24",
       "topic": "Templates",
+      "area": "Notification Template",
       "q": "Which is NOT a benefit of using notification templates?",
       "options": [
         "Guaranteed delivery to the user's device",
@@ -323,6 +362,7 @@
     {
       "id": "c10-25",
       "topic": "Settings & Limits",
+      "area": "Settings & Rate Limiting",
       "q": "When should a notification system check whether a user has opted in to a type of notification?",
       "options": [
         "After the third-party service confirms delivery",
@@ -336,6 +376,7 @@
     {
       "id": "c10-26",
       "topic": "Settings & Limits",
+      "area": "Settings & Rate Limiting",
       "q": "A user wants push notifications but no emails. What must the notification settings table store to support this?",
       "options": [
         "A single on/off flag per user",
@@ -349,6 +390,7 @@
     {
       "id": "c10-27",
       "topic": "Settings & Limits",
+      "area": "Settings & Rate Limiting",
       "q": "Why does a notification system cap how many notifications a single user can receive?",
       "options": [
         "Users who get too many may turn notifications off entirely",
@@ -362,6 +404,7 @@
     {
       "id": "c10-28",
       "topic": "Delivery Guarantees",
+      "area": "Retry Mechanism",
       "q": "A third-party service fails to send a notification. What does the notification system do with it?",
       "options": [
         "Drops it and records an error",
@@ -375,6 +418,7 @@
     {
       "id": "c10-29",
       "topic": "Delivery Guarantees",
+      "area": "Retry Mechanism",
       "q": "A notification still fails after repeated retries. What should the notification system do next?",
       "options": [
         "Retry forever with no limit",
@@ -388,6 +432,7 @@
     {
       "id": "c10-30",
       "topic": "Notification Servers",
+      "area": "Security",
       "q": "What ensures only verified clients can send push notifications through a notification system's APIs?",
       "options": [
         "An appKey and appSecret pair",
@@ -401,6 +446,7 @@
     {
       "id": "c10-31",
       "topic": "Monitoring & Tracking",
+      "area": "Monitor Queued Notifications",
       "q": "Which metric is key for spotting that notification workers cannot keep up?",
       "options": [
         "Click rate of delivered notifications",
@@ -414,6 +460,7 @@
     {
       "id": "c10-32",
       "topic": "Monitoring & Tracking",
+      "area": "Monitor Queued Notifications",
       "q": "The number of queued notifications keeps growing and deliveries are delayed. What is the fix?",
       "options": [
         "Add more notification servers",
@@ -427,6 +474,7 @@
     {
       "id": "c10-33",
       "topic": "Monitoring & Tracking",
+      "area": "Events Tracking",
       "q": "Why is a notification system usually integrated with an analytics service?",
       "options": [
         "To track open rate, click rate and engagement",
@@ -440,6 +488,7 @@
     {
       "id": "c10-34",
       "topic": "Monitoring & Tracking",
+      "area": "Events Tracking",
       "q": "Which sequence is the normal tracked lifecycle of a notification?",
       "options": [
         "Sent → pending → delivered → clicked",
@@ -453,6 +502,7 @@
     {
       "id": "c10-35",
       "topic": "Notification Servers",
+      "area": "Updated Design",
       "q": "Which component of a notification system authenticates callers and applies rate limits?",
       "options": [
         "The workers",

@@ -56,7 +56,7 @@ export function chapterView(ctx, args) {
         { class: 'counts-line muted' },
         pending
           ? 'Loading your progress…'
-          : counts.mastered + ' mastered · ' + counts.learning + ' learning · ' + counts.mistake + ' mistakes · ' + counts.new + ' new'
+          : counts.mastered + ' mastered · ' + counts.learning + ' right · ' + counts.mistake + ' mistakes · ' + counts.new + ' new'
       ),
       h(
         'div',

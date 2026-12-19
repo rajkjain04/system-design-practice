@@ -2,7 +2,7 @@
 
 import { h } from '../dom.js';
 
-export const STATUS_LABEL = { new: 'New', mistake: 'Mistake', due: 'Due', mastered: 'Mastered', learning: 'Learning' };
+export const STATUS_LABEL = { new: 'New', mistake: 'Mistake', due: 'Due', mastered: 'Mastered', learning: 'Right' };
 
 /** The bar at the top of a screen: a back link, a title, and optionally something on the right. */
 export function topBar(backHref, backLabel, title, right) {

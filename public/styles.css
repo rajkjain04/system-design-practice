@@ -481,7 +481,7 @@ body[data-view="quiz"] #app {
   .btn:hover:not(:disabled), .books button:hover, .seg button:hover:not(.on) { border-color: var(--accent-text); }
   .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
   .btn.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
-  .action:hover:not(:disabled), .chapter-row:hover { border-color: var(--accent-text); }
+  .action:hover:not(:disabled), .chapter-row:hover, .section-head:hover { border-color: var(--accent-text); }
   .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
   .reveal-toggle:hover .tap-hint { text-decoration: underline; }
   .sync-pill:hover { color: var(--text); }
@@ -528,4 +528,45 @@ body[data-view="quiz"] #app {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- section dropdowns (books with sections, e.g. Hello Interview) ---------- */
+.sections { gap: 12px; }
+.section-group { display: block; }
+.section-head {
+  list-style: none;
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 12px 14px 16px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity .12s, border-color .12s;
+}
+.section-head::-webkit-details-marker { display: none; }
+.section-head::marker { content: ''; }
+.section-head:active { opacity: .75; }
+.section-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.section-title { font-size: 18px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+.section-head .counts { font-size: 13px; color: var(--muted); }
+.section-chevron {
+  flex: none; font-size: 22px; line-height: 1; color: var(--muted);
+  transition: transform .15s;
+}
+.section-group[open] > .section-head .section-chevron { transform: rotate(90deg); }
+.section-group[open] > .section-head { border-color: var(--accent-text); }
+.section-body {
+  display: grid; gap: 10px;
+  margin: 10px 0 4px 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+.group-title {
+  margin: 8px 0 0;
+  font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted);
+}
+.group-title:first-child { margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .section-chevron { transition: none; }
 }

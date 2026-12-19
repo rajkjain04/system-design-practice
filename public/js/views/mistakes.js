@@ -12,7 +12,7 @@ export function mistakesView(ctx) {
   const groups = [];
   let total = 0;
   if (book) {
-    for (const chapter of book.chapters) {
+    for (const chapter of book.ordered || book.chapters) {
       const questions = listMistakes(chapter.questions, progress);
       if (questions.length === 0) continue;
       groups.push({ chapter: chapter, questions: questions });
@@ -38,7 +38,7 @@ export function mistakesView(ctx) {
       h(
         'div',
         { class: 'group-head' },
-        h('h2', { text: 'Ch ' + chapter.chapter + ' · ' + chapter.title }),
+        h('h2', { text: 'Ch ' + chapter.display + ' · ' + chapter.title }),
         h('button', {
           type: 'button',
           class: 'btn',

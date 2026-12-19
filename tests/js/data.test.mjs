@@ -1,7 +1,7 @@
 // Building the question index from the manifest and bank files, skipping anything broken.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildIndex, loadData } from '../../public/js/data.js';
+import { buildIndex, displayNumber, loadData } from '../../public/js/data.js';
 
 const question = (id, extra = {}) => Object.assign({ id: id, topic: 'T', q: 'Q ' + id + '?', options: ['a', 'b', 'c', 'd'], answer: 2, explain: 'Because.' }, extra);
 const manifestFor = (chapters, bookExtra = {}) => ({
@@ -154,4 +154,31 @@ test('loadData: a chapter file that does not arrive is left out and named in "fa
 test('loadData: without the manifest there is nothing to show', async (t) => {
   serveFiles(t, {});
   await assert.rejects(loadData());
+});
+
+test('sections put chapters in course order, number them by position, and keep unlisted ones under More', () => {
+  const chapters = [1, 2, 3, 4].map((n) => ({ chapter: n, title: 'Ch' + n, file: 'sdi-ch0' + n + '.json', count: 1, hash: 'h' + n }));
+  const banks = {};
+  for (const n of [1, 2, 3, 4]) banks['sdi-ch0' + n + '.json'] = { questions: [question('c' + n + '-01')] };
+  const sections = [
+    { title: 'First', groups: [{ title: '', chapters: [3, 1] }] },
+    { title: 'Second', groups: [{ title: 'Sub', chapters: [2, 99, 3] }] }, // 99 has no file; 3 is already placed
+  ];
+  const index = buildIndex(manifestFor(chapters, { sections: sections }), banks);
+  const book = index.books[0];
+  assert.deepEqual(book.chapters.map((chapter) => chapter.chapter), [1, 2, 3, 4], 'chapters stay sorted by number');
+  assert.deepEqual(book.ordered.map((chapter) => chapter.chapter), [3, 1, 2, 4]);
+  assert.deepEqual(book.sections.map((section) => section.title), ['First', 'Second', 'More']);
+  assert.equal(book.sections[1].groups[0].title, 'Sub');
+  assert.deepEqual(book.ordered.map((chapter) => chapter.display), [1, 2, 3, 4]);
+  assert.equal(displayNumber(index.books, 'sdi', 3), 1);
+  assert.equal(displayNumber(index.books, 'sdi', 7), 7, 'unknown chapters fall back to their own number');
+});
+
+test('without sections a book keeps its chapter numbers', () => {
+  const manifest = manifestFor([{ chapter: 5, title: 'Five', file: 'sdi-ch05.json', count: 1, hash: 'x' }]);
+  const index = buildIndex(manifest, { 'sdi-ch05.json': { questions: [question('c5-01')] } });
+  const book = index.books[0];
+  assert.equal(book.sections, null);
+  assert.equal(book.chapters[0].display, 5);
 });

@@ -49,7 +49,7 @@ export function chapterView(ctx, args) {
     live: true,
     nodes: [
       topBar('#/', 'Home', ''),
-      h('div', { class: 'chapter-head' }, h('span', { class: 'num', text: String(chapter.chapter) }), h('h1', { text: chapter.title })),
+      h('div', { class: 'chapter-head' }, h('span', { class: 'num', text: String(chapter.display) }), h('h1', { text: chapter.title })),
       stackedBar(counts),
       h(
         'p',

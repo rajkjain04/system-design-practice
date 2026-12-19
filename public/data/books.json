@@ -9,7 +9,76 @@
     "title": "Hello Interview",
     "author": "hellointerview.com",
     "short": "Hello Interview",
-    "idPrefix": "h"
+    "idPrefix": "h",
+    "sections": [
+      {
+        "title": "Foundations",
+        "groups": [
+          {
+            "title": "",
+            "chapters": [
+              1,
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Thinking in Scale",
+        "groups": [
+          {
+            "title": "",
+            "chapters": [
+              2,
+              3,
+              6,
+              5
+            ]
+          },
+          {
+            "title": "Numbers to Know",
+            "chapters": [
+              7,
+              8,
+              9,
+              10,
+              11
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Patterns",
+        "groups": [
+          {
+            "title": "Scaling Reads",
+            "chapters": [
+              12,
+              13
+            ]
+          },
+          {
+            "title": "Scaling Writes",
+            "chapters": [
+              14,
+              15
+            ]
+          },
+          {
+            "title": "Dealing with Contention",
+            "chapters": [
+              16
+            ]
+          },
+          {
+            "title": "Multi-step Processes",
+            "chapters": [
+              17
+            ]
+          }
+        ]
+      }
+    ]
   },
   "hilld": {
     "title": "Hello Interview: Low Level Design",

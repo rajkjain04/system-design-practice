@@ -14,7 +14,7 @@
 // `live` views are drawn again when the server sends different progress.
 
 import { api } from './api.js';
-import { loadData } from './data.js';
+import { displayNumber, loadData } from './data.js';
 import { h, mount } from './dom.js';
 import { poolFor } from './progress.js';
 import {
@@ -201,7 +201,7 @@ function startSession(kind, bookKey, chapterNumber, after) {
     kind: kind,
     book: bookKey,
     chapter: chapterNumber,
-    title: sessionTitle(kind, chapterNumber),
+    title: sessionTitle(kind, chapterNumber === null || !data ? chapterNumber : displayNumber(data.books, bookKey, chapterNumber)),
     pool: pool,
     // "Practice all" means the whole chapter in one go; the round-size setting applies to the rest.
     roundSize: kind === 'all' ? 'all' : store.get('settings').roundSize,

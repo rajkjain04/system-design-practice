@@ -75,6 +75,24 @@ for (const key of Object.keys(books)) {
     idPrefix: book.idPrefix,
     chapters: chapters,
   });
+  if (Array.isArray(book.sections)) {
+    // Optional grouping for the home screen: [{ title, groups: [{ title, chapters: [numbers] }] }].
+    const known = new Set(chapters.map(function (chapter) { return chapter.chapter; }));
+    const seen = new Set();
+    for (const section of book.sections) {
+      if (!section || typeof section.title !== 'string' || !section.title.trim() || !Array.isArray(section.groups)) stop(key + ': each section needs a title and a groups array');
+      for (const group of section.groups) {
+        if (!group || typeof group.title !== 'string' || !Array.isArray(group.chapters)) stop(key + ' / ' + section.title + ': each group needs a title (may be empty) and a chapters array');
+        for (const number of group.chapters) {
+          if (!known.has(number)) stop(key + ' / ' + section.title + ': chapter ' + number + ' has no bank file');
+          if (seen.has(number)) stop(key + ': chapter ' + number + ' is listed in two sections');
+          seen.add(number);
+        }
+      }
+    }
+    for (const number of known) if (!seen.has(number)) console.error('build_manifest: note: ' + key + ' chapter ' + number + ' is in no section; it shows under "More"');
+    manifest.books[manifest.books.length - 1].sections = book.sections;
+  }
 }
 
 const output = canonicalJson(manifest);

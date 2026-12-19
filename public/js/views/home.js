@@ -117,9 +117,97 @@ function chapterRow(chapter, counts) {
   return h(
     'a',
     { class: 'card chapter-row', href: '#/chapter/' + encodeURIComponent(chapter.book) + '/' + chapter.chapter },
-    h('span', { class: 'num', text: String(chapter.chapter) }),
+    h('span', { class: 'num', text: String(chapter.display) }),
     h('span', { class: 'chapter-main' }, h('span', { class: 'chapter-title', text: chapter.title }), stackedBar(counts), h('span', { class: 'counts', text: summary })),
     h('span', { class: 'chevron', 'aria-hidden': 'true', text: '›' })
+  );
+}
+
+// Which section dropdowns are open, per book: { bookKey: [section titles] }. Kept in localStorage
+// on its own key; if storage is unavailable it simply resets on reload.
+const OPEN_SECTIONS_KEY = 'sdd.v1.openSections';
+const openSectionsMemory = {};
+
+function readOpenSections(bookKey) {
+  try {
+    const all = JSON.parse(globalThis.localStorage.getItem(OPEN_SECTIONS_KEY) || '{}');
+    if (all && Array.isArray(all[bookKey])) return all[bookKey].filter((title) => typeof title === 'string');
+  } catch (err) {
+    // fall through to memory
+  }
+  return Array.isArray(openSectionsMemory[bookKey]) ? openSectionsMemory[bookKey] : null;
+}
+
+function writeOpenSections(bookKey, titles) {
+  openSectionsMemory[bookKey] = titles;
+  try {
+    const all = JSON.parse(globalThis.localStorage.getItem(OPEN_SECTIONS_KEY) || '{}') || {};
+    all[bookKey] = titles;
+    globalThis.localStorage.setItem(OPEN_SECTIONS_KEY, JSON.stringify(all));
+  } catch (err) {
+    // memory copy above is enough
+  }
+}
+
+function sumCounts(list) {
+  const total = { total: 0, new: 0, learning: 0, mastered: 0, mistake: 0, due: 0 };
+  for (const counts of list) for (const key of Object.keys(total)) total[key] += counts[key] || 0;
+  return total;
+}
+
+/** A sectioned book: one dropdown per section, with optional subheadings for its groups. */
+function sectionList(book, progress, now, learnNext) {
+  let open = readOpenSections(book.key);
+  if (open === null) {
+    // First visit: open the section holding the next chapter to learn (or the first one).
+    const target = learnNext ? learnNext.chapter : book.ordered[0];
+    const home = book.sections.find((section) => section.groups.some((group) => group.chapters.includes(target)));
+    open = home ? [home.title] : [];
+  }
+
+  return h(
+    'section',
+    { class: 'chapters sections', 'aria-label': 'Chapters' },
+    book.sections.map((section) => {
+      const rows = [];
+      const allCounts = [];
+      let chapterCount = 0;
+      for (const group of section.groups) {
+        if (group.title) rows.push(h('h3', { class: 'group-title', text: group.title }));
+        for (const chapter of group.chapters) {
+          const counts = countQuestions(chapter.questions, progress, now);
+          allCounts.push(counts);
+          chapterCount++;
+          rows.push(chapterRow(chapter, counts));
+        }
+      }
+      const totals = sumCounts(allCounts);
+      const done = totals.total - totals.new;
+      let summary = plural(chapterCount, 'chapter') + ' · ' + done + '/' + totals.total + ' done';
+      if (totals.mistake > 0) summary += ' · ' + plural(totals.mistake, 'mistake');
+      if (totals.due > 0) summary += ' · ' + totals.due + ' due';
+
+      const details = h(
+        'details',
+        { class: 'section-group', 'data-section': section.title },
+        h(
+          'summary',
+          { class: 'card section-head' },
+          h('span', { class: 'section-main' }, h('span', { class: 'section-title', text: section.title }), stackedBar(totals), h('span', { class: 'counts', text: summary })),
+          h('span', { class: 'section-chevron', 'aria-hidden': 'true', text: '›' })
+        ),
+        h('div', { class: 'section-body' }, rows)
+      );
+      details.open = open.includes(section.title);
+      details.addEventListener('toggle', () => {
+        const current = new Set(readOpenSections(book.key) || open);
+        if (details.open) current.add(section.title);
+        else current.delete(section.title);
+        open = Array.from(current);
+        writeOpenSections(book.key, open);
+      });
+      return details;
+    })
   );
 }
 
@@ -146,7 +234,7 @@ export function homeView(ctx) {
   const allQuestions = ctx.questionsIn(book.key, null);
   const totals = countQuestions(allQuestions, progress, now);
   const stats = viewStats(ctx.store.get('stats'), ctx.today());
-  const learnNext = firstChapterWithNew(book.chapters, progress);
+  const learnNext = firstChapterWithNew(book.ordered || book.chapters, progress);
 
   // The first step of the loop that has something to do is the highlighted one.
   let primary = 'learn';
@@ -177,7 +265,7 @@ export function homeView(ctx) {
     loopAction({
       name: 'learn',
       label: 'Learn new',
-      sub: pending ? 'Loading your progress…' : learnNext ? 'Ch ' + learnNext.chapter.chapter + ' · ' + learnNext.chapter.title : 'Every question seen',
+      sub: pending ? 'Loading your progress…' : learnNext ? 'Ch ' + learnNext.chapter.display + ' · ' + learnNext.chapter.title : 'Every question seen',
       count: learnNext ? learnNext.count : 0,
       enabled: Boolean(learnNext) && !pending,
       primary: primary === 'learn' && Boolean(learnNext),
@@ -193,11 +281,13 @@ export function homeView(ctx) {
     h('div', { class: 'stat' }, h('b', { text: String(stats.streak) }), h('span', { text: 'Day streak' }))
   );
 
-  const chapters = h(
-    'section',
-    { class: 'chapters', 'aria-label': 'Chapters' },
-    book.chapters.map((chapter) => chapterRow(chapter, countQuestions(chapter.questions, progress, now)))
-  );
+  const chapters = book.sections
+    ? sectionList(book, progress, now, learnNext)
+    : h(
+        'section',
+        { class: 'chapters', 'aria-label': 'Chapters' },
+        book.chapters.map((chapter) => chapterRow(chapter, countQuestions(chapter.questions, progress, now)))
+      );
 
   const legend = h(
     'div',

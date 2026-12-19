@@ -28,7 +28,7 @@ export function sheetView(ctx, args) {
 
   return {
     nodes: [
-      topBar('#/chapter/' + encodeURIComponent(bookKey) + '/' + chapterNumber, 'Ch ' + chapterNumber, 'Read answers'),
+      topBar('#/chapter/' + encodeURIComponent(bookKey) + '/' + chapterNumber, 'Ch ' + chapter.display, 'Read answers'),
       h('h1', { class: 'page-title', text: chapter.title }),
       h('div', { class: 'card slim' }, hideToggle),
       h('div', { class: 'review-list' }, cards),

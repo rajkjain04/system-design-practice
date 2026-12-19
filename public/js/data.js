@@ -18,6 +18,56 @@ function isUsableQuestion(question) {
  *   banksByFile: { 'sdi-ch04.json': <parsed bank file>, ... } (missing files are fine)
  * Returns { books: [{ key, title, author, short, chapters: [{ book, chapter, title, questions }] }], byId: Map }.
  */
+/**
+ * Group a book's chapters for the home screen. Without sections, the book keeps chapter order and
+ * each chapter shows its own number. With sections (from books.json), chapters follow the listed
+ * course order and show their position in it; loaded chapters no section lists go last under "More".
+ * Sets book.sections ([{ title, groups: [{ title, chapters }] }] or null), book.ordered and chapter.display.
+ */
+function arrangeSections(book, rawSections) {
+  book.sections = null;
+  book.ordered = book.chapters.slice();
+  for (const chapter of book.chapters) chapter.display = chapter.chapter;
+  if (!Array.isArray(rawSections)) return;
+
+  const byNumber = new Map(book.chapters.map((chapter) => [chapter.chapter, chapter]));
+  const placed = new Set();
+  const sections = [];
+  for (const rawSection of rawSections) {
+    if (!isPlainObject(rawSection) || typeof rawSection.title !== 'string' || !Array.isArray(rawSection.groups)) continue;
+    const groups = [];
+    for (const rawGroup of rawSection.groups) {
+      if (!isPlainObject(rawGroup) || !Array.isArray(rawGroup.chapters)) continue;
+      const chapters = [];
+      for (const number of rawGroup.chapters) {
+        const chapter = byNumber.get(number);
+        if (!chapter || placed.has(number)) continue;
+        placed.add(number);
+        chapters.push(chapter);
+      }
+      if (chapters.length > 0) groups.push({ title: typeof rawGroup.title === 'string' ? rawGroup.title : '', chapters: chapters });
+    }
+    if (groups.length > 0) sections.push({ title: rawSection.title, groups: groups });
+  }
+  const rest = book.chapters.filter((chapter) => !placed.has(chapter.chapter));
+  if (rest.length > 0) sections.push({ title: 'More', groups: [{ title: '', chapters: rest }] });
+  if (sections.length === 0) return;
+
+  book.sections = sections;
+  book.ordered = [];
+  for (const section of sections) for (const group of section.groups) for (const chapter of group.chapters) book.ordered.push(chapter);
+  for (let i = 0; i < book.ordered.length; i++) book.ordered[i].display = i + 1;
+}
+
+/** The number to show for a chapter: its position in the course for sectioned books, else its own number. */
+export function displayNumber(books, bookKey, chapterNumber) {
+  for (const book of books) {
+    if (book.key !== bookKey) continue;
+    for (const chapter of book.chapters) if (chapter.chapter === chapterNumber) return chapter.display;
+  }
+  return chapterNumber;
+}
+
 export function buildIndex(manifest, banksByFile) {
   const books = [];
   const byId = new Map();
@@ -63,6 +113,7 @@ export function buildIndex(manifest, banksByFile) {
     }
 
     book.chapters.sort((a, b) => a.chapter - b.chapter);
+    arrangeSections(book, entry.sections);
     books.push(book);
   }
 

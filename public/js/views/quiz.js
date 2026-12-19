@@ -2,6 +2,7 @@
 // THE RULE: a session never re-asks a question. A wrong answer is saved to Mistakes and the
 // session simply moves on; nothing is ever put back into the queue.
 
+import { displayNumber } from '../data.js';
 import { h } from '../dom.js';
 import { currentId, isCurrentAnswered, isLastQuestion, tally, validOrder, withOrder } from '../session.js';
 import { describeOutcome } from '../srs.js';
@@ -226,7 +227,7 @@ export function quizView(ctx) {
           'div',
           { class: 'qmeta' },
           h('span', { class: 'chip topic', text: question.topic }),
-          session.multi ? h('span', { class: 'chip', text: 'Ch ' + question.chapter }) : null,
+          session.multi ? h('span', { class: 'chip', text: 'Ch ' + displayNumber(ctx.data.books, question.book, question.chapter) }) : null,
           h('span', { class: 'count', text: session.pos + 1 + ' / ' + session.ids.length })
         ),
         h('p', { class: 'qtext', text: question.q }),

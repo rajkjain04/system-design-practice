@@ -2,10 +2,60 @@
   "book": "hi",
   "chapter": 7,
   "title": "Numbers to Know",
+  "areas": [
+    "Hardware Limits",
+    "Caching",
+    "Databases",
+    "App Servers",
+    "Message Queues",
+    "Common Mistakes",
+    "Costs"
+  ],
   "questions": [
+    {
+      "id": "h7-14",
+      "topic": "Network",
+      "area": "Hardware Limits",
+      "q": "What is typical latency between two cloud regions?",
+      "options": [
+        "Under 1 ms",
+        "1-2 ms",
+        "1-2 seconds",
+        "50-150 ms"
+      ],
+      "answer": 3,
+      "explain": "Within an AZ it is under 1 ms, across AZs 1-2 ms, and across regions 50-150 ms."
+    },
+    {
+      "id": "h7-15",
+      "topic": "Estimation",
+      "area": "Hardware Limits",
+      "q": "A system stores 50 million profiles of 2 KB each. Roughly how much data is that?",
+      "options": [
+        "About 10 GB",
+        "About 1 TB",
+        "About 100 TB",
+        "About 100 GB"
+      ],
+      "answer": 3,
+      "explain": "50 million × 2 KB = 100 million KB ≈ 100 GB, which fits easily on one database."
+    },
+    {
+      "id": "h7-16",
+      "topic": "Network",
+      "area": "Hardware Limits",
+      "q": "Latency between availability zones in the same region is typically 1-2 ms.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Same AZ is under 1 ms, cross-AZ 1-2 ms, cross-region 50-150 ms."
+    },
     {
       "id": "h7-01",
       "topic": "Caching",
+      "area": "Caching",
       "q": "Roughly how fast is an in-memory cache read within one region?",
       "options": [
         "Under 1 ms",
@@ -20,6 +70,7 @@
     {
       "id": "h7-02",
       "topic": "Caching",
+      "area": "Caching",
       "q": "About how many operations per second can one modern Redis instance handle?",
       "options": [
         "1k-2k",
@@ -33,6 +84,7 @@
     {
       "id": "h7-03",
       "topic": "Caching",
+      "area": "Caching",
       "q": "How much memory can one memory-optimized cache instance hold today?",
       "options": [
         "Up to about 8 GB",
@@ -46,6 +98,7 @@
     {
       "id": "h7-04",
       "topic": "Caching",
+      "area": "Caching",
       "q": "When a modern cache needs scaling, what is usually the bottleneck?",
       "options": [
         "Memory size",
@@ -57,8 +110,21 @@
       "explain": "With ~1 TB of RAM available, memory is rarely the limit. Request rate or network bandwidth runs out first."
     },
     {
+      "id": "h7-20",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Caching an entire few-hundred-GB dataset is often cheaper than caching only part of it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It fits in one cache node, and the cost is usually less than the engineering time for selective caching logic."
+    },
+    {
       "id": "h7-05",
       "topic": "Databases",
+      "area": "Databases",
       "q": "How much data can a single PostgreSQL or MySQL instance typically hold?",
       "options": [
         "About 100 GB",
@@ -73,6 +139,7 @@
     {
       "id": "h7-06",
       "topic": "Databases",
+      "area": "Databases",
       "q": "About how many reads per second can a single-node Aurora or RDS database serve?",
       "options": [
         "Up to ~500",
@@ -86,6 +153,7 @@
     {
       "id": "h7-07",
       "topic": "Databases",
+      "area": "Databases",
       "q": "What is typical latency for a cached read from a modern database?",
       "options": [
         "Under 0.01 ms",
@@ -99,6 +167,7 @@
     {
       "id": "h7-08",
       "topic": "Databases",
+      "area": "Databases",
       "q": "Which write rate first suggests one database may need to scale?",
       "options": [
         "Over 100 TPS",
@@ -112,6 +181,7 @@
     {
       "id": "h7-09",
       "topic": "Databases",
+      "area": "Databases",
       "q": "Besides size and throughput, which is a valid reason to distribute a database?",
       "options": [
         "Backups that take hours",
@@ -123,8 +193,21 @@
       "explain": "Operational pain like hours-long backup windows, or needing data in several regions, can justify it."
     },
     {
+      "id": "h7-19",
+      "topic": "Databases",
+      "area": "Databases",
+      "q": "A single database instance can still have read replicas for high availability.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Not sharding is separate from not replicating. A primary with replicas avoids a single point of failure."
+    },
+    {
       "id": "h7-10",
       "topic": "App Servers",
+      "area": "App Servers",
       "q": "How many concurrent connections can an optimized app server handle?",
       "options": [
         "About 100",
@@ -139,6 +222,7 @@
     {
       "id": "h7-11",
       "topic": "App Servers",
+      "area": "App Servers",
       "q": "At what CPU level should you consider adding app servers?",
       "options": [
         "Sustained 20-30%",
@@ -152,6 +236,7 @@
     {
       "id": "h7-12",
       "topic": "App Servers",
+      "area": "App Servers",
       "q": "How long does a new containerized app instance usually take to be ready?",
       "options": [
         "Tens of seconds to minutes",
@@ -165,6 +250,7 @@
     {
       "id": "h7-13",
       "topic": "Queues",
+      "area": "Message Queues",
       "q": "About how many messages per second can one modern Kafka broker handle?",
       "options": [
         "About 1,000",
@@ -177,45 +263,9 @@
       "level": "easy"
     },
     {
-      "id": "h7-14",
-      "topic": "Network",
-      "q": "What is typical latency between two cloud regions?",
-      "options": [
-        "Under 1 ms",
-        "1-2 ms",
-        "1-2 seconds",
-        "50-150 ms"
-      ],
-      "answer": 3,
-      "explain": "Within an AZ it is under 1 ms, across AZs 1-2 ms, and across regions 50-150 ms."
-    },
-    {
-      "id": "h7-15",
-      "topic": "Estimation",
-      "q": "A system stores 50 million profiles of 2 KB each. Roughly how much data is that?",
-      "options": [
-        "About 10 GB",
-        "About 1 TB",
-        "About 100 TB",
-        "About 100 GB"
-      ],
-      "answer": 3,
-      "explain": "50 million × 2 KB = 100 million KB ≈ 100 GB, which fits easily on one database."
-    },
-    {
-      "id": "h7-16",
-      "topic": "Network",
-      "q": "Latency between availability zones in the same region is typically 1-2 ms.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Same AZ is under 1 ms, cross-AZ 1-2 ms, cross-region 50-150 ms."
-    },
-    {
       "id": "h7-17",
       "topic": "Databases",
+      "area": "Common Mistakes",
       "q": "An indexed row lookup on an SSD-backed database is usually too slow without a cache.",
       "options": [
         "True",
@@ -227,6 +277,7 @@
     {
       "id": "h7-18",
       "topic": "Interview Use",
+      "area": "Costs",
       "q": "Memorizing cloud pricing tables is a good use of interview prep time.",
       "options": [
         "True",
@@ -234,28 +285,6 @@
       ],
       "answer": 1,
       "explain": "Interviewers want order-of-magnitude judgment, not exact prices. Just avoid clearly wasteful designs."
-    },
-    {
-      "id": "h7-19",
-      "topic": "Databases",
-      "q": "A single database instance can still have read replicas for high availability.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Not sharding is separate from not replicating. A primary with replicas avoids a single point of failure."
-    },
-    {
-      "id": "h7-20",
-      "topic": "Caching",
-      "q": "Caching an entire few-hundred-GB dataset is often cheaper than caching only part of it.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "It fits in one cache node, and the cost is usually less than the engineering time for selective caching logic."
     }
   ]
 }

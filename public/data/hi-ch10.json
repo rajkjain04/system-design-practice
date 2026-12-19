@@ -2,10 +2,20 @@
   "book": "hi",
   "chapter": 10,
   "title": "Numbers: App Servers",
+  "areas": [
+    "Connections",
+    "CPU",
+    "Memory",
+    "Network",
+    "Startup Time",
+    "When to Scale Out",
+    "Applying the Numbers"
+  ],
   "questions": [
     {
       "id": "h10-01",
       "topic": "Connections",
+      "area": "Connections",
       "q": "How many concurrent connections can an optimized app server handle?",
       "options": [
         "100k+",
@@ -18,8 +28,21 @@
       "level": "easy"
     },
     {
+      "id": "h10-16",
+      "topic": "Connections",
+      "area": "Connections",
+      "q": "An app server with 100k open connections is beyond modern limits.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Optimized servers handle 100k+ concurrent connections."
+    },
+    {
       "id": "h10-02",
       "topic": "Hardware",
+      "area": "CPU",
       "q": "How many CPU cores does a typical app server have?",
       "options": [
         "1-2",
@@ -34,6 +57,7 @@
     {
       "id": "h10-03",
       "topic": "Hardware",
+      "area": "CPU",
       "q": "What is a typical server CPU clock speed?",
       "options": [
         "2-4 MHz",
@@ -47,6 +71,7 @@
     {
       "id": "h10-04",
       "topic": "Hardware",
+      "area": "Memory",
       "q": "What is a standard amount of RAM on an app server?",
       "options": [
         "64-512 MB",
@@ -60,6 +85,7 @@
     {
       "id": "h10-05",
       "topic": "Hardware",
+      "area": "Memory",
       "q": "About how much RAM can the largest common app server instances have?",
       "options": [
         "Up to ~2 GB",
@@ -71,8 +97,21 @@
       "explain": "Multi-terabyte instances exist, with about 2 TB at the top of the standard range."
     },
     {
+      "id": "h10-17",
+      "topic": "Hardware",
+      "area": "Memory",
+      "q": "Hundreds of GB of RAM per app server is common today.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The standard range is about 64-512 GB, up to about 2 TB."
+    },
+    {
       "id": "h10-06",
       "topic": "Network",
+      "area": "Network",
       "q": "What is standard network bandwidth for an app server?",
       "options": [
         "25 Mbps",
@@ -86,6 +125,7 @@
     {
       "id": "h10-07",
       "topic": "Network",
+      "area": "Network",
       "q": "What bandwidth do high-performance instances reach?",
       "options": [
         "50-100 Mbps",
@@ -99,6 +139,7 @@
     {
       "id": "h10-08",
       "topic": "Startup",
+      "area": "Startup Time",
       "q": "How long does a new containerized app instance take to be ready?",
       "options": [
         "Under 10 ms",
@@ -110,8 +151,21 @@
       "explain": "Image download and start-up take tens of seconds to a few minutes."
     },
     {
+      "id": "h10-18",
+      "topic": "Startup",
+      "area": "Startup Time",
+      "q": "New containers start fast enough to absorb an instant traffic spike on their own.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They take tens of seconds to minutes, so a sudden spike hits before they are ready."
+    },
+    {
       "id": "h10-09",
       "topic": "Scale Triggers",
+      "area": "When to Scale Out",
       "q": "Which CPU level triggers adding app servers?",
       "options": [
         "Sustained 70-80%",
@@ -126,6 +180,7 @@
     {
       "id": "h10-10",
       "topic": "Scale Triggers",
+      "area": "When to Scale Out",
       "q": "Which memory level signals scaling out?",
       "options": [
         "Above 10%",
@@ -139,6 +194,7 @@
     {
       "id": "h10-11",
       "topic": "Scale Triggers",
+      "area": "When to Scale Out",
       "q": "Which connection count suggests scaling out?",
       "options": [
         "Near 100 per instance",
@@ -152,6 +208,7 @@
     {
       "id": "h10-12",
       "topic": "Scale Triggers",
+      "area": "When to Scale Out",
       "q": "Besides CPU and memory, which signal calls for more servers?",
       "options": [
         "Latency over the SLA",
@@ -163,8 +220,21 @@
       "explain": "Response times breaking the SLA, or bandwidth near the limit, also call for scaling."
     },
     {
+      "id": "h10-19",
+      "topic": "Scale Triggers",
+      "area": "When to Scale Out",
+      "q": "Sustained CPU above 70-80% is a common trigger to add servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "CPU is usually the first bottleneck, so it is the main trigger."
+    },
+    {
       "id": "h10-13",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "Why can auto-scaling replace over-provisioning?",
       "options": [
         "Instances need no warm-up",
@@ -178,6 +248,7 @@
     {
       "id": "h10-14",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "App servers have plenty of RAM. What is it worth using for?",
       "options": [
         "The only copy of user data",
@@ -191,6 +262,7 @@
     {
       "id": "h10-15",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "Servers run at 45% CPU with 30k connections each. Should you scale out?",
       "options": [
         "Yes: CPU over 40% needs it",
@@ -202,52 +274,9 @@
       "explain": "CPU is below 70-80% and connections are well under 100k."
     },
     {
-      "id": "h10-16",
-      "topic": "Connections",
-      "q": "An app server with 100k open connections is beyond modern limits.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Optimized servers handle 100k+ concurrent connections."
-    },
-    {
-      "id": "h10-17",
-      "topic": "Hardware",
-      "q": "Hundreds of GB of RAM per app server is common today.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "The standard range is about 64-512 GB, up to about 2 TB."
-    },
-    {
-      "id": "h10-18",
-      "topic": "Startup",
-      "q": "New containers start fast enough to absorb an instant traffic spike on their own.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "They take tens of seconds to minutes, so a sudden spike hits before they are ready."
-    },
-    {
-      "id": "h10-19",
-      "topic": "Scale Triggers",
-      "q": "Sustained CPU above 70-80% is a common trigger to add servers.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "CPU is usually the first bottleneck, so it is the main trigger."
-    },
-    {
       "id": "h10-20",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "Stateless services can't use local memory for caching.",
       "options": [
         "True",

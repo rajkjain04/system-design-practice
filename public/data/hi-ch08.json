@@ -2,77 +2,18 @@
   "book": "hi",
   "chapter": 8,
   "title": "Numbers: Caching",
+  "areas": [
+    "Memory",
+    "Latency",
+    "Throughput",
+    "When to Scale",
+    "Applying the Numbers"
+  ],
   "questions": [
-    {
-      "id": "h8-01",
-      "topic": "Latency",
-      "q": "How fast is a cache read within one region?",
-      "options": [
-        "Under 1 ms",
-        "About 10 ms",
-        "About 100 ms",
-        "About 1 second"
-      ],
-      "answer": 0,
-      "explain": "Memory hook for caches: 1 ms, 100k ops/s, 1 TB. Reads come back in under a millisecond.",
-      "level": "easy"
-    },
-    {
-      "id": "h8-02",
-      "topic": "Latency",
-      "q": "How fast is a cache write within the same availability zone?",
-      "options": [
-        "5-15 ms",
-        "50-150 ms",
-        "Under 1 ms",
-        "About 1 second"
-      ],
-      "answer": 2,
-      "explain": "Same-AZ writes are sub-millisecond too, like reads."
-    },
-    {
-      "id": "h8-03",
-      "topic": "Latency",
-      "q": "How fast is a cache write across availability zones in one region?",
-      "options": [
-        "Under 0.01 ms",
-        "1-2 ms",
-        "50-150 ms",
-        "1-2 seconds"
-      ],
-      "answer": 1,
-      "explain": "Crossing AZs adds about a millisecond. 50-150 ms is cross-region."
-    },
-    {
-      "id": "h8-04",
-      "topic": "Throughput",
-      "q": "How many operations per second can one cache instance handle?",
-      "options": [
-        "1k-2k",
-        "10k-20k",
-        "10-20 million",
-        "100k-200k"
-      ],
-      "answer": 3,
-      "explain": "One modern Redis or ElastiCache node handles 100k-200k+ simple operations per second.",
-      "level": "easy"
-    },
-    {
-      "id": "h8-05",
-      "topic": "Throughput",
-      "q": "For simple operations, how do cache read and write speeds compare?",
-      "options": [
-        "Reads 10x faster",
-        "About the same",
-        "Writes 10x faster",
-        "Writes 100x faster"
-      ],
-      "answer": 1,
-      "explain": "For simple gets and sets, reads and writes run at roughly the same rate."
-    },
     {
       "id": "h8-06",
       "topic": "Capacity",
+      "area": "Memory",
       "q": "How much memory can one memory-optimized cache instance hold?",
       "options": [
         "About 8 GB",
@@ -87,6 +28,7 @@
     {
       "id": "h8-07",
       "topic": "Capacity",
+      "area": "Memory",
       "q": "How big were typical Redis instances a few years ago?",
       "options": [
         "32-64 MB",
@@ -98,8 +40,117 @@
       "explain": "They used to be 32-64 GB, which forced partial caching. Today about 1 TB fits on one node."
     },
     {
+      "id": "h8-19",
+      "topic": "Capacity",
+      "area": "Memory",
+      "q": "Today's caches can hold terabyte-scale datasets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Memory-optimized nodes reach about 1 TB."
+    },
+    {
+      "id": "h8-01",
+      "topic": "Latency",
+      "area": "Latency",
+      "q": "How fast is a cache read within one region?",
+      "options": [
+        "Under 1 ms",
+        "About 10 ms",
+        "About 100 ms",
+        "About 1 second"
+      ],
+      "answer": 0,
+      "explain": "Memory hook for caches: 1 ms, 100k ops/s, 1 TB. Reads come back in under a millisecond.",
+      "level": "easy"
+    },
+    {
+      "id": "h8-02",
+      "topic": "Latency",
+      "area": "Latency",
+      "q": "How fast is a cache write within the same availability zone?",
+      "options": [
+        "5-15 ms",
+        "50-150 ms",
+        "Under 1 ms",
+        "About 1 second"
+      ],
+      "answer": 2,
+      "explain": "Same-AZ writes are sub-millisecond too, like reads."
+    },
+    {
+      "id": "h8-03",
+      "topic": "Latency",
+      "area": "Latency",
+      "q": "How fast is a cache write across availability zones in one region?",
+      "options": [
+        "Under 0.01 ms",
+        "1-2 ms",
+        "50-150 ms",
+        "1-2 seconds"
+      ],
+      "answer": 1,
+      "explain": "Crossing AZs adds about a millisecond. 50-150 ms is cross-region."
+    },
+    {
+      "id": "h8-18",
+      "topic": "Latency",
+      "area": "Latency",
+      "q": "Cache writes across availability zones take about 50-150 ms.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Cross-AZ is about 1-2 ms. 50-150 ms is the cross-region figure."
+    },
+    {
+      "id": "h8-04",
+      "topic": "Throughput",
+      "area": "Throughput",
+      "q": "How many operations per second can one cache instance handle?",
+      "options": [
+        "1k-2k",
+        "10k-20k",
+        "10-20 million",
+        "100k-200k"
+      ],
+      "answer": 3,
+      "explain": "One modern Redis or ElastiCache node handles 100k-200k+ simple operations per second.",
+      "level": "easy"
+    },
+    {
+      "id": "h8-05",
+      "topic": "Throughput",
+      "area": "Throughput",
+      "q": "For simple operations, how do cache read and write speeds compare?",
+      "options": [
+        "Reads 10x faster",
+        "About the same",
+        "Writes 10x faster",
+        "Writes 100x faster"
+      ],
+      "answer": 1,
+      "explain": "For simple gets and sets, reads and writes run at roughly the same rate."
+    },
+    {
+      "id": "h8-17",
+      "topic": "Throughput",
+      "area": "Throughput",
+      "q": "One cache instance handles about 1,000 operations per second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It handles about 100,000-200,000 per second."
+    },
+    {
       "id": "h8-08",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Which dataset size suggests scaling a cache?",
       "options": [
         "Approaching 1 GB",
@@ -113,6 +164,7 @@
     {
       "id": "h8-09",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Which throughput suggests adding cache nodes?",
       "options": [
         "Sustained 100k+ ops/s",
@@ -126,6 +178,7 @@
     {
       "id": "h8-10",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Which read-latency requirement suggests scaling a cache?",
       "options": [
         "Below 50 ms",
@@ -139,6 +192,7 @@
     {
       "id": "h8-11",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Below what hit rate does a cache start to signal a problem?",
       "options": [
         "0.8%",
@@ -152,6 +206,7 @@
     {
       "id": "h8-12",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Which memory usage on a cache node signals scaling?",
       "options": [
         "Above 80%",
@@ -163,8 +218,21 @@
       "explain": "Past about 80% memory, evictions and churn start to rise."
     },
     {
+      "id": "h8-20",
+      "topic": "Scale Triggers",
+      "area": "When to Scale",
+      "q": "Needing reads consistently below 0.5 ms is a reason to scale a cache.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is one of the three cache triggers, with ~1 TB of data and 100k+ ops/s."
+    },
+    {
       "id": "h8-13",
       "topic": "Bottlenecks",
+      "area": "Applying the Numbers",
       "q": "When a modern cache needs scaling, what usually runs out first?",
       "options": [
         "Memory size",
@@ -178,6 +246,7 @@
     {
       "id": "h8-14",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "You need to cache 300 GB. Do you need to shard the cache?",
       "options": [
         "Yes: over 64 GB needs it",
@@ -191,6 +260,7 @@
     {
       "id": "h8-15",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "A cache serves 50k operations per second. Do you need more nodes for throughput?",
       "options": [
         "Yes: over 10k needs more",
@@ -204,6 +274,7 @@
     {
       "id": "h8-16",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "Caching an entire few-hundred-GB database is often cheaper than selective caching.",
       "options": [
         "True",
@@ -211,50 +282,6 @@
       ],
       "answer": 0,
       "explain": "It fits on one node, and costs less than the engineering time for partial-caching logic."
-    },
-    {
-      "id": "h8-17",
-      "topic": "Throughput",
-      "q": "One cache instance handles about 1,000 operations per second.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "It handles about 100,000-200,000 per second."
-    },
-    {
-      "id": "h8-18",
-      "topic": "Latency",
-      "q": "Cache writes across availability zones take about 50-150 ms.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Cross-AZ is about 1-2 ms. 50-150 ms is the cross-region figure."
-    },
-    {
-      "id": "h8-19",
-      "topic": "Capacity",
-      "q": "Today's caches can hold terabyte-scale datasets.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Memory-optimized nodes reach about 1 TB."
-    },
-    {
-      "id": "h8-20",
-      "topic": "Scale Triggers",
-      "q": "Needing reads consistently below 0.5 ms is a reason to scale a cache.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "That is one of the three cache triggers, with ~1 TB of data and 100k+ ops/s."
     }
   ]
 }

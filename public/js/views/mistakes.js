@@ -53,7 +53,7 @@ export function mistakesView(ctx) {
         group.questions.map((question) => {
           return revealCard(question, {
             chips: [
-              h('span', { class: 'chip topic', text: question.topic }),
+              h('span', { class: 'chip topic', text: question.area }),
             ],
           });
         })

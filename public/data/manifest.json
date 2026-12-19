@@ -127,119 +127,119 @@
           "title": "API Design",
           "file": "hi-ch01.json",
           "count": 67,
-          "hash": "ecef4c43"
+          "hash": "65c8c5f8"
         },
         {
           "chapter": 2,
           "title": "Caching",
           "file": "hi-ch02.json",
           "count": 57,
-          "hash": "1ef70243"
+          "hash": "c61beeba"
         },
         {
           "chapter": 3,
           "title": "Sharding",
           "file": "hi-ch03.json",
           "count": 50,
-          "hash": "24992eb6"
+          "hash": "cd768d82"
         },
         {
           "chapter": 4,
           "title": "Data Modeling",
           "file": "hi-ch04.json",
           "count": 72,
-          "hash": "92f117e6"
+          "hash": "2d76b82b"
         },
         {
           "chapter": 5,
           "title": "CAP Theorem",
           "file": "hi-ch05.json",
           "count": 20,
-          "hash": "99bc5331"
+          "hash": "f8a72bb2"
         },
         {
           "chapter": 6,
           "title": "Consistent Hashing",
           "file": "hi-ch06.json",
           "count": 20,
-          "hash": "add7c060"
+          "hash": "e9f10003"
         },
         {
           "chapter": 7,
           "title": "Numbers to Know",
           "file": "hi-ch07.json",
           "count": 20,
-          "hash": "b71efbbc"
+          "hash": "4b41a7e9"
         },
         {
           "chapter": 8,
           "title": "Numbers: Caching",
           "file": "hi-ch08.json",
           "count": 20,
-          "hash": "6cb04808"
+          "hash": "6b345eb8"
         },
         {
           "chapter": 9,
           "title": "Numbers: Databases",
           "file": "hi-ch09.json",
           "count": 20,
-          "hash": "2a884eb0"
+          "hash": "2e6041ae"
         },
         {
           "chapter": 10,
           "title": "Numbers: App Servers",
           "file": "hi-ch10.json",
           "count": 20,
-          "hash": "33686c2e"
+          "hash": "b304a69b"
         },
         {
           "chapter": 11,
           "title": "Numbers: Message Queues",
           "file": "hi-ch11.json",
           "count": 20,
-          "hash": "ebf460c0"
+          "hash": "972dc579"
         },
         {
           "chapter": 12,
           "title": "Scaling Reads",
           "file": "hi-ch12.json",
           "count": 50,
-          "hash": "214fda09"
+          "hash": "424977fe"
         },
         {
           "chapter": 13,
           "title": "News Aggregator",
           "file": "hi-ch13.json",
           "count": 75,
-          "hash": "50d08638"
+          "hash": "2e730a94"
         },
         {
           "chapter": 14,
           "title": "Scaling Writes",
           "file": "hi-ch14.json",
           "count": 100,
-          "hash": "cde29011"
+          "hash": "be74c655"
         },
         {
           "chapter": 15,
           "title": "Ad Click Aggregator",
           "file": "hi-ch15.json",
           "count": 75,
-          "hash": "9162befc"
+          "hash": "b5fc1611"
         },
         {
           "chapter": 16,
           "title": "Dealing with Contention",
           "file": "hi-ch16.json",
           "count": 50,
-          "hash": "3e815ab5"
+          "hash": "be978639"
         },
         {
           "chapter": 17,
           "title": "Multi-step Processes",
           "file": "hi-ch17.json",
           "count": 50,
-          "hash": "8e0f11be"
+          "hash": "8b14f889"
         }
       ],
       "sections": [

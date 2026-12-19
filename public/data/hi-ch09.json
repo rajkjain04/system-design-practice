@@ -2,10 +2,19 @@
   "book": "hi",
   "chapter": 9,
   "title": "Numbers: Databases",
+  "areas": [
+    "Storage",
+    "Latency",
+    "Throughput",
+    "Connections",
+    "When to Shard",
+    "Applying the Numbers"
+  ],
   "questions": [
     {
       "id": "h9-01",
       "topic": "Capacity",
+      "area": "Storage",
       "q": "How much data can one PostgreSQL or MySQL instance hold on most engines?",
       "options": [
         "About 64 TiB",
@@ -20,6 +29,7 @@
     {
       "id": "h9-02",
       "topic": "Capacity",
+      "area": "Storage",
       "q": "How much data can one Aurora instance hold?",
       "options": [
         "About 256 GiB",
@@ -33,6 +43,7 @@
     {
       "id": "h9-03",
       "topic": "Latency",
+      "area": "Latency",
       "q": "How fast is a database read when the data is cached in memory?",
       "options": [
         "Under 0.01 ms",
@@ -47,6 +58,7 @@
     {
       "id": "h9-04",
       "topic": "Latency",
+      "area": "Latency",
       "q": "How fast is a database read that has to go to disk?",
       "options": [
         "Under 0.01 ms",
@@ -60,6 +72,7 @@
     {
       "id": "h9-05",
       "topic": "Latency",
+      "area": "Latency",
       "q": "How long does a write take to commit on a single node?",
       "options": [
         "Under 0.01 ms",
@@ -71,8 +84,35 @@
       "explain": "Commits take about 5-15 ms, a little slower than cached reads (1-5 ms)."
     },
     {
+      "id": "h9-13",
+      "topic": "Applying",
+      "area": "Latency",
+      "q": "How fast is an indexed row lookup on an SSD-backed database?",
+      "options": [
+        "50-100 ms",
+        "Sub-ms to a few ms",
+        "About 1 second",
+        "About 10 seconds"
+      ],
+      "answer": 1,
+      "explain": "Indexed lookups are fast, so a cache isn't needed just for simple lookups."
+    },
+    {
+      "id": "h9-19",
+      "topic": "Latency",
+      "area": "Latency",
+      "q": "Simple indexed lookups usually need a cache to be fast enough.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They already take about a millisecond. Cache expensive queries instead."
+    },
+    {
       "id": "h9-06",
       "topic": "Throughput",
+      "area": "Throughput",
       "q": "How many reads per second can a single Aurora or RDS node serve?",
       "options": [
         "Up to ~500",
@@ -87,6 +127,7 @@
     {
       "id": "h9-07",
       "topic": "Throughput",
+      "area": "Throughput",
       "q": "How many writes per second can a single Aurora or RDS node handle?",
       "options": [
         "100-200",
@@ -98,8 +139,21 @@
       "explain": "Writes are lower than reads: about 10-20 thousand per second."
     },
     {
+      "id": "h9-16",
+      "topic": "Throughput",
+      "area": "Throughput",
+      "q": "A well-tuned PostgreSQL instance handles 20k+ simple writes per second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Simple inserts and updates with sensible indexes reach that on one instance."
+    },
+    {
       "id": "h9-08",
       "topic": "Throughput",
+      "area": "Connections",
       "q": "How many concurrent connections can a single database accept?",
       "options": [
         "5-20",
@@ -113,6 +167,7 @@
     {
       "id": "h9-09",
       "topic": "Scale Triggers",
+      "area": "When to Shard",
       "q": "Which dataset size suggests sharding?",
       "options": [
         "Approaching 50 TiB",
@@ -126,6 +181,7 @@
     {
       "id": "h9-10",
       "topic": "Scale Triggers",
+      "area": "When to Shard",
       "q": "Which write rate suggests sharding?",
       "options": [
         "Sustained 100+ TPS",
@@ -139,6 +195,7 @@
     {
       "id": "h9-11",
       "topic": "Scale Triggers",
+      "area": "When to Shard",
       "q": "Which uncached read-latency need suggests sharding?",
       "options": [
         "Below 500 ms",
@@ -152,6 +209,7 @@
     {
       "id": "h9-12",
       "topic": "Operations",
+      "area": "When to Shard",
       "q": "Which operational problem can justify sharding?",
       "options": [
         "Backups taking hours",
@@ -163,21 +221,21 @@
       "explain": "Backup windows stretching into hours, or needing data in several regions, are real reasons."
     },
     {
-      "id": "h9-13",
-      "topic": "Applying",
-      "q": "How fast is an indexed row lookup on an SSD-backed database?",
+      "id": "h9-20",
+      "topic": "Operations",
+      "area": "When to Shard",
+      "q": "Needing data in several regions can be a reason to distribute a database.",
       "options": [
-        "50-100 ms",
-        "Sub-ms to a few ms",
-        "About 1 second",
-        "About 10 seconds"
+        "True",
+        "False"
       ],
-      "answer": 1,
-      "explain": "Indexed lookups are fast, so a cache isn't needed just for simple lookups."
+      "answer": 0,
+      "explain": "Geographic distribution is one of the listed triggers, alongside size, writes and backups."
     },
     {
       "id": "h9-14",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "A database has 500 GB of data and 2k writes per second. Should you shard?",
       "options": [
         "Yes: over 100 GB needs it",
@@ -191,6 +249,7 @@
     {
       "id": "h9-15",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "You store 200 million rows of 500 bytes each. Roughly how much data is that?",
       "options": [
         "About 1 GB",
@@ -202,19 +261,9 @@
       "explain": "200 million × 500 bytes = 100 billion bytes ≈ 100 GB. One instance holds it easily."
     },
     {
-      "id": "h9-16",
-      "topic": "Throughput",
-      "q": "A well-tuned PostgreSQL instance handles 20k+ simple writes per second.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Simple inserts and updates with sensible indexes reach that on one instance."
-    },
-    {
       "id": "h9-17",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "5k writes per second needs a message queue in front of the database.",
       "options": [
         "True",
@@ -226,6 +275,7 @@
     {
       "id": "h9-18",
       "topic": "Capacity",
+      "area": "Applying the Numbers",
       "q": "Using a single database instance means accepting a single point of failure.",
       "options": [
         "True",
@@ -233,28 +283,6 @@
       ],
       "answer": 1,
       "explain": "You can still run read replicas with failover. Not sharding is separate from not replicating."
-    },
-    {
-      "id": "h9-19",
-      "topic": "Latency",
-      "q": "Simple indexed lookups usually need a cache to be fast enough.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "They already take about a millisecond. Cache expensive queries instead."
-    },
-    {
-      "id": "h9-20",
-      "topic": "Operations",
-      "q": "Needing data in several regions can be a reason to distribute a database.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Geographic distribution is one of the listed triggers, alongside size, writes and backups."
     }
   ]
 }

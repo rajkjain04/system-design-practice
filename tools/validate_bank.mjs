@@ -17,8 +17,10 @@ const MAX_STEM = 320;     // room for a short scenario ("A team does X. What hap
 const MAX_OPTION = 130;   // options may be a full reason or an "X, but Y" trade-off
 const MAX_EXPLAIN = 300;
 const MIN_EXPLAIN = 40;
-const BANK_KEYS = ['book', 'chapter', 'title', 'questions'];
-const QUESTION_KEYS = ['id', 'topic', 'q', 'options', 'answer', 'explain', 'level'];
+const BANK_KEYS = ['book', 'chapter', 'title', 'areas', 'questions'];
+const QUESTION_KEYS = ['id', 'topic', 'area', 'q', 'options', 'answer', 'explain', 'level'];
+const MAX_AREA = 34;
+const BOOKS_NEEDING_AREAS = ['hi']; // Hello Interview chapters are split into the article's sections
 
 // Not allowed anywhere in a stem or an option (ERROR).
 const BANNED_PHRASES = [
@@ -333,6 +335,41 @@ function validateBank(filePath, books, limits) {
     }
   }
 
+  // ---- areas: the article's sections, in order; every question belongs to one, grouped in that order ----
+  const areaCounts = new Map();
+  const hasAreas = Object.prototype.hasOwnProperty.call(bank, 'areas');
+  if (hasAreas) {
+    const areas = bank.areas;
+    if (!Array.isArray(areas) || areas.length === 0) {
+      error('bank', 'areas must be a non-empty array of names');
+    } else {
+      const known = new Map();
+      areas.forEach(function (area, i) {
+        if (typeof area !== 'string' || !area.trim() || area !== area.trim()) error('bank', 'area ' + (i + 1) + ' must be a non-empty trimmed string');
+        else if (charLength(area) > MAX_AREA) error('bank', 'area "' + area + '" is longer than ' + MAX_AREA + ' characters');
+        else if (known.has(area)) error('bank', 'area "' + area + '" is listed twice');
+        else known.set(area, i);
+      });
+      let lastIndex = -1;
+      let lastArea = null;
+      for (const question of questions) {
+        const tag = question && typeof question.id === 'string' ? question.id : 'question';
+        if (!question || typeof question.area !== 'string' || !known.has(question.area)) {
+          error(tag, 'area must be one of the bank\'s areas (got ' + JSON.stringify(question ? question.area : undefined) + ')');
+          continue;
+        }
+        areaCounts.set(question.area, (areaCounts.get(question.area) || 0) + 1);
+        const at = known.get(question.area);
+        if (at < lastIndex) error(tag, 'questions are not in area order: "' + question.area + '" comes after "' + lastArea + '" (fix with tools/set_areas.mjs)');
+        else { lastIndex = at; lastArea = question.area; }
+      }
+      for (const area of known.keys()) if (!areaCounts.has(area)) error('bank', 'area "' + area + '" has no questions');
+    }
+  } else {
+    if (questions.some(function (question) { return question && Object.prototype.hasOwnProperty.call(question, 'area'); })) error('bank', 'questions have "area" but the bank has no "areas" list');
+    if (bookOk && BOOKS_NEEDING_AREAS.includes(bank.book)) error('bank', 'chapters of book "' + bank.book + '" need "areas" (the article\'s sections); set them with tools/set_areas.mjs');
+  }
+
   const topicLabels = Array.from(topicCounts.keys());
   const topicGroups = new Map();
   for (const label of topicLabels) {
@@ -378,6 +415,7 @@ function validateBank(filePath, books, limits) {
   const spread = keyCounts.map(function (count, i) { return LETTERS[i] + ' ' + count + ' (' + percent(count, answeredTotal) + '%)'; }).join(', ');
   report.summary.push('Questions: ' + total);
   report.summary.push('Topics: ' + topicLabels.length + (topicList ? ' (' + topicList + ')' : ''));
+  if (hasAreas && Array.isArray(bank.areas)) report.summary.push('Areas: ' + bank.areas.length + ' (' + bank.areas.map(function (area) { return area + ' ' + (areaCounts.get(area) || 0); }).join(' | ') + ')');
   report.summary.push('Key positions: ' + spread);
   report.summary.push('Key is the strictly longest option: ' + keyStrictlyLongest + ' of ' + keyedQuestions + ' (' + percent(keyStrictlyLongest, keyedQuestions) + '%)');
   report.summary.push('Easy: ' + easyCount + ' of ' + total + ' (' + percent(easyCount, total) + '%)');

@@ -2,10 +2,24 @@
   "book": "hi",
   "chapter": 16,
   "title": "Dealing with Contention",
+  "areas": [
+    "The Race Condition",
+    "Conditional Writes",
+    "Pessimistic Locking",
+    "Optimistic Concurrency",
+    "Isolation Levels",
+    "Distributed Locks",
+    "Choosing an Approach",
+    "When to Use",
+    "Deep Dive: Deadlocks",
+    "Deep Dive: ABA Problem",
+    "Deep Dive: Hot Resources"
+  ],
   "questions": [
     {
       "id": "h16-01",
       "topic": "Race Condition",
+      "area": "The Race Condition",
       "q": "What is contention?",
       "options": [
         "One request, many resources",
@@ -20,6 +34,7 @@
     {
       "id": "h16-02",
       "topic": "Race Condition",
+      "area": "The Race Condition",
       "q": "Why does read-check-write oversell the last seat?",
       "options": [
         "The database is too slow",
@@ -34,6 +49,7 @@
     {
       "id": "h16-03",
       "topic": "Race Condition",
+      "area": "The Race Condition",
       "q": "What is a lost update?",
       "options": [
         "A write that never reaches disk",
@@ -47,6 +63,7 @@
     {
       "id": "h16-04",
       "topic": "Race Condition",
+      "area": "The Race Condition",
       "q": "The race window is tiny, so at high traffic it rarely matters.",
       "options": [
         "True",
@@ -58,6 +75,7 @@
     {
       "id": "h16-05",
       "topic": "Race Condition",
+      "area": "The Race Condition",
       "q": "What do all the fixes for lost updates have in common?",
       "options": [
         "Bigger servers",
@@ -71,6 +89,7 @@
     {
       "id": "h16-06",
       "topic": "Conditional Writes",
+      "area": "Conditional Writes",
       "q": "What is the simplest fix when the rule is an \"if\" on the row?",
       "options": [
         "A conditional UPDATE",
@@ -85,6 +104,7 @@
     {
       "id": "h16-07",
       "topic": "Conditional Writes",
+      "area": "Conditional Writes",
       "q": "Two buyers run \"UPDATE ... WHERE available_seats > 0\" on the last seat. What happens?",
       "options": [
         "Both succeed",
@@ -98,6 +118,7 @@
     {
       "id": "h16-08",
       "topic": "Conditional Writes",
+      "area": "Conditional Writes",
       "q": "An UPDATE that matches zero rows makes the transaction fail.",
       "options": [
         "True",
@@ -109,6 +130,7 @@
     {
       "id": "h16-09",
       "topic": "Conditional Writes",
+      "area": "Conditional Writes",
       "q": "How do you keep the ticket INSERT from running when the decrement matched nothing?",
       "options": [
         "Run the insert first",
@@ -122,6 +144,7 @@
     {
       "id": "h16-10",
       "topic": "Conditional Writes",
+      "area": "Conditional Writes",
       "q": "Why wrap the seat update and ticket insert in one transaction?",
       "options": [
         "Both happen or neither does",
@@ -135,6 +158,7 @@
     {
       "id": "h16-11",
       "topic": "Conditional Writes",
+      "area": "Conditional Writes",
       "q": "Guarding only the seat counter can still sell one seat twice.",
       "options": [
         "True",
@@ -146,6 +170,7 @@
     {
       "id": "h16-12",
       "topic": "Conditional Writes",
+      "area": "Conditional Writes",
       "q": "Which guard stops two people buying seat B7?",
       "options": [
         "available_seats > 0",
@@ -159,6 +184,7 @@
     {
       "id": "h16-13",
       "topic": "Conditional Writes",
+      "area": "Conditional Writes",
       "q": "Which is the same conditional-write idea outside SQL?",
       "options": [
         "Redis GET",
@@ -172,6 +198,7 @@
     {
       "id": "h16-14",
       "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
       "q": "When do you need SELECT ... FOR UPDATE instead of a conditional UPDATE?",
       "options": [
         "The rule fits in a WHERE clause",
@@ -185,6 +212,7 @@
     {
       "id": "h16-15",
       "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
       "q": "What does FOR UPDATE do?",
       "options": [
         "Locks the whole database",
@@ -199,6 +227,7 @@
     {
       "id": "h16-16",
       "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
       "q": "Why is it called \"pessimistic\"?",
       "options": [
         "It assumes the DB will crash",
@@ -213,6 +242,7 @@
     {
       "id": "h16-17",
       "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
       "q": "Where should a slow payment API call go?",
       "options": [
         "Outside the lock",
@@ -226,6 +256,7 @@
     {
       "id": "h16-18",
       "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
       "q": "Locking a whole table is a safe default for correctness.",
       "options": [
         "True",
@@ -237,6 +268,7 @@
     {
       "id": "h16-19",
       "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
       "q": "What is the main cost of pessimistic locking?",
       "options": [
         "It loses updates",
@@ -250,6 +282,7 @@
     {
       "id": "h16-20",
       "topic": "OCC",
+      "area": "Optimistic Concurrency",
       "q": "How does optimistic concurrency avoid locks?",
       "options": [
         "A version check",
@@ -263,6 +296,7 @@
     {
       "id": "h16-21",
       "topic": "OCC",
+      "area": "Optimistic Concurrency",
       "q": "An OCC update matches zero rows. What does that mean?",
       "options": [
         "The row is locked",
@@ -277,6 +311,7 @@
     {
       "id": "h16-22",
       "topic": "OCC",
+      "area": "Optimistic Concurrency",
       "q": "What must a version column do on every write?",
       "options": [
         "Stay the same",
@@ -290,6 +325,7 @@
     {
       "id": "h16-23",
       "topic": "OCC",
+      "area": "Optimistic Concurrency",
       "q": "Which HTTP feature is a version check over the wire?",
       "options": [
         "Cache-Control",
@@ -303,6 +339,7 @@
     {
       "id": "h16-24",
       "topic": "OCC",
+      "area": "Optimistic Concurrency",
       "q": "Two buyers rarely want the same item. Which fits best?",
       "options": [
         "Pessimistic locks",
@@ -317,6 +354,7 @@
     {
       "id": "h16-25",
       "topic": "OCC",
+      "area": "Optimistic Concurrency",
       "q": "A timestamp can serve as a version if every write updates it.",
       "options": [
         "True",
@@ -326,47 +364,9 @@
       "explain": "And the clock must be fine-grained enough that two quick writes differ."
     },
     {
-      "id": "h16-26",
-      "topic": "ABA",
-      "q": "What is the ABA problem?",
-      "options": [
-        "Two writers deadlock",
-        "A lock never expires",
-        "A value returns to A",
-        "A shard gets hot"
-      ],
-      "answer": 2,
-      "explain": "A value goes A → B → A; an equality check can't see the round trip, so a stale write passes."
-    },
-    {
-      "id": "h16-27",
-      "topic": "ABA",
-      "q": "Which business value is safe to use as a version?",
-      "options": [
-        "An auction's high bid",
-        "A bank balance",
-        "A stock count",
-        "A like count"
-      ],
-      "answer": 0,
-      "explain": "It only goes up, so it can't return to an old value."
-    },
-    {
-      "id": "h16-28",
-      "topic": "ABA",
-      "q": "What is the safest fix for ABA?",
-      "options": [
-        "A longer timeout",
-        "A read replica",
-        "A version counter",
-        "A bigger cache"
-      ],
-      "answer": 2,
-      "explain": "A counter that only increments never repeats a value."
-    },
-    {
       "id": "h16-29",
       "topic": "Isolation Levels",
+      "area": "Isolation Levels",
       "q": "What is write skew?",
       "options": [
         "Two writes to one row",
@@ -380,6 +380,7 @@
     {
       "id": "h16-30",
       "topic": "Isolation Levels",
+      "area": "Isolation Levels",
       "q": "Two of two doctors on call both go off call at once. What tool catches it?",
       "options": [
         "A conditional UPDATE",
@@ -393,6 +394,7 @@
     {
       "id": "h16-31",
       "topic": "Isolation Levels",
+      "area": "Isolation Levels",
       "q": "What is PostgreSQL's default isolation level?",
       "options": [
         "Serializable",
@@ -406,6 +408,7 @@
     {
       "id": "h16-32",
       "topic": "Isolation Levels",
+      "area": "Isolation Levels",
       "q": "Repeatable Read prevents write skew.",
       "options": [
         "True",
@@ -417,6 +420,7 @@
     {
       "id": "h16-33",
       "topic": "Isolation Levels",
+      "area": "Isolation Levels",
       "q": "Under SERIALIZABLE, what happens to a conflicting transaction?",
       "options": [
         "It waits forever",
@@ -430,6 +434,7 @@
     {
       "id": "h16-34",
       "topic": "Isolation Levels",
+      "area": "Isolation Levels",
       "q": "What is a cheaper way to guard a cross-row rule?",
       "options": [
         "Add more replicas",
@@ -443,6 +448,7 @@
     {
       "id": "h16-35",
       "topic": "Distributed Locks",
+      "area": "Distributed Locks",
       "q": "Why not hold a FOR UPDATE lock during a 10-minute checkout?",
       "options": [
         "It blocks for too long",
@@ -456,6 +462,7 @@
     {
       "id": "h16-36",
       "topic": "Distributed Locks",
+      "area": "Distributed Locks",
       "q": "How do you take a Redis lock with a timeout?",
       "options": [
         "GET then SET",
@@ -470,6 +477,7 @@
     {
       "id": "h16-37",
       "topic": "Distributed Locks",
+      "area": "Distributed Locks",
       "q": "Why is NX critical when taking a Redis lock?",
       "options": [
         "It sets the expiry",
@@ -483,6 +491,7 @@
     {
       "id": "h16-38",
       "topic": "Distributed Locks",
+      "area": "Distributed Locks",
       "q": "A plain Redis TTL lock guarantees only one holder at a time.",
       "options": [
         "True",
@@ -494,6 +503,7 @@
     {
       "id": "h16-39",
       "topic": "Distributed Locks",
+      "area": "Distributed Locks",
       "q": "How can a database row act as a lock?",
       "options": [
         "A trigger on every read",
@@ -507,6 +517,7 @@
     {
       "id": "h16-40",
       "topic": "Distributed Locks",
+      "area": "Distributed Locks",
       "q": "With an expiry column in the WHERE clause, a cleanup job is required.",
       "options": [
         "True",
@@ -518,6 +529,7 @@
     {
       "id": "h16-41",
       "topic": "Distributed Locks",
+      "area": "Distributed Locks",
       "q": "Which lock store is the most robust to failures?",
       "options": [
         "ZooKeeper or etcd",
@@ -531,6 +543,7 @@
     {
       "id": "h16-42",
       "topic": "Distributed Locks",
+      "area": "Distributed Locks",
       "q": "Besides correctness, why reserve a seat during checkout?",
       "options": [
         "Cheaper storage",
@@ -544,6 +557,7 @@
     {
       "id": "h16-43",
       "topic": "Choosing",
+      "area": "Choosing an Approach",
       "q": "When do you need a distributed lock?",
       "options": [
         "A hold outlives a transaction",
@@ -558,6 +572,7 @@
     {
       "id": "h16-44",
       "topic": "Choosing",
+      "area": "Choosing an Approach",
       "q": "A transfer must span two sharded services. What is it now?",
       "options": [
         "A conditional write",
@@ -571,6 +586,7 @@
     {
       "id": "h16-45",
       "topic": "Choosing",
+      "area": "Choosing an Approach",
       "q": "Contention fixes work best with one source of truth for the resource.",
       "options": [
         "True",
@@ -583,6 +599,7 @@
     {
       "id": "h16-46",
       "topic": "Interview Use",
+      "area": "When to Use",
       "q": "Adding Redis locks when a DB row lock would do is a common mistake.",
       "options": [
         "True",
@@ -594,6 +611,7 @@
     {
       "id": "h16-47",
       "topic": "Interview Use",
+      "area": "When to Use",
       "q": "Users edit only their own private notes. What coordination is needed?",
       "options": [
         "Pessimistic locks",
@@ -608,6 +626,7 @@
     {
       "id": "h16-48",
       "topic": "Deadlocks",
+      "area": "Deep Dive: Deadlocks",
       "q": "Why can transfers A to B and B to A deadlock?",
       "options": [
         "Opposite lock order",
@@ -621,6 +640,7 @@
     {
       "id": "h16-49",
       "topic": "Deadlocks",
+      "area": "Deep Dive: Deadlocks",
       "q": "If a deadlock still happens, what does the database do?",
       "options": [
         "Waits forever",
@@ -632,8 +652,51 @@
       "explain": "Deadlock detection aborts one transaction. Treat the error as retryable."
     },
     {
+      "id": "h16-26",
+      "topic": "ABA",
+      "area": "Deep Dive: ABA Problem",
+      "q": "What is the ABA problem?",
+      "options": [
+        "Two writers deadlock",
+        "A lock never expires",
+        "A value returns to A",
+        "A shard gets hot"
+      ],
+      "answer": 2,
+      "explain": "A value goes A → B → A; an equality check can't see the round trip, so a stale write passes."
+    },
+    {
+      "id": "h16-27",
+      "topic": "ABA",
+      "area": "Deep Dive: ABA Problem",
+      "q": "Which business value is safe to use as a version?",
+      "options": [
+        "An auction's high bid",
+        "A bank balance",
+        "A stock count",
+        "A like count"
+      ],
+      "answer": 0,
+      "explain": "It only goes up, so it can't return to an old value."
+    },
+    {
+      "id": "h16-28",
+      "topic": "ABA",
+      "area": "Deep Dive: ABA Problem",
+      "q": "What is the safest fix for ABA?",
+      "options": [
+        "A longer timeout",
+        "A read replica",
+        "A version counter",
+        "A bigger cache"
+      ],
+      "answer": 2,
+      "explain": "A counter that only increments never repeats a value."
+    },
+    {
       "id": "h16-50",
       "topic": "Hot Resources",
+      "area": "Deep Dive: Hot Resources",
       "q": "Why doesn't sharding help when everyone wants one row?",
       "options": [
         "Shards are too slow",

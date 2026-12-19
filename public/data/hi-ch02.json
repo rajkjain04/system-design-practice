@@ -2,10 +2,21 @@
   "book": "hi",
   "chapter": 2,
   "title": "Caching",
+  "areas": [
+    "Why Cache",
+    "Where to Cache",
+    "Cache Architectures",
+    "Eviction Policies",
+    "Cache Stampede",
+    "Cache Consistency",
+    "Hot Keys",
+    "Caching in Interviews"
+  ],
   "questions": [
     {
       "id": "h2-01",
       "topic": "Why Cache",
+      "area": "Why Cache",
       "q": "Why is a Redis read (~1 ms) much faster than a typical database read (~50 ms)?",
       "options": [
         "It keeps fewer columns in each stored row",
@@ -18,21 +29,9 @@
       "level": "easy"
     },
     {
-      "id": "h2-02",
-      "topic": "Why Cache",
-      "q": "When is adding a cache most clearly justified?",
-      "options": [
-        "Repeated reads are overloading the database",
-        "Most traffic is writes and every read must be fresh",
-        "The dataset is tiny and only read a few times a day",
-        "Queries already use good indexes and return quickly"
-      ],
-      "answer": 0,
-      "explain": "Caches pay off when many repeated reads hammer a slow or busy database. If the DB keeps up, a cache only adds complexity."
-    },
-    {
       "id": "h2-03",
       "topic": "Why Cache",
+      "area": "Why Cache",
       "q": "What new problem does adding a cache to a system always bring?",
       "options": [
         "Keeping cached copies in sync with the DB",
@@ -46,6 +45,7 @@
     {
       "id": "h2-04",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "For a high-traffic service, which cache is the default to propose in an interview?",
       "options": [
         "An in-process cache inside each app server",
@@ -60,6 +60,7 @@
     {
       "id": "h2-05",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "Main advantage of one shared Redis cache over per-server in-process caches?",
       "options": [
         "All app servers read and update one copy",
@@ -73,6 +74,7 @@
     {
       "id": "h2-06",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "What is the main weakness of an in-process cache?",
       "options": [
         "Every read needs a network hop to another box",
@@ -86,6 +88,7 @@
     {
       "id": "h2-07",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "Which data suits an in-process (local memory) cache best?",
       "options": [
         "Feature flags and small config read on every request",
@@ -99,6 +102,7 @@
     {
       "id": "h2-08",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "What is a CDN's most impactful use in system design?",
       "options": [
         "Serving images and video from servers near users",
@@ -113,6 +117,7 @@
     {
       "id": "h2-09",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "Users in India load images from an origin in Virginia. What does a CDN mainly cut?",
       "options": [
         "The file size of each image sent to the user",
@@ -126,6 +131,7 @@
     {
       "id": "h2-10",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "On a CDN, what happens when an edge server lacks the requested file?",
       "options": [
         "The edge fetches it from origin, keeps a copy, returns it",
@@ -139,6 +145,7 @@
     {
       "id": "h2-11",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "What is the main drawback of caching data on the client (browser or app)?",
       "options": [
         "It adds a network hop to every read it makes",
@@ -152,6 +159,7 @@
     {
       "id": "h2-12",
       "topic": "Where to Cache",
+      "area": "Where to Cache",
       "q": "Besides images and video, what else can a CDN usefully cache?",
       "options": [
         "Each user's private account balance",
@@ -163,8 +171,21 @@
       "explain": "Responses that are the same for many users can be served from the edge too. Private, per-user data should not sit on shared edge servers."
     },
     {
+      "id": "h2-55",
+      "topic": "Where to Cache",
+      "area": "Where to Cache",
+      "q": "An in-process cache is faster than Redis because it needs no network call.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It reads from the server's own memory. The catch: each server has its own copy, with no shared invalidation."
+    },
+    {
       "id": "h2-13",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "In cache-aside, who loads data into the cache when a read misses?",
       "options": [
         "The cache: it queries the DB and stores the row",
@@ -179,6 +200,7 @@
     {
       "id": "h2-14",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "Which caching pattern is the default to propose in an interview?",
       "options": [
         "Write-through",
@@ -192,6 +214,7 @@
     {
       "id": "h2-15",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "Why does the cache-aside pattern keep the cache lean?",
       "options": [
         "Every write is copied into the cache as it happens",
@@ -205,6 +228,7 @@
     {
       "id": "h2-16",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "What is the main cost of the cache-aside pattern?",
       "options": [
         "A miss pays for a cache check plus a DB read",
@@ -218,6 +242,7 @@
     {
       "id": "h2-17",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "In write-through caching, when is a write considered done?",
       "options": [
         "After both the cache and the DB are updated",
@@ -231,6 +256,7 @@
     {
       "id": "h2-18",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "When does write-through caching fit best?",
       "options": [
         "Reads must be fresh and slower writes are OK",
@@ -244,6 +270,7 @@
     {
       "id": "h2-19",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "Which is a known drawback of write-through caching?",
       "options": [
         "Reads often return data that is hours old",
@@ -257,6 +284,7 @@
     {
       "id": "h2-20",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "What does write-behind (write-back) caching do?",
       "options": [
         "Writes hit the DB; the cache fills on the next read",
@@ -270,6 +298,7 @@
     {
       "id": "h2-21",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "What is the main risk of write-behind caching?",
       "options": [
         "Every write has to wait for the DB to commit",
@@ -283,6 +312,7 @@
     {
       "id": "h2-22",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "Which workload suits write-behind caching best?",
       "options": [
         "Bank transfers that must never be lost or doubled",
@@ -296,6 +326,7 @@
     {
       "id": "h2-23",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "How does read-through caching differ from cache-aside?",
       "options": [
         "The app writes to the DB before every single read",
@@ -309,6 +340,7 @@
     {
       "id": "h2-24",
       "topic": "Cache Patterns",
+      "area": "Cache Architectures",
       "q": "Why can write-through still leave the cache and DB out of sync?",
       "options": [
         "Redis keeps only one version of each key",
@@ -320,8 +352,45 @@
       "explain": "This is the dual-write problem: one write succeeds and the other fails. Without distributed transactions you rely on retries."
     },
     {
+      "id": "h2-52",
+      "topic": "Cache Patterns",
+      "area": "Cache Architectures",
+      "q": "Cache-aside only stores data that has actually been read.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Data enters the cache on a miss, so unread data never takes up memory. The cost is a slow first read."
+    },
+    {
+      "id": "h2-53",
+      "topic": "Cache Patterns",
+      "area": "Cache Architectures",
+      "q": "Write-behind caching can lose writes if the cache fails before flushing to the database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Writes go to the cache first and reach the database later in batches, so unflushed writes live only in memory."
+    },
+    {
+      "id": "h2-57",
+      "topic": "Cache Patterns",
+      "area": "Cache Architectures",
+      "q": "Read-through is the caching pattern interviewers usually expect you to propose.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Cache-aside is the default. Read-through needs special support and is rarely the interview answer."
+    },
+    {
       "id": "h2-25",
       "topic": "Eviction",
+      "area": "Eviction Policies",
       "q": "A cache using LRU (least recently used) is full. Which key goes?",
       "options": [
         "The key with the fewest reads in its lifetime",
@@ -336,6 +405,7 @@
     {
       "id": "h2-26",
       "topic": "Eviction",
+      "area": "Eviction Policies",
       "q": "Under LFU (least frequently used) eviction, what gets removed first?",
       "options": [
         "The key that has gone unused the longest",
@@ -349,6 +419,7 @@
     {
       "id": "h2-27",
       "topic": "Eviction",
+      "area": "Eviction Policies",
       "q": "Which keys favour LFU over LRU eviction?",
       "options": [
         "Keys that stay popular for days, like top videos",
@@ -362,6 +433,7 @@
     {
       "id": "h2-28",
       "topic": "Eviction",
+      "area": "Eviction Policies",
       "q": "Why is FIFO eviction rarely a good choice for a cache?",
       "options": [
         "It needs an access counter on every single key",
@@ -375,6 +447,7 @@
     {
       "id": "h2-29",
       "topic": "Eviction",
+      "area": "Eviction Policies",
       "q": "Is a TTL (time to live) an eviction policy on its own?",
       "options": [
         "Yes: it replaces LRU and LFU entirely once it is set",
@@ -388,6 +461,7 @@
     {
       "id": "h2-30",
       "topic": "Eviction",
+      "area": "Eviction Policies",
       "q": "What is a cache TTL mainly for?",
       "options": [
         "Making data refresh after a set time",
@@ -399,8 +473,21 @@
       "explain": "TTL caps how stale data can get. Memory pressure is handled by the eviction policy."
     },
     {
+      "id": "h2-51",
+      "topic": "Eviction",
+      "area": "Eviction Policies",
+      "q": "A TTL on its own replaces the need for an eviction policy like LRU.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A TTL makes data expire so it gets refreshed. LRU or LFU still decides what to drop when memory fills up."
+    },
+    {
       "id": "h2-31",
       "topic": "Stampede",
+      "area": "Cache Stampede",
       "q": "What is a cache stampede (thundering herd)?",
       "options": [
         "One key gets so much traffic its cache node overloads",
@@ -415,6 +502,7 @@
     {
       "id": "h2-32",
       "topic": "Stampede",
+      "area": "Cache Stampede",
       "q": "What is the most effective fix for a cache stampede?",
       "options": [
         "Adding more read replicas behind the database",
@@ -428,6 +516,7 @@
     {
       "id": "h2-33",
       "topic": "Stampede",
+      "area": "Cache Stampede",
       "q": "How does cache warming help prevent a stampede?",
       "options": [
         "It copies popular keys onto several cache nodes",
@@ -441,6 +530,7 @@
     {
       "id": "h2-34",
       "topic": "Stampede",
+      "area": "Cache Stampede",
       "q": "A busy homepage feed is cached with a 60 s TTL. What risk repeats every minute?",
       "options": [
         "The CDN serves an outdated homepage image",
@@ -454,6 +544,7 @@
     {
       "id": "h2-35",
       "topic": "Stampede",
+      "area": "Cache Stampede",
       "q": "What does probabilistic early expiration do in a cache?",
       "options": [
         "A few requests refresh a key just before its TTL ends",
@@ -465,8 +556,21 @@
       "explain": "Spreading refreshes out before expiry avoids everyone missing at the same moment."
     },
     {
+      "id": "h2-56",
+      "topic": "Stampede",
+      "area": "Cache Stampede",
+      "q": "Request coalescing lets one request rebuild an expired key while the others wait for its result.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Only one query hits the database per key, so a popular key expiring no longer floods it."
+    },
+    {
       "id": "h2-36",
       "topic": "Consistency",
+      "area": "Cache Consistency",
       "q": "A user changes their profile picture but still sees the old one. Most likely cause?",
       "options": [
         "The DB rejected the new picture upload",
@@ -480,6 +584,7 @@
     {
       "id": "h2-37",
       "topic": "Consistency",
+      "area": "Cache Consistency",
       "q": "After a DB update, what is the usual way to limit stale cache data?",
       "options": [
         "Write only to the cache and skip the DB",
@@ -493,6 +598,7 @@
     {
       "id": "h2-38",
       "topic": "Consistency",
+      "area": "Cache Consistency",
       "q": "Which data can usually live with eventual consistency in a cache?",
       "options": [
         "Account balances and payments",
@@ -506,6 +612,7 @@
     {
       "id": "h2-39",
       "topic": "Consistency",
+      "area": "Cache Consistency",
       "q": "How should you handle cache consistency in a design?",
       "options": [
         "Use write-behind so the cache is the only source of truth",
@@ -519,6 +626,7 @@
     {
       "id": "h2-40",
       "topic": "Consistency",
+      "area": "Cache Consistency",
       "q": "How do short TTLs help cache consistency?",
       "options": [
         "They make writes reach the database sooner",
@@ -532,6 +640,7 @@
     {
       "id": "h2-41",
       "topic": "Hot Keys",
+      "area": "Hot Keys",
       "q": "What is the hot key problem in a cache?",
       "options": [
         "Many keys expire at the very same moment",
@@ -545,6 +654,7 @@
     {
       "id": "h2-42",
       "topic": "Hot Keys",
+      "area": "Hot Keys",
       "q": "Why doesn't a high cache hit rate fix a hot key?",
       "options": [
         "Hot keys are too large to be stored in a cache",
@@ -558,6 +668,7 @@
     {
       "id": "h2-43",
       "topic": "Hot Keys",
+      "area": "Hot Keys",
       "q": "How can you relieve a hot cache key such as a celebrity's profile?",
       "options": [
         "Give it a much longer TTL so it misses less",
@@ -571,6 +682,7 @@
     {
       "id": "h2-44",
       "topic": "Hot Keys",
+      "area": "Hot Keys",
       "q": "Why add a small in-process cache for a few extremely hot keys?",
       "options": [
         "Servers answer those reads without calling Redis",
@@ -582,8 +694,35 @@
       "explain": "Serving the hottest keys from local memory takes load off the one shared cache node."
     },
     {
+      "id": "h2-54",
+      "topic": "Hot Keys",
+      "area": "Hot Keys",
+      "q": "A high cache hit rate prevents the hot key problem.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Every request for a hot key still lands on one cache node. Copy the key to several nodes or keep a local copy."
+    },
+    {
+      "id": "h2-02",
+      "topic": "Why Cache",
+      "area": "Caching in Interviews",
+      "q": "When is adding a cache most clearly justified?",
+      "options": [
+        "Repeated reads are overloading the database",
+        "Most traffic is writes and every read must be fresh",
+        "The dataset is tiny and only read a few times a day",
+        "Queries already use good indexes and return quickly"
+      ],
+      "answer": 0,
+      "explain": "Caches pay off when many repeated reads hammer a slow or busy database. If the DB keeps up, a cache only adds complexity."
+    },
+    {
       "id": "h2-45",
       "topic": "Interview Use",
+      "area": "Caching in Interviews",
       "q": "A feed query takes 200 ms and a minute-old feed is fine. Best fit?",
       "options": [
         "Shard the database before anything else",
@@ -597,6 +736,7 @@
     {
       "id": "h2-46",
       "topic": "Interview Use",
+      "area": "Caching in Interviews",
       "q": "Before proposing a cache in an interview, what should you show first?",
       "options": [
         "That every table in the schema has its own cache",
@@ -610,6 +750,7 @@
     {
       "id": "h2-47",
       "topic": "Interview Use",
+      "area": "Caching in Interviews",
       "q": "Which cache key lets every app server find and invalidate a user's profile?",
       "options": [
         "user:123:profile:<request-id>",
@@ -623,6 +764,7 @@
     {
       "id": "h2-48",
       "topic": "Interview Use",
+      "area": "Caching in Interviews",
       "q": "Your Redis cache goes down. What should the design do?",
       "options": [
         "Return errors until the cache comes back up",
@@ -636,6 +778,7 @@
     {
       "id": "h2-49",
       "topic": "Interview Use",
+      "area": "Caching in Interviews",
       "q": "In an interview, how many cache failure modes should you dig into?",
       "options": [
         "Every known failure mode, covered one by one",
@@ -649,6 +792,7 @@
     {
       "id": "h2-50",
       "topic": "Interview Use",
+      "area": "Caching in Interviews",
       "q": "Why shouldn't you cache everything in a system?",
       "options": [
         "Caches cannot hold more than a few GB each",
@@ -658,83 +802,6 @@
       ],
       "answer": 2,
       "explain": "Cache hot, expensive reads. The rest is simpler to serve from the database."
-    },
-    {
-      "id": "h2-51",
-      "topic": "Eviction",
-      "q": "A TTL on its own replaces the need for an eviction policy like LRU.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "A TTL makes data expire so it gets refreshed. LRU or LFU still decides what to drop when memory fills up."
-    },
-    {
-      "id": "h2-52",
-      "topic": "Cache Patterns",
-      "q": "Cache-aside only stores data that has actually been read.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Data enters the cache on a miss, so unread data never takes up memory. The cost is a slow first read."
-    },
-    {
-      "id": "h2-53",
-      "topic": "Cache Patterns",
-      "q": "Write-behind caching can lose writes if the cache fails before flushing to the database.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Writes go to the cache first and reach the database later in batches, so unflushed writes live only in memory."
-    },
-    {
-      "id": "h2-54",
-      "topic": "Hot Keys",
-      "q": "A high cache hit rate prevents the hot key problem.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Every request for a hot key still lands on one cache node. Copy the key to several nodes or keep a local copy."
-    },
-    {
-      "id": "h2-55",
-      "topic": "Where to Cache",
-      "q": "An in-process cache is faster than Redis because it needs no network call.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "It reads from the server's own memory. The catch: each server has its own copy, with no shared invalidation."
-    },
-    {
-      "id": "h2-56",
-      "topic": "Stampede",
-      "q": "Request coalescing lets one request rebuild an expired key while the others wait for its result.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Only one query hits the database per key, so a popular key expiring no longer floods it."
-    },
-    {
-      "id": "h2-57",
-      "topic": "Cache Patterns",
-      "q": "Read-through is the caching pattern interviewers usually expect you to propose.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Cache-aside is the default. Read-through needs special support and is rarely the interview answer."
     }
   ]
 }

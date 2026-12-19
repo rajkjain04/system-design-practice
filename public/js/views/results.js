@@ -13,7 +13,10 @@ export function resultsView(ctx) {
 
   const score = tally(session);
   const missed = [];
-  for (const result of session.results) {
+  // In the round's own order (questions may have been answered out of order after skipping).
+  const position = new Map(session.ids.map((id, index) => [id, index]));
+  const inOrder = session.results.slice().sort((x, y) => position.get(x.id) - position.get(y.id));
+  for (const result of inOrder) {
     const question = ctx.data.byId.get(result.id);
     // A question removed from the bank since it was answered is skipped quietly.
     if (!result.correct && question) missed.push({ question: question, chosen: result.chosen });
@@ -60,7 +63,7 @@ export function resultsView(ctx) {
               revealCard(entry.question, {
                 fixed: true,
                 yourAnswer: entry.chosen,
-                chips: [h('span', { class: 'chip topic', text: entry.question.topic })],
+                chips: [h('span', { class: 'chip topic', text: entry.question.area })],
               })
             )
           )

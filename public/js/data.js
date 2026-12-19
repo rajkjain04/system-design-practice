@@ -97,19 +97,26 @@ export function buildIndex(manifest, banksByFile) {
           book: book.key,
           chapter: chapterEntry.chapter,
           topic: typeof raw.topic === 'string' && raw.topic !== '' ? raw.topic : 'General',
+          // The section of the source this question belongs to; books without areas use the topic.
+          area: '',
           q: raw.q,
           options: raw.options.slice(),
           answer: raw.answer,
           explain: typeof raw.explain === 'string' ? raw.explain : '',
           level: raw.level === 'easy' ? 'easy' : null,
         };
+        question.area = typeof raw.area === 'string' && raw.area !== '' ? raw.area : question.topic;
         questions.push(question);
         byId.set(question.id, question);
       }
       if (questions.length === 0) continue;
 
+      // Areas in the bank's order; any area a question uses but the list misses goes last.
+      const areas = Array.isArray(bank.areas) ? bank.areas.filter((area) => typeof area === 'string' && area !== '') : [];
+      for (const question of questions) if (!areas.includes(question.area)) areas.push(question.area);
+
       const title = typeof chapterEntry.title === 'string' ? chapterEntry.title : typeof bank.title === 'string' ? bank.title : '';
-      book.chapters.push({ book: book.key, chapter: chapterEntry.chapter, title: title, questions: questions });
+      book.chapters.push({ book: book.key, chapter: chapterEntry.chapter, title: title, areas: areas, questions: questions });
     }
 
     book.chapters.sort((a, b) => a.chapter - b.chapter);

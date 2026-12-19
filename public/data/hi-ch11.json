@@ -2,10 +2,20 @@
   "book": "hi",
   "chapter": 11,
   "title": "Numbers: Message Queues",
+  "areas": [
+    "Throughput",
+    "Latency",
+    "Message Size",
+    "Storage",
+    "Retention",
+    "When to Scale",
+    "Applying the Numbers"
+  ],
   "questions": [
     {
       "id": "h11-01",
       "topic": "Throughput",
+      "area": "Throughput",
       "q": "How many messages per second can one modern Kafka broker handle?",
       "options": [
         "Up to ~1 million",
@@ -18,8 +28,21 @@
       "level": "easy"
     },
     {
+      "id": "h11-16",
+      "topic": "Throughput",
+      "area": "Throughput",
+      "q": "One Kafka broker handles roughly a million messages per second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Up to about 1M per broker, with scaling considered near 800k."
+    },
+    {
       "id": "h11-02",
       "topic": "Latency",
+      "area": "Latency",
       "q": "What is end-to-end queue latency within a region?",
       "options": [
         "Under 0.01 ms",
@@ -32,8 +55,21 @@
       "level": "easy"
     },
     {
+      "id": "h11-17",
+      "topic": "Latency",
+      "area": "Latency",
+      "q": "Queue end-to-end latency within a region is usually over 100 ms.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is about 1-5 ms, fast enough to use inside synchronous requests."
+    },
+    {
       "id": "h11-03",
       "topic": "Capacity",
+      "area": "Message Size",
       "q": "Which message sizes does Kafka handle efficiently?",
       "options": [
         "1 to 10 bytes",
@@ -45,8 +81,23 @@
       "explain": "Kilobytes to a few megabytes per message."
     },
     {
+      "id": "h11-13",
+      "topic": "Sizing",
+      "area": "Message Size",
+      "q": "Each message is 5 MB. Can Kafka handle it efficiently?",
+      "options": [
+        "No: limit is ~1 KB",
+        "Yes: limit is ~10 MB",
+        "No: limit is ~100 KB",
+        "Yes: limit is ~10 GB"
+      ],
+      "answer": 1,
+      "explain": "Messages from 1 KB to 10 MB are handled efficiently."
+    },
+    {
       "id": "h11-04",
       "topic": "Capacity",
+      "area": "Storage",
       "q": "How much data can one broker store?",
       "options": [
         "Up to ~50 MB",
@@ -58,8 +109,21 @@
       "explain": "Up to about 50 TB per broker, which is why retention can last weeks."
     },
     {
+      "id": "h11-20",
+      "topic": "Capacity",
+      "area": "Storage",
+      "q": "One broker can store tens of terabytes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Up to about 50 TB per broker, enough for weeks or months of retention."
+    },
+    {
       "id": "h11-05",
       "topic": "Capacity",
+      "area": "Retention",
       "q": "How long can a queue typically retain data?",
       "options": [
         "A few seconds",
@@ -71,8 +135,21 @@
       "explain": "Long retention depends on disk and configuration."
     },
     {
+      "id": "h11-18",
+      "topic": "Capacity",
+      "area": "Retention",
+      "q": "Kafka can retain data for weeks or months.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Retention is limited by disk and configuration, not by design."
+    },
+    {
       "id": "h11-06",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Which throughput suggests scaling a broker?",
       "options": [
         "Near 800 msgs/s",
@@ -87,6 +164,7 @@
     {
       "id": "h11-07",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Which partition count suggests scaling a cluster?",
       "options": [
         "About 200",
@@ -100,6 +178,7 @@
     {
       "id": "h11-08",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Which sign shows consumers can't keep up?",
       "options": [
         "Messages under 1 KB",
@@ -113,6 +192,7 @@
     {
       "id": "h11-09",
       "topic": "Scale Triggers",
+      "area": "When to Scale",
       "q": "Which requirement can call for cross-region queue replication?",
       "options": [
         "Geographic redundancy",
@@ -126,6 +206,7 @@
     {
       "id": "h11-10",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "Why can a queue now sit inside a synchronous request?",
       "options": [
         "It never fails",
@@ -139,6 +220,7 @@
     {
       "id": "h11-11",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "What caveat applies to using a queue synchronously?",
       "options": [
         "Messages must be tiny",
@@ -152,6 +234,7 @@
     {
       "id": "h11-12",
       "topic": "Sizing",
+      "area": "Applying the Numbers",
       "q": "A service sends 200k messages per second. How many brokers for throughput alone?",
       "options": [
         "One is enough",
@@ -163,21 +246,9 @@
       "explain": "200k is well under the ~800k scaling trigger for one broker."
     },
     {
-      "id": "h11-13",
-      "topic": "Sizing",
-      "q": "Each message is 5 MB. Can Kafka handle it efficiently?",
-      "options": [
-        "No: limit is ~1 KB",
-        "Yes: limit is ~10 MB",
-        "No: limit is ~100 KB",
-        "Yes: limit is ~10 GB"
-      ],
-      "answer": 1,
-      "explain": "Messages from 1 KB to 10 MB are handled efficiently."
-    },
-    {
       "id": "h11-14",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "When does adding a queue in front of a database earn its complexity?",
       "options": [
         "Any load over 1k writes/s",
@@ -191,6 +262,7 @@
     {
       "id": "h11-15",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "Kafka keeps weeks of data on disk. What does that enable?",
       "options": [
         "Microsecond reads",
@@ -202,41 +274,9 @@
       "explain": "Long retention lets consumers re-read history, which supports event sourcing and analytics."
     },
     {
-      "id": "h11-16",
-      "topic": "Throughput",
-      "q": "One Kafka broker handles roughly a million messages per second.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Up to about 1M per broker, with scaling considered near 800k."
-    },
-    {
-      "id": "h11-17",
-      "topic": "Latency",
-      "q": "Queue end-to-end latency within a region is usually over 100 ms.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "It is about 1-5 ms, fast enough to use inside synchronous requests."
-    },
-    {
-      "id": "h11-18",
-      "topic": "Capacity",
-      "q": "Kafka can retain data for weeks or months.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Retention is limited by disk and configuration, not by design."
-    },
-    {
       "id": "h11-19",
       "topic": "Applying",
+      "area": "Applying the Numbers",
       "q": "A steady 5k writes per second needs a queue to protect the database.",
       "options": [
         "True",
@@ -244,17 +284,6 @@
       ],
       "answer": 1,
       "explain": "One database handles that directly. Add a queue for real spikes, delivery guarantees or decoupling."
-    },
-    {
-      "id": "h11-20",
-      "topic": "Capacity",
-      "q": "One broker can store tens of terabytes.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Up to about 50 TB per broker, enough for weeks or months of retention."
     }
   ]
 }

@@ -21,6 +21,7 @@ import {
   advance,
   buildSession,
   finish,
+  goTo,
   nextOffset,
   recordResult,
   remainingPool,
@@ -169,6 +170,26 @@ function sessionTitle(kind, chapterNumber) {
   return 'Ch ' + chapterNumber + ' · ' + names[kind];
 }
 
+// Where each question sits in its book: chapters in course order, then the chapter's own order
+// (its areas). Rounds are shown in this order. Built once per load of the question banks.
+let rankCache = { data: null, ranks: null };
+function questionRank(question) {
+  if (rankCache.data !== data) {
+    const ranks = new Map();
+    if (data) {
+      for (const book of data.books) {
+        const chapters = book.ordered || book.chapters;
+        chapters.forEach((chapter, chapterIndex) => {
+          chapter.questions.forEach((entry, questionIndex) => ranks.set(entry.id, chapterIndex * 100000 + questionIndex));
+        });
+      }
+    }
+    rankCache = { data: data, ranks: ranks };
+  }
+  const rank = rankCache.ranks.get(question.id);
+  return rank === undefined ? Number.MAX_SAFE_INTEGER : rank;
+}
+
 function activeSession() {
   return store.get('session');
 }
@@ -206,6 +227,8 @@ function startSession(kind, bookKey, chapterNumber, after) {
     // "Practice all" and new questions take the whole chapter in one go; the round-size setting applies to review and mistakes.
     roundSize: kind === 'all' || kind === 'new' ? 'all' : store.get('settings').roundSize,
     offset: offset,
+    // Shown in course and area order, except Review, which asks the most overdue question first.
+    rank: kind === 'review' ? null : questionRank,
     startedAt: new Date(sync.now()).toISOString(),
   });
   if (!session) return false;
@@ -257,6 +280,16 @@ function nextQuestion() {
   store.set('session', session);
   if (session.finished) navigate('#/results', { replace: true });
   else render();
+}
+
+/** Show question `index` of the round: skip ahead, go back, or jump from the question list. */
+function goToQuestion(index) {
+  const session = activeSession();
+  if (!session) return;
+  const moved = goTo(session, index);
+  if (moved === session) return;
+  store.set('session', moved);
+  render();
 }
 
 /** End the session now. Nothing answered means nothing to show: just leave. */
@@ -314,6 +347,7 @@ const ctx = {
   nextRoundCount: nextRoundCount,
   answer: answer,
   nextQuestion: nextQuestion,
+  goToQuestion: goToQuestion,
   endSession: endSession,
   discardSession: discardSession,
   resetProgress: resetProgress,

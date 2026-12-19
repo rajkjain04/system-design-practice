@@ -1,4 +1,4 @@
-// Desktop keys: 1-4 or A-D answer, Enter / Space / right arrow go next, Esc ends.
+// Desktop keys: 1-4 or A-D answer, Enter / Space / right arrow go next, Esc ends (arrows also skip: skip.spec).
 import { expect, test } from '../helpers/fixtures.mjs';
 import { expectView, loadBank, openApp, readQuiz } from '../helpers/app.mjs';
 
@@ -19,8 +19,10 @@ test('number and letter keys answer; Enter, Space and the right arrow move on; E
     expect(shown.position).toBe(i + 1);
     const optionIndex = { 1: 0, b: 1, 3: 2, D: 3 }[keysToAnswer[i]];
 
-    await page.keyboard.press(keysToMoveOn[i]); // moving on before answering does nothing
-    expect((await readQuiz(page)).position).toBe(i + 1);
+    if (keysToMoveOn[i] !== 'ArrowRight') {
+      await page.keyboard.press(keysToMoveOn[i]); // Enter / Space before answering do nothing (the arrows skip: skip.spec)
+      expect((await readQuiz(page)).position).toBe(i + 1);
+    }
 
     await page.keyboard.press(keysToAnswer[i]);
     await expect(page.locator('.feedback')).toBeVisible();

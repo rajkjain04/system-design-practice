@@ -182,3 +182,22 @@ test('without sections a book keeps its chapter numbers', () => {
   assert.equal(book.sections, null);
   assert.equal(book.chapters[0].display, 5);
 });
+
+test('areas: questions carry their area, chapters list areas in order; without areas the topic stands in', () => {
+  const manifest = manifestFor([
+    { chapter: 1, title: 'With', file: 'sdi-ch01.json', count: 3, hash: 'a' },
+    { chapter: 2, title: 'Without', file: 'sdi-ch02.json', count: 2, hash: 'b' },
+  ]);
+  const index = buildIndex(manifest, {
+    'sdi-ch01.json': {
+      areas: ['First', 'Second'],
+      questions: [question('c1-01', { area: 'First' }), question('c1-02', { area: 'Second' }), question('c1-03', { area: 'Extra' })],
+    },
+    'sdi-ch02.json': { questions: [question('c2-01', { topic: 'Alpha' }), question('c2-02', { topic: 'Beta' })] },
+  });
+  const [withAreas, without] = index.books[0].chapters;
+  assert.deepEqual(withAreas.areas, ['First', 'Second', 'Extra'], 'an area missing from the list goes last');
+  assert.equal(index.byId.get('c1-02').area, 'Second');
+  assert.deepEqual(without.areas, ['Alpha', 'Beta']);
+  assert.equal(index.byId.get('c2-01').area, 'Alpha');
+});

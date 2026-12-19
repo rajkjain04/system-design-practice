@@ -2,10 +2,26 @@
   "book": "hi",
   "chapter": 17,
   "title": "Multi-step Processes",
+  "areas": [
+    "The Problem",
+    "Single Server",
+    "The Saga Pattern",
+    "Choreography",
+    "Workflow Orchestration",
+    "Durable Execution",
+    "Managed Workflows",
+    "Implementations",
+    "When to Use",
+    "Deep Dive: Workflow Updates",
+    "Deep Dive: State Size",
+    "Deep Dive: External Events",
+    "Deep Dive: Exactly Once"
+  ],
   "questions": [
     {
       "id": "h17-01",
       "topic": "The Problem",
+      "area": "The Problem",
       "q": "Which is a typical multi-step process?",
       "options": [
         "Reading a profile",
@@ -20,6 +36,7 @@
     {
       "id": "h17-02",
       "topic": "The Problem",
+      "area": "The Problem",
       "q": "Adding crash and retry code to every service causes what?",
       "options": [
         "Slower queries",
@@ -33,6 +50,7 @@
     {
       "id": "h17-03",
       "topic": "Single Server",
+      "area": "Single Server",
       "q": "One server runs all steps in order and crashes after charging. What is lost?",
       "options": [
         "The payment itself",
@@ -47,6 +65,7 @@
     {
       "id": "h17-04",
       "topic": "Single Server",
+      "area": "Single Server",
       "q": "Why do payment webhooks break a simple multi-server setup?",
       "options": [
         "They arrive too fast",
@@ -60,6 +79,7 @@
     {
       "id": "h17-05",
       "topic": "Single Server",
+      "area": "Single Server",
       "q": "In the DB patch, how does a webhook reach the server that knows the order?",
       "options": [
         "Pub/sub",
@@ -73,6 +93,7 @@
     {
       "id": "h17-06",
       "topic": "Single Server",
+      "area": "Single Server",
       "q": "What is compensation?",
       "options": [
         "Paying for retries",
@@ -87,6 +108,7 @@
     {
       "id": "h17-07",
       "topic": "Sagas",
+      "area": "The Saga Pattern",
       "q": "What is a saga?",
       "options": [
         "One big transaction",
@@ -101,6 +123,7 @@
     {
       "id": "h17-08",
       "topic": "Sagas",
+      "area": "The Saga Pattern",
       "q": "Shipping fails after charge and reserve. What should the saga do?",
       "options": [
         "Release stock, then refund",
@@ -114,6 +137,7 @@
     {
       "id": "h17-09",
       "topic": "Sagas",
+      "area": "The Saga Pattern",
       "q": "What does a saga guarantee?",
       "options": [
         "All steps run together",
@@ -127,6 +151,7 @@
     {
       "id": "h17-10",
       "topic": "Sagas",
+      "area": "The Saga Pattern",
       "q": "What does a saga trade for avoiding long locks?",
       "options": [
         "Lost data",
@@ -140,6 +165,7 @@
     {
       "id": "h17-11",
       "topic": "Sagas",
+      "area": "The Saga Pattern",
       "q": "Two-phase commit works well with an external payment gateway.",
       "options": [
         "True",
@@ -151,6 +177,7 @@
     {
       "id": "h17-12",
       "topic": "Sagas",
+      "area": "The Saga Pattern",
       "q": "What are the two ways to coordinate a saga?",
       "options": [
         "Sharding, replication",
@@ -165,6 +192,7 @@
     {
       "id": "h17-13",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "In choreography, no single place holds the full flow.",
       "options": [
         "True",
@@ -176,6 +204,7 @@
     {
       "id": "h17-14",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "Which store usually holds the events?",
       "options": [
         "An in-memory map",
@@ -190,6 +219,7 @@
     {
       "id": "h17-15",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "How does event sourcing differ from this event log?",
       "options": [
         "It needs no log",
@@ -203,6 +233,7 @@
     {
       "id": "h17-16",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "Inventory reservation fails. Who issues the refund?",
       "options": [
         "The payment worker",
@@ -216,6 +247,7 @@
     {
       "id": "h17-17",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "A worker dies mid-event. Why is nothing lost?",
       "options": [
         "Kafka retries the API",
@@ -229,6 +261,7 @@
     {
       "id": "h17-18",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "Why must choreography workers be idempotent?",
       "options": [
         "Possible duplicates",
@@ -242,6 +275,7 @@
     {
       "id": "h17-19",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "What caps how many workers can share one topic?",
       "options": [
         "Topic name length",
@@ -255,6 +289,7 @@
     {
       "id": "h17-20",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "Adding a new reaction to an existing event is easy in choreography.",
       "options": [
         "True",
@@ -266,6 +301,7 @@
     {
       "id": "h17-21",
       "topic": "Choreography",
+      "area": "Choreography",
       "q": "Why is inserting a step mid-flow hard in choreography?",
       "options": [
         "Kafka forbids it",
@@ -279,6 +315,7 @@
     {
       "id": "h17-22",
       "topic": "Orchestration",
+      "area": "Workflow Orchestration",
       "q": "In orchestration, one coordinator owns the whole flow.",
       "options": [
         "True",
@@ -290,6 +327,7 @@
     {
       "id": "h17-23",
       "topic": "Durable Execution",
+      "area": "Durable Execution",
       "q": "What does durable execution do after a crash?",
       "options": [
         "Starts over fresh",
@@ -304,6 +342,7 @@
     {
       "id": "h17-24",
       "topic": "Durable Execution",
+      "area": "Durable Execution",
       "q": "Temporal grew out of which earlier engine?",
       "options": [
         "Airflow",
@@ -317,6 +356,7 @@
     {
       "id": "h17-25",
       "topic": "Durable Execution",
+      "area": "Durable Execution",
       "q": "In Temporal, what is an Activity?",
       "options": [
         "The whole flow",
@@ -330,6 +370,7 @@
     {
       "id": "h17-26",
       "topic": "Durable Execution",
+      "area": "Durable Execution",
       "q": "Where do network calls belong in Temporal?",
       "options": [
         "In Activities",
@@ -343,6 +384,7 @@
     {
       "id": "h17-27",
       "topic": "Durable Execution",
+      "area": "Durable Execution",
       "q": "Workflow code must be deterministic because recovery replays it.",
       "options": [
         "True",
@@ -354,6 +396,7 @@
     {
       "id": "h17-28",
       "topic": "Durable Execution",
+      "area": "Durable Execution",
       "q": "During replay, what happens at an Activity that already ran?",
       "options": [
         "It runs again",
@@ -367,6 +410,7 @@
     {
       "id": "h17-29",
       "topic": "Durable Execution",
+      "area": "Durable Execution",
       "q": "Workflow code may call Math.random() or the current time freely.",
       "options": [
         "True",
@@ -378,6 +422,7 @@
     {
       "id": "h17-30",
       "topic": "Durable Execution",
+      "area": "Durable Execution",
       "q": "Your own workers, not the Temporal Server, run the workflow code.",
       "options": [
         "True",
@@ -387,21 +432,9 @@
       "explain": "The server hands out tasks, tracks timeouts and records history."
     },
     {
-      "id": "h17-31",
-      "topic": "Durable Execution",
-      "q": "A workflow waits 30 days for a signature. What does it hold meanwhile?",
-      "options": [
-        "A thread per workflow",
-        "An open DB connection",
-        "A full worker",
-        "Saved state only"
-      ],
-      "answer": 3,
-      "explain": "Only saved state and a durable timer; the engine rehydrates it on the signal."
-    },
-    {
       "id": "h17-32",
       "topic": "Managed Workflows",
+      "area": "Managed Workflows",
       "q": "How are AWS Step Functions workflows usually authored at AWS shops?",
       "options": [
         "By hand in raw JSON",
@@ -415,6 +448,7 @@
     {
       "id": "h17-33",
       "topic": "Managed Workflows",
+      "area": "Managed Workflows",
       "q": "What is the main plus of declarative workflows?",
       "options": [
         "More expressive logic",
@@ -428,6 +462,7 @@
     {
       "id": "h17-34",
       "topic": "Managed Workflows",
+      "area": "Managed Workflows",
       "q": "How does Step Functions resume after a failure?",
       "options": [
         "It replays your code",
@@ -441,6 +476,7 @@
     {
       "id": "h17-35",
       "topic": "Managed Workflows",
+      "area": "Implementations",
       "q": "What are Step Functions standard workflow limits?",
       "options": [
         "1 hour, 1 MB",
@@ -454,6 +490,7 @@
     {
       "id": "h17-36",
       "topic": "Managed Workflows",
+      "area": "Implementations",
       "q": "Which tool is best for scheduled ETL batch pipelines?",
       "options": [
         "Apache Airflow",
@@ -467,6 +504,7 @@
     {
       "id": "h17-37",
       "topic": "Managed Workflows",
+      "area": "Implementations",
       "q": "In an interview, which workflow tool you pick matters a lot.",
       "options": [
         "True",
@@ -478,6 +516,7 @@
     {
       "id": "h17-38",
       "topic": "When to Use",
+      "area": "When to Use",
       "q": "Which phrase signals that a workflow engine fits?",
       "options": [
         "\"Show the profile\"",
@@ -492,6 +531,7 @@
     {
       "id": "h17-39",
       "topic": "When to Use",
+      "area": "When to Use",
       "q": "You just need to resize an uploaded image. What fits?",
       "options": [
         "A workflow engine",
@@ -506,6 +546,7 @@
     {
       "id": "h17-40",
       "topic": "When to Use",
+      "area": "When to Use",
       "q": "Why skip workflows for millions of tiny, low-value tasks?",
       "options": [
         "They can't scale",
@@ -519,6 +560,7 @@
     {
       "id": "h17-41",
       "topic": "When to Use",
+      "area": "When to Use",
       "q": "Workflows suit fast synchronous APIs where the client waits.",
       "options": [
         "True",
@@ -530,6 +572,7 @@
     {
       "id": "h17-42",
       "topic": "When to Use",
+      "area": "When to Use",
       "q": "Which product flow is a good human-in-the-loop workflow?",
       "options": [
         "Ride acceptance",
@@ -543,6 +586,7 @@
     {
       "id": "h17-43",
       "topic": "Versioning",
+      "area": "Deep Dive: Workflow Updates",
       "q": "10,000 loan workflows are running. How do you add a step safely?",
       "options": [
         "Delete their history",
@@ -556,6 +600,7 @@
     {
       "id": "h17-44",
       "topic": "Versioning",
+      "area": "Deep Dive: Workflow Updates",
       "q": "What is the downside of workflow versioning?",
       "options": [
         "Old runs miss it",
@@ -569,6 +614,7 @@
     {
       "id": "h17-45",
       "topic": "Versioning",
+      "area": "Deep Dive: Workflow Updates",
       "q": "What does Temporal's patched() let one deploy do?",
       "options": [
         "Delete old history",
@@ -582,6 +628,7 @@
     {
       "id": "h17-46",
       "topic": "Versioning",
+      "area": "Deep Dive: Workflow Updates",
       "q": "Updating a Step Functions state machine changes runs already in flight.",
       "options": [
         "True",
@@ -593,6 +640,7 @@
     {
       "id": "h17-47",
       "topic": "History Size",
+      "area": "Deep Dive: State Size",
       "q": "How do you keep Temporal history small?",
       "options": [
         "Turn off history",
@@ -606,6 +654,7 @@
     {
       "id": "h17-48",
       "topic": "History Size",
+      "area": "Deep Dive: State Size",
       "q": "What does Continue-as-New do?",
       "options": [
         "Fresh history",
@@ -617,8 +666,23 @@
       "explain": "A fresh run with empty history, seeded with current state, resumes where it was."
     },
     {
+      "id": "h17-31",
+      "topic": "Durable Execution",
+      "area": "Deep Dive: External Events",
+      "q": "A workflow waits 30 days for a signature. What does it hold meanwhile?",
+      "options": [
+        "A thread per workflow",
+        "An open DB connection",
+        "A full worker",
+        "Saved state only"
+      ],
+      "answer": 3,
+      "explain": "Only saved state and a durable timer; the engine rehydrates it on the signal."
+    },
+    {
       "id": "h17-49",
       "topic": "Exactly Once",
+      "area": "Deep Dive: Exactly Once",
       "q": "An email activity succeeds, but its report is lost. What happens?",
       "options": [
         "It is marked done",
@@ -632,6 +696,7 @@
     {
       "id": "h17-50",
       "topic": "Exactly Once",
+      "area": "Deep Dive: Exactly Once",
       "q": "A retry finds the idempotency key marked IN_PROGRESS. What should it do?",
       "options": [
         "Send again at once",

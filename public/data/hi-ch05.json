@@ -2,10 +2,19 @@
   "book": "hi",
   "chapter": 5,
   "title": "CAP Theorem",
+  "areas": [
+    "What is CAP",
+    "CAP by Example",
+    "Choose Consistency",
+    "Choose Availability",
+    "CAP in Interviews",
+    "Levels of Consistency"
+  ],
   "questions": [
     {
       "id": "h5-101",
       "topic": "CAP Basics",
+      "area": "What is CAP",
       "q": "In CAP, what does availability mean?",
       "options": [
         "A response every time, even with old data",
@@ -20,6 +29,7 @@
     {
       "id": "h5-102",
       "topic": "CAP Basics",
+      "area": "What is CAP",
       "q": "Why is partition tolerance not optional in a distributed system?",
       "options": [
         "It makes reads faster",
@@ -33,6 +43,7 @@
     {
       "id": "h5-103",
       "topic": "CAP Basics",
+      "area": "What is CAP",
       "q": "In practice, what does CAP make you choose?",
       "options": [
         "Consistency or partition tolerance",
@@ -46,6 +57,7 @@
     {
       "id": "h5-104",
       "topic": "Partitions",
+      "area": "CAP by Example",
       "q": "During a partition, a consistency-first system can't confirm it has the latest data. What does it do?",
       "options": [
         "Returns the data it has",
@@ -57,8 +69,24 @@
       "explain": "Choosing consistency means refusing to answer rather than risk a stale answer."
     },
     {
+      "id": "h5-107",
+      "topic": "Choosing",
+      "area": "CAP by Example",
+      "q": "Which question best decides consistency vs availability for a feature?",
+      "options": [
+        "How many users will the feature have?",
+        "Which database would serve it fastest?",
+        "How many regions will this run in at launch?",
+        "Would briefly stale data cause real harm?"
+      ],
+      "answer": 3,
+      "explain": "If stale data is harmful, choose consistency. If not, choose availability.",
+      "level": "easy"
+    },
+    {
       "id": "h5-105",
       "topic": "Choosing",
+      "area": "Choose Consistency",
       "q": "Which feature should favor consistency?",
       "options": [
         "Showing how many likes a post has",
@@ -72,6 +100,7 @@
     {
       "id": "h5-106",
       "topic": "Choosing",
+      "area": "Choose Availability",
       "q": "Which feature can safely favor availability?",
       "options": [
         "A bank account balance",
@@ -83,22 +112,33 @@
       "explain": "A view count that lags a few seconds hurts no one. The others break if two users see stale data."
     },
     {
-      "id": "h5-107",
+      "id": "h5-116",
       "topic": "Choosing",
-      "q": "Which question best decides consistency vs availability for a feature?",
+      "area": "Choose Availability",
+      "q": "Choosing availability means the data may stay inconsistent forever.",
       "options": [
-        "How many users will the feature have?",
-        "Which database would serve it fastest?",
-        "How many regions will this run in at launch?",
-        "Would briefly stale data cause real harm?"
+        "True",
+        "False"
       ],
-      "answer": 3,
-      "explain": "If stale data is harmful, choose consistency. If not, choose availability.",
-      "level": "easy"
+      "answer": 1,
+      "explain": "Availability-first systems are eventually consistent: copies differ for a while, then converge."
+    },
+    {
+      "id": "h5-120",
+      "topic": "Choosing",
+      "area": "Choose Availability",
+      "q": "Most systems can tolerate briefly stale data and should favor availability.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Only a few operations, like bookings and payments, need consistency. Most features are better off staying up."
     },
     {
       "id": "h5-108",
       "topic": "Design",
+      "area": "CAP in Interviews",
       "q": "You choose availability. Which design fits?",
       "options": [
         "Two-phase commit",
@@ -112,6 +152,7 @@
     {
       "id": "h5-109",
       "topic": "Design",
+      "area": "CAP in Interviews",
       "q": "You choose consistency. Which design fits?",
       "options": [
         "Two-phase commit",
@@ -125,6 +166,7 @@
     {
       "id": "h5-110",
       "topic": "Design",
+      "area": "CAP in Interviews",
       "q": "Which database is a typical availability-first choice?",
       "options": [
         "Google Spanner",
@@ -138,6 +180,7 @@
     {
       "id": "h5-111",
       "topic": "Design",
+      "area": "CAP in Interviews",
       "q": "What is the main cost of strong consistency?",
       "options": [
         "More disk space for each replica",
@@ -151,6 +194,7 @@
     {
       "id": "h5-112",
       "topic": "Mixed Needs",
+      "area": "CAP in Interviews",
       "q": "On an auction site, which action should be consistent?",
       "options": [
         "Placing a bid",
@@ -164,6 +208,7 @@
     {
       "id": "h5-113",
       "topic": "Interview Use",
+      "area": "CAP in Interviews",
       "q": "When should CAP come up in a system design interview?",
       "options": [
         "In the final wrap-up",
@@ -176,8 +221,21 @@
       "level": "easy"
     },
     {
+      "id": "h5-117",
+      "topic": "Mixed Needs",
+      "area": "CAP in Interviews",
+      "q": "One system can favor consistency for some features and availability for others.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Common in practice: consistent for bookings or payments, available for browsing and profiles."
+    },
+    {
       "id": "h5-114",
       "topic": "Consistency Levels",
+      "area": "Levels of Consistency",
       "q": "A user edits their bio and must see it at once; others can see it later. What is enough?",
       "options": [
         "Strong consistency",
@@ -191,6 +249,7 @@
     {
       "id": "h5-115",
       "topic": "Consistency Levels",
+      "area": "Levels of Consistency",
       "q": "Which consistency model do most distributed databases use by default?",
       "options": [
         "Strong consistency",
@@ -202,30 +261,9 @@
       "explain": "Copies converge over time. It is also what you get when you choose availability."
     },
     {
-      "id": "h5-116",
-      "topic": "Choosing",
-      "q": "Choosing availability means the data may stay inconsistent forever.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Availability-first systems are eventually consistent: copies differ for a while, then converge."
-    },
-    {
-      "id": "h5-117",
-      "topic": "Mixed Needs",
-      "q": "One system can favor consistency for some features and availability for others.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Common in practice: consistent for bookings or payments, available for browsing and profiles."
-    },
-    {
       "id": "h5-118",
       "topic": "Consistency Levels",
+      "area": "Levels of Consistency",
       "q": "Strong consistency is the cheapest consistency model to provide.",
       "options": [
         "True",
@@ -237,6 +275,7 @@
     {
       "id": "h5-119",
       "topic": "Consistency Levels",
+      "area": "Levels of Consistency",
       "q": "DNS is an example of an eventually consistent system.",
       "options": [
         "True",
@@ -244,17 +283,6 @@
       ],
       "answer": 0,
       "explain": "DNS changes take time to reach every resolver, and briefly using an old address is acceptable."
-    },
-    {
-      "id": "h5-120",
-      "topic": "Choosing",
-      "q": "Most systems can tolerate briefly stale data and should favor availability.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Only a few operations, like bookings and payments, need consistency. Most features are better off staying up."
     }
   ]
 }

@@ -3,19 +3,24 @@
 // THE RULE: a session never re-asks a question. `ids` is fixed when the session is built,
 // so a session built with N questions shows exactly N questions, right or wrong.
 //
+// Questions can be skipped and revisited (arrow keys, the question list), so answers are kept by
+// question id, in the order they were given; each id is answered at most once.
+//
 // Shape (this is what gets saved so a reload resumes in the same place):
 //   { v, id, mode, kind, book, chapter, title, multi, ids, offset,
 //     pos, order, results: [{ id, correct, chosen, pick, note }], started_at, finished }
 //   mode   - sent to the API: 'practice' | 'review' | 'mistakes'
 //   kind   - which pool it came from: 'new' | 'all' | 'review' | 'mistakes'
 //   chapter- a number, or null when the session spans every chapter of the book
-//   pos    - index of the question on screen; it has been answered when results.length > pos
+//   pos    - index in ids of the question on screen (answered or not)
 //   order  - the shuffled option order of the question on screen (kept so a reload shows the same)
 //   offset - for kind 'all': where this round starts in the chapter, so "Next round" continues
+// Version 1 sessions (answers always in order) are a special case and load as they are.
 
 import { isPermutation, isPlainObject } from './util.js';
 
-export const SESSION_VERSION = 1;
+export const SESSION_VERSION = 2;
+const READABLE_VERSIONS = [1, 2];
 export const ROUND_SIZES = [10, 20, 'all'];
 export const MODE_OF_KIND = { new: 'practice', all: 'practice', review: 'review', mistakes: 'mistakes' };
 
@@ -31,6 +36,13 @@ export function buildSession(spec) {
   const pool = spec.pool || [];
   const picked = pool.slice(0, roundLimit(spec.roundSize, pool.length));
   if (picked.length === 0) return null;
+  // The pool's order decides which questions make the round (most overdue first, and so on);
+  // `rank`, when given, decides the order they are shown in (the course and its areas).
+  if (typeof spec.rank === 'function') {
+    const ranked = picked.map((question, index) => ({ question: question, rank: spec.rank(question), index: index }));
+    ranked.sort((a, b) => a.rank - b.rank || a.index - b.index);
+    for (let i = 0; i < ranked.length; i++) picked[i] = ranked[i].question;
+  }
 
   const chapterKeys = new Set(picked.map((question) => question.book + ':' + question.chapter));
   return {
@@ -71,13 +83,36 @@ export function currentId(session) {
   return session.ids[session.pos];
 }
 
-/** True when the question on screen has been answered (its feedback is showing). */
-export function isCurrentAnswered(session) {
-  return session.results.length > session.pos;
+/** The answer given to question `id` in this session, or null. */
+export function resultFor(session, id) {
+  for (const result of session.results) if (result.id === id) return result;
+  return null;
 }
 
+/** The answer to the question on screen, or null. */
+export function currentResult(session) {
+  return resultFor(session, currentId(session));
+}
+
+/** True when the question on screen has been answered (its feedback is showing). */
+export function isCurrentAnswered(session) {
+  return currentResult(session) !== null;
+}
+
+/** Index of the first unanswered question after `from`, wrapping round; -1 when every other one is answered. */
+function nextUnanswered(session, from) {
+  const answered = new Set(session.results.map((result) => result.id));
+  const count = session.ids.length;
+  for (let step = 1; step < count; step++) {
+    const index = (from + step) % count;
+    if (!answered.has(session.ids[index])) return index;
+  }
+  return -1;
+}
+
+/** True when no question other than the one on screen is left unanswered (its Next shows the results). */
 export function isLastQuestion(session) {
-  return session.pos >= session.ids.length - 1;
+  return nextUnanswered(session, session.pos) === -1;
 }
 
 /** Remember the option order of the question on screen. */
@@ -92,14 +127,21 @@ export function recordResult(session, result) {
   return Object.assign({}, session, { results: session.results.concat([entry]) });
 }
 
-/** Move to the next question, or finish after the last one. Only moves on from an answered question. */
+/**
+ * "Next" after an answer: move to the next unanswered question (wrapping round to any that were
+ * skipped), or finish when none is left. Only moves on from an answered question.
+ */
 export function advance(session) {
   if (session.finished || !isCurrentAnswered(session)) return session;
-  const nextPos = session.pos + 1;
-  if (nextPos >= session.ids.length) {
-    return Object.assign({}, session, { pos: nextPos, order: null, finished: true });
-  }
+  const nextPos = nextUnanswered(session, session.pos);
+  if (nextPos === -1) return Object.assign({}, session, { pos: session.ids.length, order: null, finished: true });
   return Object.assign({}, session, { pos: nextPos, order: null });
+}
+
+/** Show question `index` (skip ahead, go back, or jump from the question list). Answered or not. */
+export function goTo(session, index) {
+  if (session.finished || !Number.isInteger(index) || index < 0 || index >= session.ids.length || index === session.pos) return session;
+  return Object.assign({}, session, { pos: index, order: null });
 }
 
 /** End the session early. */
@@ -121,14 +163,18 @@ export function tally(session) {
  * questions answered in this session are left out, so the next round never repeats them.
  */
 export function remainingPool(session, pool) {
-  if (session.kind === 'all') return pool.slice(nextOffset(session));
   const answered = new Set(session.results.map((result) => result.id));
-  return pool.filter((question) => !answered.has(question.id));
+  const rest = session.kind === 'all' ? pool.slice(session.offset || 0) : pool;
+  return rest.filter((question) => !answered.has(question.id));
 }
 
+/** For 'all': where the next round starts in the chapter (the first question this round left unanswered). */
 export function nextOffset(session) {
   if (session.kind !== 'all') return 0;
-  return (session.offset || 0) + session.results.length;
+  const answered = new Set(session.results.map((result) => result.id));
+  let firstOpen = session.ids.findIndex((id) => !answered.has(id));
+  if (firstOpen === -1) firstOpen = session.ids.length;
+  return (session.offset || 0) + firstOpen;
 }
 
 /**
@@ -137,7 +183,7 @@ export function nextOffset(session) {
  * Returns null when the saved value is unusable.
  */
 export function sanitizeSession(saved, hasQuestion) {
-  if (!isPlainObject(saved) || saved.v !== SESSION_VERSION) return null;
+  if (!isPlainObject(saved) || !READABLE_VERSIONS.includes(saved.v)) return null;
   if (!Array.isArray(saved.ids) || !Array.isArray(saved.results)) return null;
   if (!Object.prototype.hasOwnProperty.call(MODE_OF_KIND, saved.kind)) return null;
   if (!saved.ids.every((id) => typeof id === 'string')) return null;
@@ -146,33 +192,31 @@ export function sanitizeSession(saved, hasQuestion) {
     (result) => isPlainObject(result) && typeof result.id === 'string' && typeof result.correct === 'boolean'
   );
   if (results.length !== saved.results.length || results.length > saved.ids.length) return null;
-  for (let i = 0; i < results.length; i++) {
-    if (results[i].id !== saved.ids[i]) return null;
+  const answered = new Set();
+  for (const result of results) {
+    if (!saved.ids.includes(result.id) || answered.has(result.id)) return null;
+    answered.add(result.id);
   }
 
-  // Keep the answered part as it is (the results screen skips questions that are gone)
-  // and drop unknown ids from the part still to come.
-  const answeredIds = saved.ids.slice(0, results.length);
-  const upcomingIds = saved.ids.slice(results.length).filter((id) => hasQuestion(id));
-  const ids = answeredIds.concat(upcomingIds);
+  // Keep answered questions as they are (the results screen skips any that are gone)
+  // and drop unknown ids from the questions not answered yet.
+  const ids = saved.ids.filter((id) => answered.has(id) || hasQuestion(id));
   if (ids.length === 0) return null;
 
-  let pos = Number.isInteger(saved.pos) ? saved.pos : results.length;
+  // Stay on the same question when it is still there; otherwise go to the first unanswered one.
+  const savedCurrent = Number.isInteger(saved.pos) ? saved.ids[saved.pos] : undefined;
+  let pos = savedCurrent !== undefined && hasQuestion(savedCurrent) ? ids.indexOf(savedCurrent) : -1;
   let order = Array.isArray(saved.order) ? saved.order : null;
-  // pos is either the last answered question (feedback showing) or the first unanswered one.
-  if (pos !== results.length && pos !== results.length - 1) pos = results.length;
-  if (pos === results.length - 1 && !hasQuestion(ids[pos])) {
-    pos = results.length;
+  if (pos === -1) {
+    pos = ids.findIndex((id) => !answered.has(id));
     order = null;
   }
-  if (pos < 0) pos = 0;
 
-  let finished = Boolean(saved.finished);
-  if (pos >= ids.length) {
+  let finished = Boolean(saved.finished) || pos === -1;
+  if (finished) {
     pos = ids.length;
-    finished = true;
+    order = null;
   }
-  if (finished) order = null;
 
   return {
     v: SESSION_VERSION,

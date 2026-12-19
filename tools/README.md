@@ -7,6 +7,7 @@ Node 18+, no dependencies. Run from the repo root. Banks live in `public/data/<b
 - `node tools/check_answers.mjs <bank.json> <answers.txt>` grades a blind solve. Each line of the answers file is `<id> <letter>` (or `?`), plus an optional `?? note`.
 - `node tools/build_manifest.mjs [--check]` regenerates `public/data/manifest.json`. Never edit the manifest by hand. `--check` only reports if it is stale.
 - `node tools/format_bank.mjs <bank.json>` rewrites a bank as 2-space JSON with a trailing newline.
+- `node tools/set_areas.mjs <bank.json> <mapping.json>` assigns each question an `area` (a section of the source article) and orders the questions by area. mapping.json: `{ "areas": [ordered names], "assign": { "<id>": "<area>" } }`. Ids never change. Hello Interview (`hi`) banks must have areas; the quiz shows them in its area tracker.
 
 A question has 4 options, or exactly `["True", "False"]` for a True/False statement (aim for 5 to 10 per chapter). The app always shows True/False in that order and shuffles every other question's options.
 

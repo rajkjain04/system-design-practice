@@ -2,10 +2,25 @@
   "book": "hi",
   "chapter": 14,
   "title": "Scaling Writes",
+  "areas": [
+    "The Challenge",
+    "Vertical Scaling",
+    "Database Choices",
+    "Horizontal Sharding",
+    "Vertical Partitioning",
+    "Write Queues",
+    "Load Shedding",
+    "Batching",
+    "Hierarchical Aggregation",
+    "When to Use",
+    "Deep Dive: Resharding",
+    "Deep Dive: Hot Keys"
+  ],
   "questions": [
     {
       "id": "h14-01",
       "topic": "The Challenge",
+      "area": "The Challenge",
       "q": "What usually limits how many writes one database can take?",
       "options": [
         "Disk I/O, CPU or network",
@@ -20,6 +35,7 @@
     {
       "id": "h14-02",
       "topic": "The Challenge",
+      "area": "The Challenge",
       "q": "Why don't read replicas fix a write bottleneck?",
       "options": [
         "Writes still hit the primary",
@@ -34,6 +50,7 @@
     {
       "id": "h14-03",
       "topic": "The Challenge",
+      "area": "The Challenge",
       "q": "Which is NOT one of the four write-scaling strategies?",
       "options": [
         "Sharding and partitioning",
@@ -48,6 +65,7 @@
     {
       "id": "h14-04",
       "topic": "The Challenge",
+      "area": "The Challenge",
       "q": "Write scaling is mainly about buying bigger hardware.",
       "options": [
         "True",
@@ -59,6 +77,7 @@
     {
       "id": "h14-05",
       "topic": "The Challenge",
+      "area": "The Challenge",
       "q": "What one idea ties all write-scaling strategies together?",
       "options": [
         "Less load per component",
@@ -73,6 +92,7 @@
     {
       "id": "h14-06",
       "topic": "The Challenge",
+      "area": "The Challenge",
       "q": "Interviewers often push a design to handle far more writes than it started with.",
       "options": [
         "True",
@@ -85,6 +105,7 @@
     {
       "id": "h14-07",
       "topic": "Vertical Scaling",
+      "area": "Vertical Scaling",
       "q": "What is vertical scaling?",
       "options": [
         "More machines",
@@ -99,6 +120,7 @@
     {
       "id": "h14-08",
       "topic": "Vertical Scaling",
+      "area": "Vertical Scaling",
       "q": "Before re-architecting for writes, what should you confirm?",
       "options": [
         "That the team likes Cassandra",
@@ -113,6 +135,7 @@
     {
       "id": "h14-09",
       "topic": "Vertical Scaling",
+      "area": "Vertical Scaling",
       "q": "How do you check whether one machine can take the write load?",
       "options": [
         "Add a queue and watch",
@@ -126,6 +149,7 @@
     {
       "id": "h14-10",
       "topic": "Vertical Scaling",
+      "area": "Vertical Scaling",
       "q": "Roughly how powerful can one modern server be?",
       "options": [
         "~4 cores, 100 Mbit network",
@@ -139,6 +163,7 @@
     {
       "id": "h14-11",
       "topic": "Vertical Scaling",
+      "area": "Vertical Scaling",
       "q": "50,000 writes per second at 1 KB each is about how much bandwidth?",
       "options": [
         "5 MB/s",
@@ -152,6 +177,7 @@
     {
       "id": "h14-12",
       "topic": "Vertical Scaling",
+      "area": "Vertical Scaling",
       "q": "About how many megabytes per second does a 10 Gbit/s network link carry?",
       "options": [
         "About 10 MB/s",
@@ -165,6 +191,7 @@
     {
       "id": "h14-13",
       "topic": "Vertical Scaling",
+      "area": "Vertical Scaling",
       "q": "When an interviewer keeps raising the scale, keep arguing that bigger hardware is enough.",
       "options": [
         "True",
@@ -176,6 +203,7 @@
     {
       "id": "h14-14",
       "topic": "Vertical Scaling",
+      "area": "Vertical Scaling",
       "q": "Senior candidates are often expected to know roughly where hardware limits lie.",
       "options": [
         "True",
@@ -187,6 +215,7 @@
     {
       "id": "h14-15",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "Which database is known for high write throughput?",
       "options": [
         "Cassandra",
@@ -201,6 +230,7 @@
     {
       "id": "h14-16",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "Why does Cassandra write fast?",
       "options": [
         "It skips durability",
@@ -214,6 +244,7 @@
     {
       "id": "h14-17",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "What does Cassandra give up for fast writes?",
       "options": [
         "Durability",
@@ -227,6 +258,7 @@
     {
       "id": "h14-18",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "Why are in-place B-tree updates slower than appends?",
       "options": [
         "They skip the write-ahead log",
@@ -240,6 +272,7 @@
     {
       "id": "h14-19",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "On modest hardware, Cassandra vs a relational DB: write rates?",
       "options": [
         "Both about 1,000 writes/s",
@@ -253,6 +286,7 @@
     {
       "id": "h14-20",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "Which database fits high-volume metrics with timestamps?",
       "options": [
         "A time-series DB",
@@ -266,6 +300,7 @@
     {
       "id": "h14-21",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "Which store batches writes well for analytics?",
       "options": [
         "A column store",
@@ -279,6 +314,7 @@
     {
       "id": "h14-22",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "How do log-structured stores like LevelDB handle writes?",
       "options": [
         "They lock each row",
@@ -292,6 +328,7 @@
     {
       "id": "h14-23",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "Which change speeds up writes on almost any database?",
       "options": [
         "More secondary indexes",
@@ -306,6 +343,7 @@
     {
       "id": "h14-24",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "What is the cost of removing indexes to speed up writes?",
       "options": [
         "Lost data",
@@ -319,6 +357,7 @@
     {
       "id": "h14-25",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "How can PostgreSQL's write-ahead log be tuned for throughput?",
       "options": [
         "Turn the log off",
@@ -332,6 +371,7 @@
     {
       "id": "h14-26",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "Optimizing a store for writes often makes its reads worse.",
       "options": [
         "True",
@@ -343,6 +383,7 @@
     {
       "id": "h14-27",
       "topic": "DB Choice",
+      "area": "Database Choices",
       "q": "In an interview, \"use a faster database\" is a strong answer on its own.",
       "options": [
         "True",
@@ -354,6 +395,7 @@
     {
       "id": "h14-28",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "What is sharding?",
       "options": [
         "Splitting columns into tables",
@@ -368,6 +410,7 @@
     {
       "id": "h14-29",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Ideally, 10 shards each taking 1,000 writes/s can handle how many?",
       "options": [
         "About 1,000 writes/s",
@@ -382,6 +425,7 @@
     {
       "id": "h14-30",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "How does Redis Cluster decide which node stores a key?",
       "options": [
         "Round-robin by time",
@@ -395,6 +439,7 @@
     {
       "id": "h14-31",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Besides hash slots, what else maps keys to shards?",
       "options": [
         "Leader election",
@@ -408,6 +453,7 @@
     {
       "id": "h14-32",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Which is the best partition key for user posts?",
       "options": [
         "The user's country",
@@ -421,6 +467,7 @@
     {
       "id": "h14-33",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Plotted per shard, what should write volume look like?",
       "options": [
         "One tall spike",
@@ -434,6 +481,7 @@
     {
       "id": "h14-34",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Writes are spread evenly, but related reads are scattered. What goes wrong?",
       "options": [
         "Writes get lost",
@@ -447,6 +495,7 @@
     {
       "id": "h14-35",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Which questions help judge a shard design?",
       "options": [
         "Tables and columns per shard",
@@ -460,6 +509,7 @@
     {
       "id": "h14-36",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "When you propose sharding, which detail matters most?",
       "options": [
         "The server brand",
@@ -473,6 +523,7 @@
     {
       "id": "h14-37",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Sharding by a hashed ID usually spreads writes evenly.",
       "options": [
         "True",
@@ -484,6 +535,7 @@
     {
       "id": "h14-38",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "After sharding, application code must track every shard by name.",
       "options": [
         "True",
@@ -495,6 +547,7 @@
     {
       "id": "h14-39",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "One shard gets 10× the writes of the others. What is the real fix?",
       "options": [
         "A more even shard key",
@@ -508,6 +561,7 @@
     {
       "id": "h14-40",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Besides write spread, what must a partitioning scheme consider?",
       "options": [
         "How data is read",
@@ -521,6 +575,7 @@
     {
       "id": "h14-41",
       "topic": "Sharding",
+      "area": "Horizontal Sharding",
       "q": "Once data is sharded, how the busiest data is laid out rarely matters.",
       "options": [
         "True",
@@ -532,6 +587,7 @@
     {
       "id": "h14-42",
       "topic": "Partitioning",
+      "area": "Vertical Partitioning",
       "q": "What does vertical partitioning split?",
       "options": [
         "Rows, by key",
@@ -546,6 +602,7 @@
     {
       "id": "h14-43",
       "topic": "Partitioning",
+      "area": "Vertical Partitioning",
       "q": "A post's likes and views change constantly. Where should they live?",
       "options": [
         "In the post content row",
@@ -559,6 +616,7 @@
     {
       "id": "h14-44",
       "topic": "Partitioning",
+      "area": "Vertical Partitioning",
       "q": "Which storage fits fast-changing post counters?",
       "options": [
         "A full-text index",
@@ -572,6 +630,7 @@
     {
       "id": "h14-45",
       "topic": "Partitioning",
+      "area": "Vertical Partitioning",
       "q": "Which storage fits a stream of post analytics events?",
       "options": [
         "A B-tree read store",
@@ -585,6 +644,7 @@
     {
       "id": "h14-46",
       "topic": "Partitioning",
+      "area": "Vertical Partitioning",
       "q": "Post content is written once and read often. What suits it?",
       "options": [
         "B-tree indexes for reads",
@@ -598,6 +658,7 @@
     {
       "id": "h14-47",
       "topic": "Partitioning",
+      "area": "Vertical Partitioning",
       "q": "Each vertically partitioned table can move to its own database.",
       "options": [
         "True",
@@ -609,6 +670,7 @@
     {
       "id": "h14-48",
       "topic": "Partitioning",
+      "area": "Vertical Partitioning",
       "q": "Vertical partitioning splits rows across servers.",
       "options": [
         "True",
@@ -620,6 +682,7 @@
     {
       "id": "h14-49",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "What does a write queue like Kafka mainly give you?",
       "options": [
         "Stronger consistency",
@@ -634,6 +697,7 @@
     {
       "id": "h14-50",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "With a queue in front of the DB, what does the server know when it replies?",
       "options": [
         "The write is in the DB",
@@ -648,6 +712,7 @@
     {
       "id": "h14-51",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "Because the reply only means \"queued\", what may clients need?",
       "options": [
         "A bigger cache",
@@ -661,6 +726,7 @@
     {
       "id": "h14-52",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "Writes keep arriving faster than the DB drains the queue. What happens?",
       "options": [
         "The backlog keeps growing",
@@ -674,6 +740,7 @@
     {
       "id": "h14-53",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "When is a write queue the right fix?",
       "options": [
         "Short-lived bursts",
@@ -688,6 +755,7 @@
     {
       "id": "h14-54",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "Why isn't autoscaling a full answer to write bursts?",
       "options": [
         "Clouds can't autoscale",
@@ -701,6 +769,7 @@
     {
       "id": "h14-55",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "To absorb 4× peaks with no other help, how much capacity sits idle normally?",
       "options": [
         "About 75%",
@@ -714,6 +783,7 @@
     {
       "id": "h14-56",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "A DB drains 1,000 writes/s. A 3,000 writes/s burst lasts 30 s. How big is the backlog at its end?",
       "options": [
         "30,000 writes",
@@ -727,6 +797,7 @@
     {
       "id": "h14-57",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "Traffic then drops to 500 writes/s while the DB still drains 1,000/s. How long until 60,000 clears?",
       "options": [
         "About 1 minute",
@@ -740,6 +811,7 @@
     {
       "id": "h14-58",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "A queue fixes a database that can't keep up with normal load.",
       "options": [
         "True",
@@ -751,6 +823,7 @@
     {
       "id": "h14-59",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "Adding a write queue makes those writes asynchronous.",
       "options": [
         "True",
@@ -762,6 +835,7 @@
     {
       "id": "h14-60",
       "topic": "Queues",
+      "area": "Write Queues",
       "q": "A write queue is fine even if writes must be visible immediately.",
       "options": [
         "True",
@@ -773,6 +847,7 @@
     {
       "id": "h14-61",
       "topic": "Load Shedding",
+      "area": "Load Shedding",
       "q": "What is load shedding?",
       "options": [
         "Queuing every write",
@@ -787,6 +862,7 @@
     {
       "id": "h14-62",
       "topic": "Load Shedding",
+      "area": "Load Shedding",
       "q": "Why is it fine to drop some driver location updates?",
       "options": [
         "A fresher one comes soon",
@@ -801,6 +877,7 @@
     {
       "id": "h14-63",
       "topic": "Load Shedding",
+      "area": "Load Shedding",
       "q": "An ad analytics system is overloaded. What would you drop first?",
       "options": [
         "Clicks, to keep impressions",
@@ -814,6 +891,7 @@
     {
       "id": "h14-64",
       "topic": "Load Shedding",
+      "area": "Load Shedding",
       "q": "Load shedding aims to turn a disaster into what?",
       "options": [
         "A full outage",
@@ -827,6 +905,7 @@
     {
       "id": "h14-65",
       "topic": "Load Shedding",
+      "area": "Load Shedding",
       "q": "Load shedding is better than letting the whole system fail.",
       "options": [
         "True",
@@ -838,6 +917,7 @@
     {
       "id": "h14-66",
       "topic": "Load Shedding",
+      "area": "Load Shedding",
       "q": "Load shedding suits writes that must never be lost, like payments.",
       "options": [
         "True",
@@ -849,6 +929,7 @@
     {
       "id": "h14-67",
       "topic": "Load Shedding",
+      "area": "Load Shedding",
       "q": "Which writes are best to shed first?",
       "options": [
         "Payment records",
@@ -862,6 +943,7 @@
     {
       "id": "h14-68",
       "topic": "Batching",
+      "area": "Batching",
       "q": "Why does batching speed up writes?",
       "options": [
         "It skips durability",
@@ -876,6 +958,7 @@
     {
       "id": "h14-69",
       "topic": "Batching",
+      "area": "Batching",
       "q": "Which costs does batching spread across many writes?",
       "options": [
         "Disk capacity",
@@ -889,6 +972,7 @@
     {
       "id": "h14-70",
       "topic": "Batching",
+      "area": "Batching",
       "q": "When is batching in the application safest?",
       "options": [
         "When it holds the only copy",
@@ -902,6 +986,7 @@
     {
       "id": "h14-71",
       "topic": "Batching",
+      "area": "Batching",
       "q": "A Kafka consumer batches writes and crashes. Why is no data lost?",
       "options": [
         "The DB kept a copy",
@@ -915,6 +1000,7 @@
     {
       "id": "h14-72",
       "topic": "Batching",
+      "area": "Batching",
       "q": "What is the risk of batching inside the app that owns the data?",
       "options": [
         "Slower reads later",
@@ -928,6 +1014,7 @@
     {
       "id": "h14-73",
       "topic": "Batching",
+      "area": "Batching",
       "q": "A post gets 100 likes in one 1-minute batch window. How many DB writes?",
       "options": [
         "100",
@@ -941,6 +1028,7 @@
     {
       "id": "h14-74",
       "topic": "Batching",
+      "area": "Batching",
       "q": "Most posts get 1 like an hour. What does a 1-minute batch window gain?",
       "options": [
         "Almost nothing",
@@ -954,6 +1042,7 @@
     {
       "id": "h14-75",
       "topic": "Batching",
+      "area": "Batching",
       "q": "What does batching cost?",
       "options": [
         "Lost reads",
@@ -967,6 +1056,7 @@
     {
       "id": "h14-76",
       "topic": "Batching",
+      "area": "Batching",
       "q": "When should you tune the database's flush-to-disk interval?",
       "options": [
         "Always, as step one",
@@ -980,6 +1070,7 @@
     {
       "id": "h14-77",
       "topic": "Batching",
+      "area": "Batching",
       "q": "Batching at the database layer is usually the first thing to reach for.",
       "options": [
         "True",
@@ -991,6 +1082,7 @@
     {
       "id": "h14-78",
       "topic": "Batching",
+      "area": "Batching",
       "q": "Batching helps most when many writes hit the same item in one window.",
       "options": [
         "True",
@@ -1002,6 +1094,7 @@
     {
       "id": "h14-79",
       "topic": "Aggregation",
+      "area": "Hierarchical Aggregation",
       "q": "What does hierarchical aggregation do?",
       "options": [
         "Writes every event raw",
@@ -1016,6 +1109,7 @@
     {
       "id": "h14-80",
       "topic": "Aggregation",
+      "area": "Hierarchical Aggregation",
       "q": "When does hierarchical aggregation fit?",
       "options": [
         "Bank transfers",
@@ -1029,6 +1123,7 @@
     {
       "id": "h14-81",
       "topic": "Aggregation",
+      "area": "Hierarchical Aggregation",
       "q": "In live comments, what do broadcast nodes solve?",
       "options": [
         "Fewer fan-out writes",
@@ -1042,6 +1137,7 @@
     {
       "id": "h14-82",
       "topic": "Aggregation",
+      "area": "Hierarchical Aggregation",
       "q": "How are viewers assigned to broadcast nodes?",
       "options": [
         "Round-robin per message",
@@ -1055,6 +1151,7 @@
     {
       "id": "h14-83",
       "topic": "Aggregation",
+      "area": "Hierarchical Aggregation",
       "q": "How are incoming likes routed to write processors?",
       "options": [
         "By viewer ID",
@@ -1068,6 +1165,7 @@
     {
       "id": "h14-84",
       "topic": "Aggregation",
+      "area": "Hierarchical Aggregation",
       "q": "What does the root processor do?",
       "options": [
         "Merges the batches",
@@ -1081,6 +1179,7 @@
     {
       "id": "h14-85",
       "topic": "Aggregation",
+      "area": "Hierarchical Aggregation",
       "q": "What is the price of adding aggregation stages?",
       "options": [
         "Latency from extra steps",
@@ -1094,6 +1193,7 @@
     {
       "id": "h14-86",
       "topic": "Aggregation",
+      "area": "Hierarchical Aggregation",
       "q": "Without aggregation, live comments become an all-to-all write problem.",
       "options": [
         "True",
@@ -1105,6 +1205,7 @@
     {
       "id": "h14-87",
       "topic": "Interview Use",
+      "area": "When to Use",
       "q": "When should you raise write scaling in an interview?",
       "options": [
         "Only when asked",
@@ -1118,6 +1219,7 @@
     {
       "id": "h14-88",
       "topic": "Interview Use",
+      "area": "When to Use",
       "q": "A system does 300 writes/s. Should you shard?",
       "options": [
         "Yes; all writes need it",
@@ -1131,6 +1233,7 @@
     {
       "id": "h14-89",
       "topic": "Interview Use",
+      "area": "When to Use",
       "q": "Which trade-off comes with partitioning?",
       "options": [
         "Writes get slower",
@@ -1144,6 +1247,7 @@
     {
       "id": "h14-90",
       "topic": "Interview Use",
+      "area": "When to Use",
       "q": "News feeds balance celebrity fan-out writes against what?",
       "options": [
         "Storage cost",
@@ -1157,6 +1261,7 @@
     {
       "id": "h14-91",
       "topic": "Interview Use",
+      "area": "When to Use",
       "q": "Search systems are often write-heavy because of indexing work.",
       "options": [
         "True",
@@ -1168,6 +1273,7 @@
     {
       "id": "h14-92",
       "topic": "Interview Use",
+      "area": "When to Use",
       "q": "Adding write scaling where none is needed is a common mistake.",
       "options": [
         "True",
@@ -1180,6 +1286,7 @@
     {
       "id": "h14-93",
       "topic": "Resharding",
+      "area": "Deep Dive: Resharding",
       "q": "Why not reshard by taking the system offline?",
       "options": [
         "All data is lost",
@@ -1193,6 +1300,7 @@
     {
       "id": "h14-94",
       "topic": "Resharding",
+      "area": "Deep Dive: Resharding",
       "q": "How do you reshard a live system without downtime?",
       "options": [
         "Take it offline overnight",
@@ -1206,6 +1314,7 @@
     {
       "id": "h14-95",
       "topic": "Resharding",
+      "area": "Deep Dive: Resharding",
       "q": "During a live reshard, which shard do reads prefer?",
       "options": [
         "The old shard",
@@ -1219,6 +1328,7 @@
     {
       "id": "h14-96",
       "topic": "Hot Keys",
+      "area": "Deep Dive: Hot Keys",
       "q": "A viral post gets 100k likes/s. Why doesn't a dedicated shard fix it?",
       "options": [
         "One shard still can't keep up",
@@ -1232,6 +1342,7 @@
     {
       "id": "h14-97",
       "topic": "Hot Keys",
+      "area": "Deep Dive: Hot Keys",
       "q": "Splitting every key into k sub-keys costs what?",
       "options": [
         "k× data and k× reads",
@@ -1245,6 +1356,7 @@
     {
       "id": "h14-98",
       "topic": "Hot Keys",
+      "area": "Deep Dive: Hot Keys",
       "q": "Which data can safely be split into sub-keys?",
       "options": [
         "A user's profile",
@@ -1258,6 +1370,7 @@
     {
       "id": "h14-99",
       "topic": "Hot Keys",
+      "area": "Deep Dive: Hot Keys",
       "q": "With dynamic hot-key splitting, what must readers and writers agree on?",
       "options": [
         "Which keys are split",
@@ -1271,6 +1384,7 @@
     {
       "id": "h14-100",
       "topic": "Hot Keys",
+      "area": "Deep Dive: Hot Keys",
       "q": "Dynamic splitting splits only the hot keys, not every key.",
       "options": [
         "True",

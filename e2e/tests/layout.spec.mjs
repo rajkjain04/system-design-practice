@@ -33,8 +33,17 @@ async function audit(page, label) {
 
     const overflowing = [];
     const pageWidth = document.documentElement.clientWidth;
+    // Inside a sideways-scrolling strip (the question numbers) items past the edge are clipped by
+    // the strip, not the page: what must fit is the strip itself.
+    const insideScroller = (element) => {
+      for (let parent = element.parentElement; parent && parent.id !== 'app'; parent = parent.parentElement) {
+        const overflowX = getComputedStyle(parent).overflowX;
+        if (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'hidden') return true;
+      }
+      return false;
+    };
     for (const element of document.querySelectorAll('#app *')) {
-      if (!visible(element)) continue;
+      if (!visible(element) || insideScroller(element)) continue;
       const box = element.getBoundingClientRect();
       if (box.right > pageWidth + 0.5 || box.left < -0.5) overflowing.push(describe(element) + ' ' + Math.round(box.left) + '..' + Math.round(box.right));
     }
@@ -45,7 +54,8 @@ async function audit(page, label) {
       smallTargets: smallTargets,
       smallText: smallText,
       overflowing: overflowing.slice(0, 5),
-      columnWidth: document.getElementById('app').getBoundingClientRect().width,
+      // The reading column: on wide screens the quiz has side panels, and the question sits between them.
+      columnWidth: (document.querySelector('.quiz') || document.getElementById('app')).getBoundingClientRect().width,
     };
   }, MIN_TAP);
 

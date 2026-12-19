@@ -2,10 +2,22 @@
   "book": "hi",
   "chapter": 15,
   "title": "Ad Click Aggregator",
+  "areas": [
+    "Requirements",
+    "Interface & Data Flow",
+    "HLD: Click Redirects",
+    "HLD: Batch Metrics",
+    "HLD: Stream Processing",
+    "Deep Dive: Scaling",
+    "Deep Dive: No Data Loss",
+    "Deep Dive: Click Dedup",
+    "Deep Dive: Query Latency"
+  ],
   "questions": [
     {
       "id": "h15-01",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "What are the two core features of an ad click aggregator?",
       "options": [
         "Serve ads, target users",
@@ -20,6 +32,7 @@
     {
       "id": "h15-02",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "What is the smallest time bucket advertisers can query?",
       "options": [
         "1 second",
@@ -34,6 +47,7 @@
     {
       "id": "h15-03",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "Which is out of scope for the core design?",
       "options": [
         "Click redirects",
@@ -47,6 +61,7 @@
     {
       "id": "h15-04",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "What scale does the design target?",
       "options": [
         "10k ads, 10 clicks/s peak",
@@ -60,6 +75,7 @@
     {
       "id": "h15-05",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "Peak is 10k clicks/s and peak ≈ 10× average. Roughly how many clicks per day?",
       "options": [
         "About 100M",
@@ -73,6 +89,7 @@
     {
       "id": "h15-06",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "What query latency do advertisers expect?",
       "options": [
         "Under 1 minute",
@@ -87,6 +104,7 @@
     {
       "id": "h15-07",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "Losing some click data is acceptable in this design.",
       "options": [
         "True",
@@ -99,6 +117,7 @@
     {
       "id": "h15-08",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "Why must click tracking be idempotent?",
       "options": [
         "Faster redirects",
@@ -112,6 +131,7 @@
     {
       "id": "h15-09",
       "topic": "Requirements",
+      "area": "Requirements",
       "q": "Fraud and spam detection are part of the core design.",
       "options": [
         "True",
@@ -123,6 +143,7 @@
     {
       "id": "h15-10",
       "topic": "Interface & Flow",
+      "area": "Interface & Data Flow",
       "q": "For a data-processing problem, what should you define first?",
       "options": [
         "Inputs and outputs",
@@ -136,6 +157,7 @@
     {
       "id": "h15-11",
       "topic": "Interface & Flow",
+      "area": "Interface & Data Flow",
       "q": "What is the output of an ad click aggregator?",
       "options": [
         "Ad creatives for users",
@@ -150,6 +172,7 @@
     {
       "id": "h15-12",
       "topic": "Redirect",
+      "area": "HLD: Click Redirects",
       "q": "Which service picks the ad and its redirect URL?",
       "options": [
         "Click Processor",
@@ -163,6 +186,7 @@
     {
       "id": "h15-13",
       "topic": "Redirect",
+      "area": "HLD: Click Redirects",
       "q": "With a client-side redirect, how is the click tracked?",
       "options": [
         "The advertiser reports it",
@@ -176,6 +200,7 @@
     {
       "id": "h15-14",
       "topic": "Redirect",
+      "area": "HLD: Click Redirects",
       "q": "What is the main risk of a client-side redirect?",
       "options": [
         "Slower redirects",
@@ -189,6 +214,7 @@
     {
       "id": "h15-15",
       "topic": "Redirect",
+      "area": "HLD: Click Redirects",
       "q": "How does a server-side redirect send the user on?",
       "options": [
         "HTTP 200",
@@ -203,6 +229,7 @@
     {
       "id": "h15-16",
       "topic": "Redirect",
+      "area": "HLD: Click Redirects",
       "q": "Why is a server-side redirect more robust?",
       "options": [
         "No click is missed",
@@ -216,6 +243,7 @@
     {
       "id": "h15-17",
       "topic": "Redirect",
+      "area": "HLD: Click Redirects",
       "q": "What does a server-side redirect cost?",
       "options": [
         "Lost clicks",
@@ -229,6 +257,7 @@
     {
       "id": "h15-18",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "Why do raw events plus GROUP BY queries fail at this scale?",
       "options": [
         "Slow queries, DB bottleneck",
@@ -242,6 +271,7 @@
     {
       "id": "h15-19",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "What makes advertiser queries fast?",
       "options": [
         "More GROUP BY clauses",
@@ -256,6 +286,7 @@
     {
       "id": "h15-20",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "What key does the pre-aggregated table use?",
       "options": [
         "User ID + ad ID",
@@ -269,6 +300,7 @@
     {
       "id": "h15-21",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "Cassandra fits the raw click events because it is write-optimized.",
       "options": [
         "True",
@@ -280,6 +312,7 @@
     {
       "id": "h15-22",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "Where does Cassandra write first, for durability?",
       "options": [
         "An SSTable",
@@ -293,6 +326,7 @@
     {
       "id": "h15-23",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "Why does Cassandra still need a batch job here?",
       "options": [
         "It can't store events",
@@ -306,6 +340,7 @@
     {
       "id": "h15-24",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "Which database type fits the aggregated metrics?",
       "options": [
         "OLTP",
@@ -320,6 +355,7 @@
     {
       "id": "h15-25",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "Why are OLAP databases fast at COUNT and SUM?",
       "options": [
         "Columnar storage",
@@ -333,6 +369,7 @@
     {
       "id": "h15-26",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "Why prefer OLAP over a time-series DB here?",
       "options": [
         "Fewer writes",
@@ -346,6 +383,7 @@
     {
       "id": "h15-27",
       "topic": "Storage",
+      "area": "HLD: Batch Metrics",
       "q": "A time-series DB is a reasonable choice if queries stay simple.",
       "options": [
         "True",
@@ -357,6 +395,7 @@
     {
       "id": "h15-28",
       "topic": "Batch",
+      "area": "HLD: Batch Metrics",
       "q": "Which tool runs the periodic aggregation job?",
       "options": [
         "Redis",
@@ -371,6 +410,7 @@
     {
       "id": "h15-29",
       "topic": "Batch",
+      "area": "HLD: Batch Metrics",
       "q": "At 10k clicks/s, how many events in a 5-minute batch?",
       "options": [
         "300k",
@@ -384,6 +424,7 @@
     {
       "id": "h15-30",
       "topic": "Batch",
+      "area": "HLD: Batch Metrics",
       "q": "3M events at ~100 bytes each is about how much data?",
       "options": [
         "30 MB",
@@ -397,6 +438,7 @@
     {
       "id": "h15-31",
       "topic": "Batch",
+      "area": "HLD: Batch Metrics",
       "q": "A 300 MB batch strictly needs a Spark cluster.",
       "options": [
         "True",
@@ -408,6 +450,7 @@
     {
       "id": "h15-32",
       "topic": "Batch",
+      "area": "HLD: Batch Metrics",
       "q": "How does Spark aggregate the raw events?",
       "options": [
         "Group by user and day",
@@ -421,6 +464,7 @@
     {
       "id": "h15-33",
       "topic": "Batch",
+      "area": "HLD: Batch Metrics",
       "q": "What is the main weakness of batch aggregation?",
       "options": [
         "Lost click events",
@@ -434,6 +478,7 @@
     {
       "id": "h15-34",
       "topic": "Batch",
+      "area": "HLD: Batch Metrics",
       "q": "How can a traffic spike hurt the batch design?",
       "options": [
         "Batches run long",
@@ -447,6 +492,7 @@
     {
       "id": "h15-35",
       "topic": "Batch",
+      "area": "HLD: Batch Metrics",
       "q": "A queue before the event store fixes both write spikes and data delay.",
       "options": [
         "True",
@@ -458,6 +504,7 @@
     {
       "id": "h15-36",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "Where does the click processor write events in the streaming design?",
       "options": [
         "Directly to OLAP",
@@ -472,6 +519,7 @@
     {
       "id": "h15-37",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "What reads the stream and aggregates in real time?",
       "options": [
         "Redshift",
@@ -486,6 +534,7 @@
     {
       "id": "h15-38",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "Why use event time instead of processing time?",
       "options": [
         "It is faster",
@@ -499,6 +548,7 @@
     {
       "id": "h15-39",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "What tells Flink a time window is safe to close?",
       "options": [
         "Watermarks",
@@ -512,6 +562,7 @@
     {
       "id": "h15-40",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "What does Flink give over plain Kafka consumers?",
       "options": [
         "Faster redirects",
@@ -525,6 +576,7 @@
     {
       "id": "h15-41",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "Plain Kafka consumers with in-memory counts are a reasonable mid-level answer.",
       "options": [
         "True",
@@ -536,6 +588,7 @@
     {
       "id": "h15-42",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "Why can streaming beat batch on latency?",
       "options": [
         "Smaller windows",
@@ -549,6 +602,7 @@
     {
       "id": "h15-43",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "What lets Flink show the current minute early?",
       "options": [
         "Bigger windows",
@@ -562,6 +616,7 @@
     {
       "id": "h15-44",
       "topic": "Streaming",
+      "area": "HLD: Stream Processing",
       "q": "Streaming with 1-minute windows is far fresher than 1-minute Spark batches.",
       "options": [
         "True",
@@ -573,6 +628,7 @@
     {
       "id": "h15-45",
       "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
       "q": "The click processor scales by adding instances behind a load balancer.",
       "options": [
         "True",
@@ -585,6 +641,7 @@
     {
       "id": "h15-46",
       "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
       "q": "What is a Kinesis shard's write limit?",
       "options": [
         "1 GB/s or 1M records/s",
@@ -598,6 +655,7 @@
     {
       "id": "h15-47",
       "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
       "q": "What should the stream be sharded by?",
       "options": [
         "Ad ID",
@@ -611,6 +669,7 @@
     {
       "id": "h15-48",
       "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
       "q": "How does the stream processor scale?",
       "options": [
         "One job for all shards",
@@ -624,6 +683,7 @@
     {
       "id": "h15-49",
       "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
       "q": "For self-managed ClickHouse, what should the OLAP DB be sharded by?",
       "options": [
         "Click ID",
@@ -637,6 +697,7 @@
     {
       "id": "h15-50",
       "topic": "Scaling",
+      "area": "Deep Dive: Scaling",
       "q": "With Snowflake or BigQuery, you choose exactly where data is placed.",
       "options": [
         "True",
@@ -648,6 +709,7 @@
     {
       "id": "h15-51",
       "topic": "Hot Shards",
+      "area": "Deep Dive: Scaling",
       "q": "A celebrity ad gets huge click volume. What breaks?",
       "options": [
         "One shard overloads",
@@ -662,6 +724,7 @@
     {
       "id": "h15-52",
       "topic": "Hot Shards",
+      "area": "Deep Dive: Scaling",
       "q": "How do you spread a hot ad across shards?",
       "options": [
         "Shard by timestamp",
@@ -675,6 +738,7 @@
     {
       "id": "h15-53",
       "topic": "Hot Shards",
+      "area": "Deep Dive: Scaling",
       "q": "How do the split counts become one total?",
       "options": [
         "Strip suffix, upsert with SUM",
@@ -688,6 +752,7 @@
     {
       "id": "h15-54",
       "topic": "Hot Shards",
+      "area": "Deep Dive: Scaling",
       "q": "Storing sub-keys and summing at query time is cleaner than stripping the suffix.",
       "options": [
         "True",
@@ -699,6 +764,7 @@
     {
       "id": "h15-55",
       "topic": "No Data Loss",
+      "area": "Deep Dive: No Data Loss",
       "q": "If Flink crashes, how are unprocessed clicks recovered?",
       "options": [
         "Ask users to click again",
@@ -713,6 +779,7 @@
     {
       "id": "h15-56",
       "topic": "No Data Loss",
+      "area": "Deep Dive: No Data Loss",
       "q": "What is Flink checkpointing?",
       "options": [
         "Deleting old events",
@@ -726,6 +793,7 @@
     {
       "id": "h15-57",
       "topic": "No Data Loss",
+      "area": "Deep Dive: No Data Loss",
       "q": "When is checkpointing most valuable?",
       "options": [
         "One-minute windows",
@@ -739,6 +807,7 @@
     {
       "id": "h15-58",
       "topic": "No Data Loss",
+      "area": "Deep Dive: No Data Loss",
       "q": "With 1-minute windows, checkpointing is less important here.",
       "options": [
         "True",
@@ -750,6 +819,7 @@
     {
       "id": "h15-59",
       "topic": "Reconciliation",
+      "area": "Deep Dive: No Data Loss",
       "q": "Why add a reconciliation job?",
       "options": [
         "Speed up redirects",
@@ -763,6 +833,7 @@
     {
       "id": "h15-60",
       "topic": "Reconciliation",
+      "area": "Deep Dive: No Data Loss",
       "q": "Where are raw events archived for reconciliation?",
       "options": [
         "The Redis cache",
@@ -776,6 +847,7 @@
     {
       "id": "h15-61",
       "topic": "Reconciliation",
+      "area": "Deep Dive: No Data Loss",
       "q": "What does reconciliation compare?",
       "options": [
         "Ads vs advertisers",
@@ -789,6 +861,7 @@
     {
       "id": "h15-62",
       "topic": "Reconciliation",
+      "area": "Deep Dive: No Data Loss",
       "q": "A fast speed layer plus a correcting batch layer is called what?",
       "options": [
         "Kappa architecture",
@@ -802,6 +875,7 @@
     {
       "id": "h15-63",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "Why is dedup by user ID + ad ID wrong?",
       "options": [
         "User IDs are secret",
@@ -815,6 +889,7 @@
     {
       "id": "h15-64",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "What is a better idempotency key for clicks?",
       "options": [
         "A unique impression ID",
@@ -829,6 +904,7 @@
     {
       "id": "h15-65",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "Why dedup before the stream, not in Flink?",
       "options": [
         "Flink can't read IDs",
@@ -842,6 +918,7 @@
     {
       "id": "h15-66",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "Where are seen impression IDs checked?",
       "options": [
         "The OLAP DB",
@@ -855,6 +932,7 @@
     {
       "id": "h15-67",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "How do you stop forged impression IDs?",
       "options": [
         "Sign them with HMAC",
@@ -868,6 +946,7 @@
     {
       "id": "h15-68",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "Why sign the ad ID together with the impression ID?",
       "options": [
         "Make IDs shorter",
@@ -881,6 +960,7 @@
     {
       "id": "h15-69",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "HMAC verification adds noticeable latency to each click.",
       "options": [
         "True",
@@ -892,6 +972,7 @@
     {
       "id": "h15-70",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "Why write to the stream before adding the ID to the cache?",
       "options": [
         "It is faster",
@@ -905,6 +986,7 @@
     {
       "id": "h15-71",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "100M unique 16-byte impression IDs a day is about how big?",
       "options": [
         "16 MB",
@@ -918,6 +1000,7 @@
     {
       "id": "h15-72",
       "topic": "Idempotency",
+      "area": "Deep Dive: Click Dedup",
       "q": "If the dedup cache fails, how do you avoid losing its data?",
       "options": [
         "Rebuild from OLAP",
@@ -931,6 +1014,7 @@
     {
       "id": "h15-73",
       "topic": "Query Latency",
+      "area": "Deep Dive: Query Latency",
       "q": "Queries over weeks or years are still slow. What helps?",
       "options": [
         "More raw events",
@@ -944,6 +1028,7 @@
     {
       "id": "h15-74",
       "topic": "Query Latency",
+      "area": "Deep Dive: Query Latency",
       "q": "Rollup tables in the OLAP DB trade storage for query speed.",
       "options": [
         "True",
@@ -955,6 +1040,7 @@
     {
       "id": "h15-75",
       "topic": "Query Latency",
+      "area": "Deep Dive: Query Latency",
       "q": "Minute-level queries are fast mainly because data is pre-aggregated.",
       "options": [
         "True",

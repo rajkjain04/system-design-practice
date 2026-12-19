@@ -23,7 +23,7 @@ if (blind) {
 }
 
 for (const question of bank.questions) {
-  let header = question.id + ' [' + question.topic + ']';
+  let header = question.id + ' [' + (question.area ? question.area + ' / ' : '') + question.topic + ']';
   if (!blind && question.level === 'easy') header += ' (easy)';
   lines.push('');
   lines.push(header);

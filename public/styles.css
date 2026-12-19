@@ -481,6 +481,8 @@ body[data-view="quiz"] #app {
   .btn:hover:not(:disabled), .books button:hover, .seg button:hover:not(.on) { border-color: var(--accent-text); }
   .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
   .btn.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
+  .qlist-row:hover:not(.is-current), .area-row:hover:not(.is-current) { background: var(--surface-2); }
+  .qnav-btn:hover:not(:disabled), .qstrip-dot:hover { border-color: var(--accent-text); }
   .action:hover:not(:disabled), .chapter-row:hover, .section-head:hover { border-color: var(--accent-text); }
   .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
   .reveal-toggle:hover .tap-hint { text-decoration: underline; }
@@ -569,4 +571,110 @@ body[data-view="quiz"] #app {
 .group-title:first-child { margin-top: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .section-chevron { transition: none; }
+}
+
+/* ---------- quiz trackers: question list (left), areas (right), and their phone versions ---------- */
+.quiz-layout { flex: 1; display: flex; flex-direction: column; }
+.panel { display: none; }
+
+.qnav-row { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.qnav-btn {
+  flex: none;
+  min-height: 44px; min-width: 44px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface); color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 650;
+  cursor: pointer;
+  transition: border-color .12s, opacity .12s;
+}
+.qnav-btn:disabled { opacity: .4; cursor: default; }
+.qnav-mid { flex: 1; min-width: 0; }
+.qnav-label { display: none; text-align: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Phones and narrow screens: a scrolling strip of question numbers. */
+.qstrip { display: flex; gap: 6px; overflow-x: auto; padding: 3px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.qstrip::-webkit-scrollbar { display: none; }
+.qstrip-dot {
+  flex: none;
+  min-width: 44px; height: 44px; padding: 0 6px;
+  border: 1.5px solid var(--border); border-radius: 11px;
+  background: var(--surface); color: var(--muted);
+  font: inherit; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.qstrip-dot.is-right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.qstrip-dot.is-wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.qstrip-dot.is-current { border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+.qmeta .chip.area-chip { display: none; }
+.area-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 0 0 10px; font-size: 14px; }
+.area-line .area-step { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.area-line .area-name { flex: 1; min-width: 0; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.area-line .area-count { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Side panels (wide screens only). */
+.panel {
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 8px 8px;
+}
+.panel-title {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 0 8px 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+.panel-count { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.qlist-items, .areas-items { position: relative; overflow-y: auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-content: start; }
+
+.qlist-row {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: 44px; padding: 6px 8px;
+  border: 0; border-radius: 8px;
+  background: none; color: var(--text);
+  font: inherit; font-size: 13px; text-align: left;
+  cursor: pointer;
+}
+.qlist-mark { flex: none; width: 16px; text-align: center; font-weight: 800; }
+.qlist-row.is-right .qlist-mark { color: var(--good); }
+.qlist-row.is-wrong .qlist-mark { color: var(--bad); }
+.qlist-row.is-open .qlist-mark::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 99px; border: 1.5px solid var(--border); }
+.qlist-num { flex: none; width: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qlist-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.qlist-row.is-current { background: var(--accent-soft); }
+.qlist-row.is-current .qlist-num, .qlist-row.is-current .qlist-text { color: var(--accent-text); font-weight: 650; }
+
+.area-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 4px 8px;
+  width: 100%; min-height: 44px; padding: 9px 10px;
+  border: 0; border-radius: 10px;
+  background: none; color: var(--text);
+  font: inherit; text-align: left;
+  cursor: pointer;
+}
+.area-row .area-step { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.area-row .area-name { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.area-row .area-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.area-bar { grid-column: 2 / -1; display: flex; height: 4px; border-radius: 99px; overflow: hidden; background: var(--new); }
+.area-bar i { display: block; height: 100%; }
+.area-bar .right { background: var(--good); }
+.area-bar .wrong { background: var(--bad); }
+.area-row.is-current { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.area-row.is-current .area-name { color: var(--accent-text); }
+
+/* Wide screens: question list on the left, areas on the right, the question in the middle. */
+@media (min-width: 1100px) {
+  body[data-view="quiz"] #app { max-width: 1320px; }
+  .quiz-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr) 260px; gap: 24px; align-items: start; }
+  .panel {
+    display: flex;
+    position: sticky;
+    top: calc(16px + var(--safe-top));
+    max-height: calc(100dvh - 32px - var(--safe-top));
+  }
+  .qstrip, .area-line { display: none; }
+  .qnav-label { display: block; }
+  .qmeta .chip.area-chip { display: inline-flex; }
 }

@@ -18,7 +18,7 @@ export function sheetView(ctx, args) {
     return revealCard(question, {
       number: index + 1,
       open: true,
-      chips: [h('span', { class: 'chip topic', text: question.topic }), h('span', { class: 'chip ' + status, text: STATUS_LABEL[status] })],
+      chips: [h('span', { class: 'chip topic', text: question.area }), h('span', { class: 'chip ' + status, text: STATUS_LABEL[status] })],
     });
   });
 

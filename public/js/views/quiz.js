@@ -1,10 +1,13 @@
-// The quiz screen: one question at a time.
+// The quiz screen: one question at a time, with the round's question list (right / wrong marks)
+// on the left and its areas (the sections of the source) on the right. On phones both fold into
+// a strip of numbers and one line naming the area. Questions can be skipped and revisited with
+// the arrow keys or the ‹ › buttons; an answered question shows its answer again.
 // THE RULE: a session never re-asks a question. A wrong answer is saved to Mistakes and the
 // session simply moves on; nothing is ever put back into the queue.
 
 import { displayNumber } from '../data.js';
 import { h } from '../dom.js';
-import { currentId, isCurrentAnswered, isLastQuestion, tally, validOrder, withOrder } from '../session.js';
+import { currentId, currentResult, isCurrentAnswered, isLastQuestion, resultFor, tally, validOrder, withOrder } from '../session.js';
 import { describeOutcome } from '../srs.js';
 import { isTrueFalse, percent, plural, shuffledIndexes } from '../util.js';
 
@@ -26,6 +29,58 @@ function outcomeNote(before, after) {
   if (outcome.kind === 'cleared') return 'Cleared from Mistakes. Back in ' + plural(outcome.days, 'day') + '.';
   if (outcome.kind === 'scheduled') return 'Back in ' + plural(outcome.days, 'day') + '.';
   return '';
+}
+
+/** 'right' | 'wrong' | 'open' for question `id` in this round. */
+function statusOf(session, id) {
+  const result = resultFor(session, id);
+  if (!result) return 'open';
+  return result.correct ? 'right' : 'wrong';
+}
+
+const STATUS_WORD = { right: 'right', wrong: 'wrong', open: 'not answered' };
+const STATUS_MARK = { right: '✓', wrong: '✗', open: '' };
+
+/**
+ * The areas of this round in order of first appearance, each with the positions of its questions.
+ * A round over several chapters names the chapter too.
+ */
+function roundAreas(ctx, session) {
+  const list = [];
+  const byKey = new Map();
+  session.ids.forEach((id, index) => {
+    const question = ctx.data.byId.get(id);
+    const name = question && question.area ? question.area : 'Other';
+    const key = question ? question.book + ':' + question.chapter + ':' + name : 'missing';
+    let entry = byKey.get(key);
+    if (!entry) {
+      const label = session.multi && question ? 'Ch ' + displayNumber(ctx.data.books, question.book, question.chapter) + ' · ' + name : name;
+      entry = { label: label, indexes: [] };
+      byKey.set(key, entry);
+      list.push(entry);
+    }
+    entry.indexes.push(index);
+  });
+  return list;
+}
+
+/** Answered, right and wrong counts for a set of positions in the round. */
+function countsAt(session, indexes) {
+  let right = 0;
+  let wrong = 0;
+  for (const index of indexes) {
+    const status = statusOf(session, session.ids[index]);
+    if (status === 'right') right += 1;
+    else if (status === 'wrong') wrong += 1;
+  }
+  return { right: right, wrong: wrong, answered: right + wrong, total: indexes.length };
+}
+
+/** Scroll a list (not the page) so `item` sits in its middle. */
+function centerInList(list, item, horizontal) {
+  if (!list.isConnected || !item.isConnected) return;
+  if (horizontal) list.scrollLeft = item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
+  else list.scrollTop = item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
 }
 
 function prefersReducedMotion() {
@@ -84,17 +139,167 @@ export function quizView(ctx) {
 
   let answered = false;
   let advanced = false;
+  let moved = false;
   let autoTimer = null;
 
   const score = tally(session);
   const scoreRight = h('span', { class: 'g', text: '✓ ' + score.right });
   const scoreWrong = h('span', { class: 'r', text: '✗ ' + score.wrong });
-  const progressFill = h('i', { style: { width: percent(session.pos, session.ids.length) + '%' } });
+  const progressFill = h('i', { style: { width: percent(score.answered, session.ids.length) + '%' } });
   const progressBar = h(
     'div',
-    { class: 'progress', role: 'progressbar', 'aria-label': 'Questions answered', 'aria-valuemin': '0', 'aria-valuemax': String(session.ids.length), 'aria-valuenow': String(session.pos) },
+    { class: 'progress', role: 'progressbar', 'aria-label': 'Questions answered', 'aria-valuemin': '0', 'aria-valuemax': String(session.ids.length), 'aria-valuenow': String(score.answered) },
     progressFill
   );
+
+  // ---- trackers: the question list (left), the areas (right), and their phone versions ----
+  const lastIndex = session.ids.length - 1;
+  const areas = roundAreas(ctx, session);
+  const areaOfIndex = [];
+  areas.forEach((area, areaIndex) => {
+    for (const index of area.indexes) areaOfIndex[index] = areaIndex;
+  });
+  const currentArea = areas[areaOfIndex[session.pos]];
+
+  function jump(index) {
+    if (moved || index === session.pos) return;
+    moved = true;
+    clearTimeout(autoTimer);
+    ctx.goToQuestion(index);
+  }
+
+  const listRows = session.ids.map((id, index) => {
+    const listed = ctx.data.byId.get(id);
+    const status = statusOf(session, id);
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: 'qlist-row is-' + status + (index === session.pos ? ' is-current' : ''),
+        'aria-current': index === session.pos ? 'true' : null,
+        'aria-label': 'Question ' + (index + 1) + ', ' + STATUS_WORD[status],
+        onclick: () => jump(index),
+      },
+      h('span', { class: 'qlist-mark', 'aria-hidden': 'true', text: STATUS_MARK[status] }),
+      h('span', { class: 'qlist-num', 'aria-hidden': 'true', text: String(index + 1) }),
+      h('span', { class: 'qlist-text', 'aria-hidden': 'true', text: listed ? listed.q : '' })
+    );
+  });
+  const listBox = h('div', { class: 'qlist-items' }, listRows);
+  const listCount = h('span', { class: 'panel-count', text: score.answered + '/' + session.ids.length });
+  const questionList = h(
+    'aside',
+    { class: 'qlist panel', 'aria-label': 'Questions in this round' },
+    h('div', { class: 'panel-title' }, h('span', { text: 'Questions' }), listCount),
+    listBox
+  );
+
+  const stripDots = session.ids.map((id, index) => {
+    const status = statusOf(session, id);
+    return h('button', {
+      type: 'button',
+      class: 'qstrip-dot is-' + status + (index === session.pos ? ' is-current' : ''),
+      'aria-current': index === session.pos ? 'true' : null,
+      'aria-label': 'Question ' + (index + 1) + ', ' + STATUS_WORD[status],
+      text: String(index + 1),
+      onclick: () => jump(index),
+    });
+  });
+  const strip = h('div', { class: 'qstrip' }, stripDots);
+
+  const areaRows = areas.map((area, areaIndex) => {
+    const counts = countsAt(session, area.indexes);
+    const isCurrent = area === currentArea;
+    // Tapping an area goes to its first unanswered question (or its first one).
+    const target = area.indexes.find((index) => statusOf(session, session.ids[index]) === 'open');
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: 'area-row' + (isCurrent ? ' is-current' : ''),
+        'aria-current': isCurrent ? 'true' : null,
+        onclick: () => jump(target === undefined ? area.indexes[0] : target),
+      },
+      h('span', { class: 'area-step', 'aria-hidden': 'true', text: String(areaIndex + 1) }),
+      h('span', { class: 'area-name', text: area.label }),
+      h('span', { class: 'area-count', text: counts.answered + '/' + counts.total }),
+      h(
+        'span',
+        { class: 'area-bar', 'aria-hidden': 'true' },
+        counts.right ? h('i', { class: 'right', style: { width: percent(counts.right, counts.total) + '%' } }) : null,
+        counts.wrong ? h('i', { class: 'wrong', style: { width: percent(counts.wrong, counts.total) + '%' } }) : null
+      )
+    );
+  });
+  const areasPanel = h(
+    'aside',
+    { class: 'areas-panel panel', 'aria-label': 'Areas in this round' },
+    h('div', { class: 'panel-title' }, h('span', { text: 'Areas' }), h('span', { class: 'panel-count', text: String(areas.length) })),
+    h('div', { class: 'areas-items' }, areaRows)
+  );
+
+  const currentCounts = countsAt(session, currentArea ? currentArea.indexes : []);
+  const areaLineCount = h('span', { class: 'area-count', text: currentCounts.answered + '/' + currentCounts.total });
+  const areaLine = currentArea
+    ? h(
+        'div',
+        { class: 'area-line' },
+        h('span', { class: 'area-step', text: 'Area ' + (areaOfIndex[session.pos] + 1) + ' of ' + areas.length }),
+        h('b', { class: 'area-name', text: currentArea.label }),
+        areaLineCount
+      )
+    : null;
+
+  const prevButton = h('button', {
+    type: 'button',
+    class: 'qnav-btn qnav-prev',
+    text: '‹ Prev',
+    'aria-label': 'Previous question',
+    disabled: session.pos === 0,
+    onclick: () => jump(session.pos - 1),
+  });
+  const skipButton = h('button', {
+    type: 'button',
+    class: 'qnav-btn qnav-next',
+    text: 'Next ›',
+    'aria-label': 'Next question',
+    disabled: session.pos === lastIndex,
+    onclick: () => jump(session.pos + 1),
+  });
+  const navRow = h(
+    'div',
+    { class: 'qnav-row' },
+    prevButton,
+    h('div', { class: 'qnav-mid' }, strip, h('span', { class: 'qnav-label', text: 'Question ' + (session.pos + 1) + ' of ' + session.ids.length })),
+    skipButton
+  );
+
+  /** After an answer: mark it in the list, the strip and the areas without redrawing the screen. */
+  function markAnswered(correct) {
+    const latest = ctx.session();
+    const status = correct ? 'right' : 'wrong';
+    for (const element of [listRows[session.pos], stripDots[session.pos]]) {
+      element.classList.remove('is-open');
+      element.classList.add('is-' + status);
+      element.setAttribute('aria-label', 'Question ' + (session.pos + 1) + ', ' + STATUS_WORD[status]);
+    }
+    listRows[session.pos].querySelector('.qlist-mark').textContent = STATUS_MARK[status];
+    listCount.textContent = tally(latest).answered + '/' + session.ids.length;
+    if (currentArea) {
+      const areaIndex = areaOfIndex[session.pos];
+      const counts = countsAt(latest, currentArea.indexes);
+      const row = areaRows[areaIndex];
+      row.querySelector('.area-count').textContent = counts.answered + '/' + counts.total;
+      const bar = row.querySelector('.area-bar');
+      bar.replaceChildren(
+        ...[
+          counts.right ? h('i', { class: 'right', style: { width: percent(counts.right, counts.total) + '%' } }) : null,
+          counts.wrong ? h('i', { class: 'wrong', style: { width: percent(counts.wrong, counts.total) + '%' } }) : null,
+        ].filter(Boolean)
+      );
+      areaLineCount.textContent = counts.answered + '/' + counts.total;
+    }
+  }
 
   const optionButtons = order.map((optionIndex, position) =>
     h(
@@ -167,14 +372,15 @@ export function quizView(ctx) {
   function choose(position) {
     if (answered) return;
     ctx.answer(question, order[position], outcomeNote);
-    const result = ctx.session().results[session.pos];
+    const result = currentResult(ctx.session());
+    markAnswered(result.correct);
     showFeedback(result, true);
     if (result.correct && ctx.settings().autoAdvance) autoTimer = setTimeout(next, AUTO_ADVANCE_MS);
   }
 
   function next() {
     // Guards against a double fire (a tap plus a key press, or the auto-advance timer).
-    if (!answered || advanced) return;
+    if (!answered || advanced || moved) return;
     advanced = true;
     clearTimeout(autoTimer);
     ctx.nextQuestion();
@@ -194,6 +400,19 @@ export function quizView(ctx) {
       ctx.endSession();
       return;
     }
+    // The arrows move through the round, answered or not (skip ahead, go back). On the last
+    // question the right arrow does what Next does once it is answered.
+    if (key === 'arrowleft') {
+      event.preventDefault();
+      if (session.pos > 0) jump(session.pos - 1);
+      return;
+    }
+    if (key === 'arrowright') {
+      event.preventDefault();
+      if (session.pos < lastIndex) jump(session.pos + 1);
+      else if (answered) next();
+      return;
+    }
     if (!answered) {
       const byKey = { 1: 0, 2: 1, 3: 2, 4: 3, a: 0, b: 1, c: 2, d: 3 };
       if (Object.prototype.hasOwnProperty.call(byKey, key) && byKey[key] < optionButtons.length) {
@@ -202,14 +421,13 @@ export function quizView(ctx) {
       }
       return;
     }
-    if (key === 'enter' || key === ' ' || key === 'arrowright') {
+    if (key === 'enter' || key === ' ') {
       event.preventDefault();
       next();
     }
   }
 
-  const nodes = [
-    h(
+  const quiz = h(
       'div',
       { class: 'quiz' },
       h(
@@ -220,13 +438,15 @@ export function quizView(ctx) {
         h('div', { class: 'score', 'aria-label': 'Right and wrong so far' }, scoreRight, scoreWrong)
       ),
       progressBar,
+      navRow,
+      areaLine,
       h(
         'div',
         { class: 'card qcard', 'data-qid': question.id },
         h(
           'div',
           { class: 'qmeta' },
-          h('span', { class: 'chip topic', text: question.topic }),
+          h('span', { class: 'chip topic area-chip', text: question.area }),
           session.multi ? h('span', { class: 'chip', text: 'Ch ' + displayNumber(ctx.data.books, question.book, question.chapter) }) : null,
           h('span', { class: 'count', text: session.pos + 1 + ' / ' + session.ids.length })
         ),
@@ -235,12 +455,32 @@ export function quizView(ctx) {
         feedbackSlot
       ),
       endSlot,
-      h('p', { class: 'hints', 'aria-hidden': 'true' }, h('kbd', { text: '1' }), '–', h('kbd', { text: '4' }), ' answer · ', h('kbd', { text: 'Enter' }), ' next · ', h('kbd', { text: 'Esc' }), ' end')
-    ),
-  ];
+      h(
+        'p',
+        { class: 'hints', 'aria-hidden': 'true' },
+        h('kbd', { text: '1' }),
+        '–',
+        h('kbd', { text: '4' }),
+        ' answer · ',
+        h('kbd', { text: 'Enter' }),
+        ' next · ',
+        h('kbd', { text: '←' }),
+        h('kbd', { text: '→' }),
+        ' skip · ',
+        h('kbd', { text: 'Esc' }),
+        ' end'
+      )
+    );
+  const nodes = [h('div', { class: 'quiz-layout' }, questionList, quiz, areasPanel)];
 
-  // Reloaded while the feedback was showing: show the same feedback again.
-  if (isCurrentAnswered(session)) showFeedback(session.results[session.pos], false);
+  // Keep the question on screen in view in the list and the strip (they scroll on their own).
+  requestAnimationFrame(() => {
+    centerInList(listBox, listRows[session.pos], false);
+    centerInList(strip, stripDots[session.pos], true);
+  });
+
+  // An answered question (reloaded, or gone back to): show its answer and feedback again.
+  if (isCurrentAnswered(session)) showFeedback(currentResult(session), false);
 
   return {
     nodes: nodes,

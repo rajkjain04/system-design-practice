@@ -5,7 +5,9 @@ import {
   advance,
   buildSession,
   currentId,
+  currentResult,
   finish,
+  goTo,
   isCurrentAnswered,
   isLastQuestion,
   nextOffset,
@@ -204,4 +206,70 @@ test('sanitizeSession: rubbish is rejected', () => {
   assert.equal(sanitizeSession(Object.assign({}, good, { results: [{ id: 'c1-01' }] }), always), null);
   assert.equal(sanitizeSession(good, () => false), null, 'no question left at all');
   assert.equal(sanitizeSession(Object.assign({}, good, { pos: 7 }), always).pos, 0, 'a bad position is repaired');
+});
+
+test('skipping: goTo moves anywhere, answered or not; Next goes to the next unanswered one, wrapping round', () => {
+  let session = build(makeQuestions(4));
+  session = goTo(session, 2); // skip the first two
+  assert.equal(currentId(session), 'c1-03');
+  assert.equal(isCurrentAnswered(session), false);
+  session = recordResult(session, { correct: true, chosen: 'a', pick: 0 });
+  assert.equal(currentResult(session).id, 'c1-03');
+  assert.equal(isLastQuestion(session), false, 'three are still open');
+  session = advance(session);
+  assert.equal(currentId(session), 'c1-04', 'Next goes forward first');
+  session = advance(recordResult(session, { correct: false, chosen: 'b', pick: 1 }));
+  assert.equal(currentId(session), 'c1-01', 'then wraps round to what was skipped');
+  session = goTo(session, 2);
+  assert.equal(isCurrentAnswered(session), true, 'going back shows the answer');
+  assert.equal(recordResult(session, { correct: false, chosen: 'b', pick: 1 }), session, 'an answered question cannot be answered again');
+  session = goTo(session, 0);
+  session = advance(recordResult(session, { correct: true, chosen: 'a', pick: 0 }));
+  assert.equal(currentId(session), 'c1-02');
+  assert.equal(isLastQuestion(session), true);
+  session = advance(recordResult(session, { correct: true, chosen: 'a', pick: 0 }));
+  assert.equal(session.finished, true);
+  assert.deepEqual(tally(session), { right: 3, wrong: 1, answered: 4, total: 4 });
+  assert.equal(goTo(session, 1), session, 'a finished session does not move');
+});
+
+test('skipping: goTo ignores bad indexes and the current one', () => {
+  const session = build(makeQuestions(3));
+  assert.equal(goTo(session, -1), session);
+  assert.equal(goTo(session, 3), session);
+  assert.equal(goTo(session, 1.5), session);
+  assert.equal(goTo(session, 0), session);
+});
+
+test('skipping: answers out of order survive a reload, and a version 1 session still loads', () => {
+  let session = build(makeQuestions(5));
+  session = goTo(session, 3);
+  session = recordResult(session, { correct: false, chosen: 'b', pick: 1 });
+  session = goTo(session, 1);
+  const restored = sanitizeSession(JSON.parse(JSON.stringify(session)), () => true);
+  assert.deepEqual(restored, session);
+  const old = Object.assign(JSON.parse(JSON.stringify(build(makeQuestions(3)))), { v: 1 });
+  old.results = [{ id: 'c1-01', correct: true, chosen: 'a', pick: 0, note: '' }];
+  old.pos = 1;
+  const loaded = sanitizeSession(old, () => true);
+  assert.equal(loaded.v, 2);
+  assert.equal(currentId(loaded), 'c1-02');
+});
+
+test('skipping: a skipped question stays in the pool for the next round', () => {
+  const pool = makeQuestions(4);
+  let session = build(pool);
+  session = goTo(session, 1);
+  session = finish(recordResult(session, { correct: true, chosen: 'a', pick: 0 }));
+  assert.deepEqual(remainingPool(session, pool).map((q) => q.id), ['c1-01', 'c1-03', 'c1-04']);
+  let all = build(pool, { kind: 'all' });
+  all = finish(recordResult(goTo(all, 2), { correct: true, chosen: 'a', pick: 0 }));
+  assert.deepEqual(remainingPool(all, pool).map((q) => q.id), ['c1-01', 'c1-02', 'c1-04']);
+  assert.equal(nextOffset(all), 0, 'the next "all" round starts at the first question left open');
+});
+
+test('sanitizeSession: duplicate answers are rubbish', () => {
+  const good = JSON.parse(JSON.stringify(build(makeQuestions(3))));
+  good.results = [{ id: 'c1-01', correct: true }, { id: 'c1-01', correct: false }];
+  assert.equal(sanitizeSession(good, () => true), null);
 });

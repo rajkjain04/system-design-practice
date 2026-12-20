@@ -42,7 +42,7 @@ test('values are written under namespaced, versioned keys and read back by a new
   const again = createStore(storage);
   assert.deepEqual(again.get('progress'), { 'c1-01': ROW });
   assert.deepEqual(again.get('outbox'), [ATTEMPT]);
-  assert.deepEqual(again.get('settings'), { roundSize: 'all', autoAdvance: true, book: 'sdi' });
+  assert.deepEqual(again.get('settings'), { roundSize: 'all', autoAdvance: true, book: 'sdi', theme: 'system' });
   assert.deepEqual(again.get('auth'), { required: true, authenticated: true });
 });
 

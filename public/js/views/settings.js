@@ -1,4 +1,4 @@
-// Settings: round size, auto-advance, sync, sign out and reset.
+// Settings: theme, round size, auto-advance, sync, sign out and reset.
 
 import { h, segmented, toggleRow } from '../dom.js';
 import { confirmAction, topBar } from './common.js';
@@ -7,6 +7,20 @@ export function settingsView(ctx) {
   const settings = ctx.settings();
   const auth = ctx.auth();
   const message = h('p', { class: 'form-error', role: 'alert' });
+
+  const theme = segmented(
+    'Theme',
+    [
+      { value: 'system', label: 'System' },
+      { value: 'light', label: 'Light' },
+      { value: 'dark', label: 'Dark' },
+    ],
+    settings.theme,
+    (value) => {
+      ctx.setSetting('theme', value);
+      ctx.refresh();
+    }
+  );
 
   const roundSize = segmented(
     'Round size',
@@ -67,6 +81,7 @@ export function settingsView(ctx) {
       h(
         'div',
         { class: 'card settings-card' },
+        h('div', { class: 'setting-row' }, h('span', { text: 'Theme' }), theme),
         h('div', { class: 'setting-row' }, h('span', { text: 'Round size' }), roundSize),
         toggleRow('Auto-advance when correct', settings.autoAdvance, (checked) => ctx.setSetting('autoAdvance', checked))
       ),

@@ -63,7 +63,6 @@ export function chapterView(ctx, args) {
         { class: 'stack' },
         startButton('Practice new', counts.new, 'new', newIsPrimary),
         startButton('Practice all', counts.total, 'all', !newIsPrimary),
-        startButton('Review due', counts.due, 'review', false),
         startButton('Mistakes', counts.mistake, 'mistakes', false),
         h('a', { class: 'btn big', href: '#/sheet/' + encodeURIComponent(bookKey) + '/' + chapterNumber }, h('span', { text: 'Read answers' }), h('span', { class: 'n', text: '›' }))
       ),

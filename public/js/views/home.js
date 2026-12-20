@@ -1,6 +1,6 @@
-// Home: the daily loop (Review due, Mistakes, Learn new), a few numbers, and the chapter list.
+// Home: the daily loop (Mistakes, Learn new), a few numbers, and the chapter list.
 
-import { h, stackedBar } from '../dom.js';
+import { effectiveTheme, h, stackedBar } from '../dom.js';
 import { countQuestions, firstChapterWithNew } from '../progress.js';
 import { currentId, tally } from '../session.js';
 import { viewStats } from '../stats.js';
@@ -113,7 +113,6 @@ function chapterRow(chapter, counts) {
   let summary = done + '/' + counts.total + ' done';
   if (counts.mastered > 0) summary += ' · ' + counts.mastered + ' mastered';
   if (counts.mistake > 0) summary += ' · ' + plural(counts.mistake, 'mistake');
-  if (counts.due > 0) summary += ' · ' + counts.due + ' due';
   return h(
     'a',
     { class: 'card chapter-row', href: '#/chapter/' + encodeURIComponent(chapter.book) + '/' + chapter.chapter },
@@ -185,7 +184,6 @@ function sectionList(book, progress, now, learnNext) {
       const done = totals.total - totals.new;
       let summary = plural(chapterCount, 'chapter') + ' · ' + done + '/' + totals.total + ' done';
       if (totals.mistake > 0) summary += ' · ' + plural(totals.mistake, 'mistake');
-      if (totals.due > 0) summary += ' · ' + totals.due + ' due';
 
       const details = h(
         'details',
@@ -211,13 +209,28 @@ function sectionList(book, progress, now, learnNext) {
   );
 }
 
+/** One tap between light and dark (Settings also offers "System"). */
+function themeToggle(ctx) {
+  const dark = effectiveTheme(ctx.settings().theme) === 'dark';
+  return h('button', {
+    type: 'button',
+    class: 'theme-toggle',
+    text: dark ? '☀' : '☾',
+    'aria-label': dark ? 'Switch to light mode' : 'Switch to dark mode',
+    onclick: () => {
+      ctx.setSetting('theme', dark ? 'light' : 'dark');
+      ctx.refresh();
+    },
+  });
+}
+
 export function homeView(ctx) {
   const book = ctx.book();
   const header = h(
     'header',
     { class: 'hero' },
     h('h1', { text: 'System Design Drill' }),
-    h('div', { class: 'hero-sub' }, h('span', { class: 'book-line muted', text: book ? book.title : '' }), syncPill(ctx))
+    h('div', { class: 'hero-sub' }, h('span', { class: 'book-line muted', text: book ? book.title : '' }), h('div', { class: 'hero-tools' }, syncPill(ctx), themeToggle(ctx)))
   );
 
   if (!book || book.chapters.length === 0) {
@@ -239,20 +252,10 @@ export function homeView(ctx) {
   // The first step of the loop that has something to do is the highlighted one.
   let primary = 'learn';
   if (totals.mistake > 0) primary = 'mistakes';
-  if (totals.due > 0) primary = 'review';
 
   const loop = h(
     'section',
     { class: 'loop', 'aria-label': 'Daily loop' },
-    loopAction({
-      name: 'review',
-      label: 'Review due',
-      sub: totals.due > 0 ? 'Ready to review now' : 'Nothing due yet',
-      count: totals.due,
-      enabled: totals.due > 0,
-      primary: primary === 'review',
-      onclick: () => ctx.startSession('review', book.key, null),
-    }),
     loopAction({
       name: 'mistakes',
       label: 'Mistakes',

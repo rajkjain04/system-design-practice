@@ -7,12 +7,10 @@ test('home shows the daily loop, the stats and every chapter', async ({ page, ap
   const bank = await loadBank(page);
 
   await expect(page.getByRole('heading', { level: 1, name: 'System Design Drill' })).toBeVisible();
-  await expect(page.locator('.action')).toHaveCount(3);
-  await expect(page.locator('.action .label')).toHaveText(['Review due', 'Mistakes', 'Learn new']);
-  expect(await loopCount(page, 'review')).toBe(0);
+  await expect(page.locator('.action')).toHaveCount(2);
+  await expect(page.locator('.action .label')).toHaveText(['Mistakes', 'Learn new']);
   expect(await loopCount(page, 'mistakes')).toBe(0);
   expect(await loopCount(page, 'learn')).toBe(bank.chapters[0].questions.length);
-  await expect(page.locator('.action[data-action="review"]')).toBeDisabled();
   await expect(page.locator('.action[data-action="learn"]')).toBeEnabled();
 
   await expect(page.locator('.chapter-row')).toHaveCount(bank.chapters.length);
@@ -29,7 +27,7 @@ test('home shows the daily loop, the stats and every chapter', async ({ page, ap
 test('with no backend at all the app still runs, from the local cache, and says offline', async ({ page, api }) => {
   api.offline = true;
   await openApp(page);
-  await expect(page.locator('.action')).toHaveCount(3);
+  await expect(page.locator('.action')).toHaveCount(2);
   await expect(syncPill(page)).toHaveAttribute('data-state', 'offline');
   await expect(syncPill(page)).toHaveText('Offline');
 });

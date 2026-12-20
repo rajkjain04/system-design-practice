@@ -9,7 +9,8 @@ import { isProgressRow } from './merge.js';
 import { ROUND_SIZES } from './session.js';
 
 export const STORAGE_PREFIX = 'sdd.v1.';
-export const DEFAULT_SETTINGS = { roundSize: 10, autoAdvance: false, book: null };
+export const DEFAULT_SETTINGS = { roundSize: 10, autoAdvance: false, book: null, theme: 'system' };
+export const THEMES = ['system', 'light', 'dark'];
 
 function cleanProgress(value) {
   const progress = {};
@@ -39,6 +40,7 @@ function cleanSettings(value) {
   if (ROUND_SIZES.includes(value.roundSize)) settings.roundSize = value.roundSize;
   if (typeof value.autoAdvance === 'boolean') settings.autoAdvance = value.autoAdvance;
   if (typeof value.book === 'string') settings.book = value.book;
+  if (THEMES.includes(value.theme)) settings.theme = value.theme;
   return settings;
 }
 

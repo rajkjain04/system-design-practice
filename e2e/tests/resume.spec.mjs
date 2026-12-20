@@ -111,7 +111,6 @@ test('saved progress for questions that no longer exist is ignored', async ({ pa
   await openApp(page);
   await expect(page.locator('.sync-pill')).toHaveAttribute('data-state', 'synced');
   await expect(page.locator('.action[data-action="mistakes"] .count')).toHaveText('0');
-  await expect(page.locator('.action[data-action="review"] .count')).toHaveText('0');
   await page.goto('/#/mistakes');
   await expect(page.getByRole('heading', { name: 'No mistakes' })).toBeVisible();
 });
@@ -123,7 +122,7 @@ test('corrupt local storage does not break the app', async ({ page }) => {
     for (const name of ['progress', 'outbox', 'session', 'settings', 'stats', 'auth']) localStorage.setItem('sdd.v1.' + name, '{"broken');
   });
   await openApp(page);
-  await expect(page.locator('.action')).toHaveCount(3);
+  await expect(page.locator('.action')).toHaveCount(2);
   await expect(page.locator('.resume')).toHaveCount(0);
 });
 

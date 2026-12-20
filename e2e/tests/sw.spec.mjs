@@ -31,7 +31,7 @@ test('after one visit the app starts offline, from the service worker cache', as
   await context.setOffline(true);
   await page.reload();
   await expectView(page, 'home');
-  await expect(page.locator('.action')).toHaveCount(3);
+  await expect(page.locator('.action')).toHaveCount(2);
   await expect(page.locator('.chapter-row').first()).toBeVisible();
   await expect(page.locator('.sync-pill')).toHaveAttribute('data-state', 'offline');
   await context.setOffline(false);

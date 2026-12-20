@@ -15,7 +15,7 @@
 
 import { api } from './api.js';
 import { displayNumber, loadData } from './data.js';
-import { h, mount } from './dom.js';
+import { applyTheme, h, mount } from './dom.js';
 import { poolFor } from './progress.js';
 import {
   advance,
@@ -55,6 +55,7 @@ const ROUTES = {
 
 const appRoot = document.getElementById('app');
 const store = createStore(openLocalStorage());
+applyTheme(store.get('settings').theme);
 const sync = createSync({
   api: api,
   store: store,
@@ -335,6 +336,7 @@ const ctx = {
   settings: () => store.get('settings'),
   setSetting(name, value) {
     store.set('settings', Object.assign({}, store.get('settings'), { [name]: value }));
+    if (name === 'theme') applyTheme(store.get('settings').theme);
   },
   auth: () => store.get('auth'),
   book: selectedBook,

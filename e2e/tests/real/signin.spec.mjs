@@ -39,7 +39,7 @@ test('a. sign in: a wrong passcode is refused, the right one opens the app and s
   await page.getByLabel('Passcode').fill(server.passcode);
   await page.getByLabel('Passcode').press('Enter');
   await expectView(page, 'home');
-  await expect(page.locator('.action')).toHaveCount(3);
+  await expect(page.locator('.action')).toHaveCount(2);
   await expect(syncPill(page)).toHaveAttribute('data-state', 'synced');
   expect(loginStatuses).toEqual([401, 200]);
 

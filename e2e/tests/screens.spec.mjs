@@ -45,7 +45,7 @@ for (const theme of ['light', 'dark']) {
       const bank = await loadBank(page);
       seedMixed(api, bank);
       await page.reload();
-      await expect(page.locator('.action[data-action="review"]')).toBeEnabled();
+      await expect(page.locator('.action[data-action="mistakes"]')).toBeEnabled();
       await shot('in-progress');
       await shot('in-progress-viewport', { fullPage: false });
     });
@@ -56,7 +56,7 @@ for (const theme of ['light', 'dark']) {
       const bank = await loadBank(page);
       seedMixed(api, bank);
       await page.reload();
-      await expect(page.locator('.action[data-action="review"]')).toBeEnabled();
+      await expect(page.locator('.action[data-action="mistakes"]')).toBeEnabled();
 
       const chapter = bank.chapters[1] || bank.chapters[0];
       await page.goto('/' + chapterHash(chapter));

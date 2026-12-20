@@ -32,8 +32,9 @@
   color-scheme: light dark;
 }
 
+/* Dark colours: when the device is dark (unless Light is chosen in Settings), or when Dark is chosen. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0f1115;
     --surface: #181b21;
     --surface-2: #252a33;
@@ -56,6 +57,30 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, .3);
   }
 }
+:root[data-theme="dark"] {
+  --bg: #0f1115;
+  --surface: #181b21;
+  --surface-2: #252a33;
+  --text: #e9ebf0;
+  --muted: #9da4b1;
+  --border: #2c313b;
+  --accent: #4a66e0;
+  --accent-ink: #ffffff;
+  --accent-text: #a3b4ff;
+  --accent-soft: #1f2845;
+  --good: #55c990;
+  --good-bg: #14301f;
+  --right: #2f8f5c;
+  --bad: #ff8080;
+  --bad-bg: #3a1b1b;
+  --warn: #e5ad4f;
+  --warn-bg: #33270f;
+  --new: #3b414d;
+  --knob: #f2f3f5;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 
 * { box-sizing: border-box; }
 
@@ -154,8 +179,7 @@ h2.section + .small-note { margin: -4px 0 10px; }
 }
 .chip.topic { background: var(--accent-soft); color: var(--accent-text); }
 .chip.mistake { background: var(--bad-bg); color: var(--bad); }
-.chip.due { background: var(--warn-bg); color: var(--warn); }
-.chip.learning { background: var(--good-bg); color: var(--good); }
+.chip.learning, .chip.due { background: var(--good-bg); color: var(--good); }
 .chip.mastered { background: var(--good-bg); color: var(--good); }
 
 kbd {
@@ -192,6 +216,14 @@ h2.section {
 .hero { margin-bottom: 8px; }
 .hero h1 { font-size: 24px; line-height: 1.15; letter-spacing: -.02em; padding-top: 6px; }
 .hero-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.hero-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.theme-toggle {
+  min-width: 44px; min-height: 44px; padding: 0;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); color: var(--text);
+  font: inherit; font-size: 18px; line-height: 1;
+  cursor: pointer;
+}
 .book-line { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sync-pill {
@@ -496,7 +528,7 @@ body[data-view="quiz"] #app {
 @media (min-width: 700px) {
   #app { padding-top: calc(28px + var(--safe-top)); padding-bottom: calc(64px + var(--safe-bottom)); }
   .hero h1 { font-size: 28px; }
-  .loop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .action { align-items: flex-start; }
   .stat { padding: 12px 14px; }
   .stat b { font-size: 22px; }

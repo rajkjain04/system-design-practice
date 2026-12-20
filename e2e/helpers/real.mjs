@@ -117,7 +117,6 @@ export async function readHome(page) {
   const count = async (name) => Number(await page.locator('.action[data-action="' + name + '"] .count').innerText());
   const stat = async (index) => (await page.locator('.stat').nth(index).locator('b').innerText()).trim();
   return {
-    review: await count('review'),
     mistakes: await count('mistakes'),
     learn: await count('learn'),
     mastered: await stat(0),

@@ -27,7 +27,7 @@ test('wrong passcode, then the right one', async ({ page, api }) => {
   await field.fill(PASSCODE);
   await field.press('Enter'); // the keyboard's Go button submits the form
   await expectView(page, 'home');
-  await expect(page.locator('.action')).toHaveCount(3);
+  await expect(page.locator('.action')).toHaveCount(2);
   await expect(syncPill(page)).toHaveAttribute('data-state', 'synced');
   expect(api.calls('POST', '/api/login').map((call) => call.status)).toEqual([401, 200]);
   expect(api.calls('POST', '/api/login')[1].body).toEqual({ passcode: PASSCODE });
@@ -137,7 +137,7 @@ test('a device that remembers being signed out recovers when no passcode is need
   await expectView(page, 'signin');
   api.resume(); // the answer arrives at last: no sign-in needed
   await expectView(page, 'home');
-  await expect(page.locator('.action')).toHaveCount(3);
+  await expect(page.locator('.action')).toHaveCount(2);
 });
 
 test('a device that remembers being signed in starts from its cache without waiting for the server', async ({ page, api }) => {
@@ -150,7 +150,7 @@ test('a device that remembers being signed in starts from its cache without wait
   const callsBefore = api.calls('GET', '/api/session').length;
   await page.reload();
   await expectView(page, 'home'); // drawn from the cache while the session check is still waiting
-  await expect(page.locator('.action')).toHaveCount(3);
+  await expect(page.locator('.action')).toHaveCount(2);
   await expect.poll(() => api.calls('GET', '/api/session').length).toBeGreaterThan(callsBefore);
   expect(api.calls('GET', '/api/session').at(-1).status, 'still unanswered').toBe(0);
   await expect(syncPill(page)).toHaveAttribute('data-state', 'syncing');
@@ -189,7 +189,7 @@ test('just signed in on a device with nothing cached: no round can start before 
   await page.goto('/' + chapterHash(chapter));
   await expectView(page, 'chapter');
   await expect(page.locator('.counts-line')).toHaveText('Loading your progress…');
-  for (const kind of ['new', 'all', 'review', 'mistakes']) await expect(page.locator('.btn[data-kind="' + kind + '"]')).toBeDisabled();
+  for (const kind of ['new', 'all', 'mistakes']) await expect(page.locator('.btn[data-kind="' + kind + '"]')).toBeDisabled();
 
   // The progress arrives: the screen is drawn again by itself, with the real numbers.
   letProgressThrough();

@@ -59,7 +59,7 @@ test('index.html: viewport, theme colours and install tags', () => {
 
 test('theme-color metas match the page background in each theme', () => {
   const light = /--bg:\s*(#[0-9a-f]{6})/i.exec(css)[1];
-  const darkBlock = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([\s\S]*?)\}/.exec(css)[1];
+  const darkBlock = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\}/.exec(css)[1];
   const dark = /--bg:\s*(#[0-9a-f]{6})/i.exec(darkBlock)[1];
   assert.ok(html.includes('media="(prefers-color-scheme: light)" content="' + light + '"'));
   assert.ok(html.includes('media="(prefers-color-scheme: dark)" content="' + dark + '"'));
@@ -142,4 +142,11 @@ test('styles: dvh not vh, safe areas, hover only where hovering exists', () => {
   const hoverBlockEnd = noComments.indexOf('@media', hoverBlockStart + 10);
   const outside = noComments.slice(0, hoverBlockStart) + noComments.slice(hoverBlockEnd);
   assert.doesNotMatch(outside, /:hover/);
+});
+
+test('a chosen theme uses the same dark colours as the device dark mode', () => {
+  const mediaBlock = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\}/.exec(css)[1];
+  const forcedBlock = /:root\[data-theme="dark"\]\s*\{([\s\S]*?)\}/.exec(css)[1];
+  const vars = (block) => [...block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => m[1] + '=' + m[2].trim()).sort();
+  assert.deepEqual(vars(forcedBlock), vars(mediaBlock));
 });

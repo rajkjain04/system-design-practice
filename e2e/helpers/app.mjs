@@ -103,7 +103,7 @@ export async function finishSession(page, bank, pattern = () => 'right') {
   return seen;
 }
 
-/** The number shown on one of the three daily-loop buttons: 'review' | 'mistakes' | 'learn'. */
+/** The number shown on one of the two daily-loop buttons: 'mistakes' | 'learn'. */
 export async function loopCount(page, name) {
   return Number(await page.locator('.action[data-action="' + name + '"] .count').innerText());
 }

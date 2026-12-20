@@ -10,6 +10,24 @@
  *   on<event>  -> addEventListener
  *   true       -> empty attribute; null / undefined / false -> skipped
  */
+/** Light or dark colours: 'system' follows the device; 'light' / 'dark' override it. */
+export function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+  else delete root.dataset.theme;
+  // The browser bar colour: index.html has one per device scheme; a chosen theme overrides both.
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    if (!meta.dataset.original) meta.dataset.original = meta.content;
+    meta.content = theme === 'light' || theme === 'dark' ? getComputedStyle(root).getPropertyValue('--bg').trim() : meta.dataset.original;
+  }
+}
+
+/** The colours showing now: the chosen theme, or the device's when it is 'system'. */
+export function effectiveTheme(theme) {
+  if (theme === 'light' || theme === 'dark') return theme;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export function h(tag, attrs, ...children) {
   const element = document.createElement(tag);
   if (attrs) {

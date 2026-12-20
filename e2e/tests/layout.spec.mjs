@@ -83,7 +83,7 @@ for (const theme of ['light', 'dark']) {
       seedMixed(api, bank);
       api.seed(mistakeRow(longestQuestion(bank), Date.now()));
       await page.reload();
-      await expect(page.locator('.action[data-action="review"]')).toBeEnabled();
+      await expect(page.locator('.action[data-action="mistakes"]')).toBeEnabled();
       await audit(page, 'home (in progress)');
 
       await page.goto('/' + chapterHash(bank.chapters[0]));

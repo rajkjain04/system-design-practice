@@ -41,7 +41,7 @@ test('there is no "re-ask misses" option anywhere', async ({ page, api }) => {
   const bank = await loadBank(page);
   seedMixed(api, bank);
   await page.reload();
-  await expect(page.locator('.action[data-action="review"]')).toBeEnabled();
+  await expect(page.locator('.action[data-action="mistakes"]')).toBeEnabled();
 
   const screens = ['#/', '#/settings', '#/mistakes', chapterHash(bank.chapters[0])];
   for (const hash of screens) {
@@ -59,7 +59,7 @@ test('reset chapter progress asks first, then clears that chapter only', async (
   test.skip(bank.chapters.length < 2, 'needs two chapters');
   seedMixed(api, bank);
   await page.reload();
-  await expect(page.locator('.action[data-action="review"]')).toBeEnabled();
+  await expect(page.locator('.action[data-action="mistakes"]')).toBeEnabled();
   const [first, second] = bank.chapters;
   const rowsInSecond = [...api.rows.values()].filter((row) => row.chapter === second.chapter).length;
   expect(rowsInSecond).toBeGreaterThan(0);

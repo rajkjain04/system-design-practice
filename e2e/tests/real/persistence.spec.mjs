@@ -127,7 +127,6 @@ test('h2. reset all progress from Settings empties the database; the answer hist
   await expectSynced(page);
   const home = await readHome(page);
   expect(home.mistakes).toBe(0);
-  expect(home.review).toBe(0);
   expect(home.learn).toBe(bank.chapters[0].questions.length);
   expect(home.mastered.startsWith('0/')).toBe(true);
   expect(home.today, 'today still counts the answers given before the reset').toBe(String(todayBefore));

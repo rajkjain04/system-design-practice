@@ -1,0 +1,849 @@
+{
+  "book": "rev",
+  "chapter": 1,
+  "title": "Concurrency in Code",
+  "areas": [
+    "Race Conditions",
+    "Locks & Critical Sections",
+    "Deadlock",
+    "Livelock & Starvation",
+    "Lock Granularity",
+    "Read-Write Locks",
+    "Reentrant Locks",
+    "Semaphores & Conditions",
+    "Producer-Consumer Queues",
+    "Atomics & CAS",
+    "Python GIL",
+    "Threads vs Processes vs Async"
+  ],
+  "questions": [
+    {
+      "id": "r1-01",
+      "topic": "Race Conditions",
+      "area": "Race Conditions",
+      "q": "What is a race condition?",
+      "options": [
+        "A thread that runs too slowly",
+        "Two threads on different CPUs",
+        "Outcome depends on timing",
+        "A loop that never ends"
+      ],
+      "answer": 2,
+      "explain": "Correctness changes with how threads interleave, so it fails only sometimes.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-02",
+      "topic": "Race Conditions",
+      "area": "Race Conditions",
+      "q": "Two threads run `if balance >= 10: balance -= 10` on a balance of 10. What can happen?",
+      "options": [
+        "Python raises an error",
+        "Both withdraw",
+        "One thread always blocks",
+        "Nothing; the if is atomic"
+      ],
+      "answer": 1,
+      "explain": "Check-then-act: both can read 10 before either subtracts, leaving -10."
+    },
+    {
+      "id": "r1-03",
+      "topic": "Race Conditions",
+      "area": "Race Conditions",
+      "q": "Two threads each add 10 to a balance of 100. The final balance is 110. What happened?",
+      "options": [
+        "A deadlock",
+        "A dirty read",
+        "A lost update",
+        "Starvation"
+      ],
+      "answer": 2,
+      "explain": "Read-modify-write: both read 100 and both wrote 110, so one change vanished."
+    },
+    {
+      "id": "r1-04",
+      "topic": "Race Conditions",
+      "area": "Race Conditions",
+      "q": "How do you fix a check-then-act race?",
+      "options": [
+        "Do both atomically",
+        "Add a sleep between them",
+        "Run the check twice",
+        "Use more threads"
+      ],
+      "answer": 0,
+      "explain": "Put both under one lock, or use a single atomic operation such as a conditional UPDATE."
+    },
+    {
+      "id": "r1-05",
+      "topic": "Race Conditions",
+      "area": "Race Conditions",
+      "q": "A race condition can pass every test and still fail in production.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Races depend on timing; real load creates interleavings tests rarely hit."
+    },
+    {
+      "id": "r1-06",
+      "topic": "Locks",
+      "area": "Locks & Critical Sections",
+      "q": "What is a critical section?",
+      "options": [
+        "Code that runs first at startup",
+        "Code that handles errors",
+        "Code with no shared data",
+        "Code needing exclusive access"
+      ],
+      "answer": 3,
+      "explain": "It touches shared state, so a lock lets only one thread inside at a time.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-07",
+      "topic": "Locks",
+      "area": "Locks & Critical Sections",
+      "q": "What does a mutex guarantee?",
+      "options": [
+        "Only one holder at a time",
+        "Threads run in a fixed order",
+        "Deadlocks cannot happen",
+        "Code runs faster"
+      ],
+      "answer": 0,
+      "explain": "Mutual exclusion: others wait until the holder releases it. It says nothing about order or deadlock."
+    },
+    {
+      "id": "r1-08",
+      "topic": "Locks",
+      "area": "Locks & Critical Sections",
+      "q": "Why keep critical sections short?",
+      "options": [
+        "Others wait while it is held",
+        "Locks expire after a few ms",
+        "Python limits lock size",
+        "Short code cannot race"
+      ],
+      "answer": 0,
+      "explain": "Long sections (e.g. a slow API call under a lock) serialize everything and hurt throughput."
+    },
+    {
+      "id": "r1-09",
+      "topic": "Locks",
+      "area": "Locks & Critical Sections",
+      "q": "Why prefer `with lock:` over manual acquire() and release()?",
+      "options": [
+        "It is much faster",
+        "It prevents deadlocks",
+        "Releases on exceptions",
+        "It locks every object"
+      ],
+      "answer": 2,
+      "explain": "The context manager always releases, so an error cannot leave the lock held forever."
+    },
+    {
+      "id": "r1-10",
+      "topic": "Locks",
+      "area": "Locks & Critical Sections",
+      "q": "A lock only protects shared data if every thread touching that data uses the same lock.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "One thread that skips the lock can still race with the others."
+    },
+    {
+      "id": "r1-11",
+      "topic": "Deadlock",
+      "area": "Deadlock",
+      "q": "What is a deadlock?",
+      "options": [
+        "One thread hogs the CPU",
+        "Threads keep retrying and failing",
+        "A thread runs out of memory",
+        "Threads wait on each other"
+      ],
+      "answer": 3,
+      "explain": "Each holds a lock the other needs, so none can proceed.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-12",
+      "topic": "Deadlock",
+      "area": "Deadlock",
+      "q": "Which is not one of the four Coffman conditions for deadlock?",
+      "options": [
+        "Mutual exclusion",
+        "Locks can be taken away",
+        "Hold and wait",
+        "Circular wait"
+      ],
+      "answer": 1,
+      "explain": "The fourth condition is no preemption: locks cannot be forcibly taken from their holder."
+    },
+    {
+      "id": "r1-13",
+      "topic": "Deadlock",
+      "area": "Deadlock",
+      "q": "Transfer A→B locks A then B; transfer B→A locks B then A. What fixes the deadlock?",
+      "options": [
+        "Add more worker threads",
+        "Use a reentrant lock",
+        "Lock by ascending ID",
+        "Sleep before locking"
+      ],
+      "answer": 2,
+      "explain": "A global lock order means no cycle can form."
+    },
+    {
+      "id": "r1-14",
+      "topic": "Deadlock",
+      "area": "Deadlock",
+      "q": "Lock ordering prevents deadlock by breaking which condition?",
+      "options": [
+        "Circular wait",
+        "Mutual exclusion",
+        "Hold and wait",
+        "No preemption"
+      ],
+      "answer": 0,
+      "explain": "If everyone locks in the same order, a cycle of waiting threads is impossible."
+    },
+    {
+      "id": "r1-15",
+      "topic": "Deadlock",
+      "area": "Deadlock",
+      "q": "What does `lock.acquire(timeout=1)` do about deadlock?",
+      "options": [
+        "Detects it before running",
+        "Gives up after 1s",
+        "Makes the lock reentrant",
+        "Guarantees fair ordering"
+      ],
+      "answer": 1,
+      "explain": "On timeout the thread releases what it holds and retries; the trade-off is wasted work and possible livelock."
+    },
+    {
+      "id": "r1-16",
+      "topic": "Livelock & Starvation",
+      "area": "Livelock & Starvation",
+      "q": "What is livelock?",
+      "options": [
+        "Busy, but no progress",
+        "Threads blocked forever waiting",
+        "One thread never gets the lock",
+        "A thread crashes holding a lock"
+      ],
+      "answer": 0,
+      "explain": "Threads keep reacting to each other (back off, retry, collide) without getting work done."
+    },
+    {
+      "id": "r1-17",
+      "topic": "Livelock & Starvation",
+      "area": "Livelock & Starvation",
+      "q": "What is starvation?",
+      "options": [
+        "All threads wait on each other",
+        "Threads run out of memory",
+        "Threads retry in lockstep",
+        "One thread never gets its turn"
+      ],
+      "answer": 3,
+      "explain": "Others keep winning the resource, so one thread waits indefinitely while the system progresses."
+    },
+    {
+      "id": "r1-18",
+      "topic": "Livelock & Starvation",
+      "area": "Livelock & Starvation",
+      "q": "Two threads time out, back off and retry at the same moment, again and again. What fixes it?",
+      "options": [
+        "Removing the timeout",
+        "Random jitter",
+        "One bigger lock per thread",
+        "More threads"
+      ],
+      "answer": 1,
+      "explain": "Randomness breaks the lockstep so one thread gets through."
+    },
+    {
+      "id": "r1-19",
+      "topic": "Livelock & Starvation",
+      "area": "Livelock & Starvation",
+      "q": "Which usually fixes starvation?",
+      "options": [
+        "Lock ordering",
+        "A shorter timeout",
+        "More threads",
+        "A fair lock"
+      ],
+      "answer": 3,
+      "explain": "Fair (FIFO) queuing guarantees each waiter eventually gets a turn, at some throughput cost."
+    },
+    {
+      "id": "r1-20",
+      "topic": "Livelock & Starvation",
+      "area": "Livelock & Starvation",
+      "q": "In a livelock, threads are blocked and use no CPU.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "That describes deadlock. Livelocked threads keep running and burn CPU without progress."
+    },
+    {
+      "id": "r1-21",
+      "topic": "Lock Granularity",
+      "area": "Lock Granularity",
+      "q": "What is coarse-grained locking?",
+      "options": [
+        "One lock guards lots of data",
+        "Each item has its own lock",
+        "No locks at all",
+        "Locks shared across machines"
+      ],
+      "answer": 0,
+      "explain": "E.g. one lock for every account: simple, but little concurrency.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-22",
+      "topic": "Lock Granularity",
+      "area": "Lock Granularity",
+      "q": "What is the main downside of one global lock for all accounts?",
+      "options": [
+        "Deadlocks become likely",
+        "It uses too much memory",
+        "Balances can get corrupted",
+        "No parallel transfers"
+      ],
+      "answer": 3,
+      "explain": "Every transfer waits for the same lock, even ones on unrelated accounts."
+    },
+    {
+      "id": "r1-23",
+      "topic": "Lock Granularity",
+      "area": "Lock Granularity",
+      "q": "What is the main risk of fine-grained (per-account) locking?",
+      "options": [
+        "Deadlock risk",
+        "Less concurrency",
+        "Lost updates",
+        "One thread at a time"
+      ],
+      "answer": 0,
+      "explain": "Holding several small locks at once needs careful ordering to avoid deadlock."
+    },
+    {
+      "id": "r1-24",
+      "topic": "Lock Granularity",
+      "area": "Lock Granularity",
+      "q": "With per-account locks, which locks does a transfer need?",
+      "options": [
+        "Both accounts’ locks",
+        "Only the sender’s lock",
+        "Only the receiver’s lock",
+        "No lock at all"
+      ],
+      "answer": 0,
+      "explain": "Both balances change, so both must be held (taken in a fixed order)."
+    },
+    {
+      "id": "r1-25",
+      "topic": "Lock Granularity",
+      "area": "Lock Granularity",
+      "q": "With per-account locks, keeping a rule across many accounts (like a total) consistent gets harder.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A rule spanning many accounts needs all their locks at once; one global lock covers it for free."
+    },
+    {
+      "id": "r1-26",
+      "topic": "Read-Write Locks",
+      "area": "Read-Write Locks",
+      "q": "What does a read-write lock allow?",
+      "options": [
+        "Many writers at once",
+        "One reader at a time",
+        "Readers and writers together",
+        "Many readers or one writer"
+      ],
+      "answer": 3,
+      "explain": "Readers share the lock; a writer needs it exclusively.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-27",
+      "topic": "Read-Write Locks",
+      "area": "Read-Write Locks",
+      "q": "In a read-write lock, which mode does a writer take?",
+      "options": [
+        "Shared",
+        "Reentrant",
+        "Exclusive",
+        "None"
+      ],
+      "answer": 2,
+      "explain": "Exclusive mode blocks all readers and other writers.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-28",
+      "topic": "Read-Write Locks",
+      "area": "Read-Write Locks",
+      "q": "When does a read-write lock beat a plain mutex?",
+      "options": [
+        "Mostly writes",
+        "A single thread",
+        "Writes that must be fast",
+        "Many reads, few writes"
+      ],
+      "answer": 3,
+      "explain": "Readers run in parallel. With frequent writes its extra overhead buys nothing."
+    },
+    {
+      "id": "r1-29",
+      "topic": "Read-Write Locks",
+      "area": "Read-Write Locks",
+      "q": "What is a known risk of read-write locks?",
+      "options": [
+        "Writer starvation",
+        "Readers see partial writes",
+        "Lost updates between readers",
+        "No concurrency at all"
+      ],
+      "answer": 0,
+      "explain": "A steady stream of readers can keep a writer waiting unless the lock favors writers."
+    },
+    {
+      "id": "r1-30",
+      "topic": "Read-Write Locks",
+      "area": "Read-Write Locks",
+      "q": "Under a read-write lock, a reader can see a half-finished write.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A writer holds the lock exclusively, so readers wait until the write is done."
+    },
+    {
+      "id": "r1-31",
+      "topic": "Reentrant Locks",
+      "area": "Reentrant Locks",
+      "q": "What is a reentrant lock?",
+      "options": [
+        "Any thread can release it",
+        "It times out by itself",
+        "Holder can re-acquire it",
+        "It allows many readers"
+      ],
+      "answer": 2,
+      "explain": "Python’s RLock counts nested acquires by the same thread."
+    },
+    {
+      "id": "r1-32",
+      "topic": "Reentrant Locks",
+      "area": "Reentrant Locks",
+      "q": "A thread holding a `threading.Lock` calls a function that acquires the same Lock. What happens?",
+      "options": [
+        "It deadlocks on itself",
+        "It acquires it again",
+        "Python raises an error",
+        "The lock is released"
+      ],
+      "answer": 0,
+      "explain": "A plain Lock is not reentrant, so the second acquire blocks forever."
+    },
+    {
+      "id": "r1-33",
+      "topic": "Reentrant Locks",
+      "area": "Reentrant Locks",
+      "q": "When should you use an RLock?",
+      "options": [
+        "Many readers, few writers",
+        "Nested calls on one thread",
+        "Capping calls at N at once",
+        "Waiting for a state change"
+      ],
+      "answer": 1,
+      "explain": "Nested calls on the same thread can re-acquire it safely."
+    },
+    {
+      "id": "r1-34",
+      "topic": "Reentrant Locks",
+      "area": "Reentrant Locks",
+      "q": "A thread acquires an RLock three times. How many releases free it?",
+      "options": [
+        "One",
+        "Two",
+        "Three",
+        "Zero"
+      ],
+      "answer": 2,
+      "explain": "Each acquire increments a counter; it is free only when the count drops to zero.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-35",
+      "topic": "Reentrant Locks",
+      "area": "Reentrant Locks",
+      "q": "An RLock can be released by a thread that did not acquire it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "An RLock has an owner; only that thread may release it, otherwise RuntimeError."
+    },
+    {
+      "id": "r1-36",
+      "topic": "Semaphores & Conditions",
+      "area": "Semaphores & Conditions",
+      "q": "What does a semaphore with a count of 5 allow?",
+      "options": [
+        "Exactly 5 retries",
+        "Up to 5 holders at once",
+        "5 readers and 1 writer",
+        "A 5-second timeout"
+      ],
+      "answer": 1,
+      "explain": "Each acquire takes a slot; the sixth waits until one is released.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-37",
+      "topic": "Semaphores & Conditions",
+      "area": "Semaphores & Conditions",
+      "q": "You must cap concurrent calls to a partner bank API at 10. Which tool fits?",
+      "options": [
+        "An RLock",
+        "A read-write lock",
+        "A condition variable",
+        "A semaphore"
+      ],
+      "answer": 3,
+      "explain": "A counting semaphore limits how many threads are inside at once."
+    },
+    {
+      "id": "r1-38",
+      "topic": "Semaphores & Conditions",
+      "area": "Semaphores & Conditions",
+      "q": "What is a condition variable for?",
+      "options": [
+        "Limiting how many threads enter",
+        "Re-entering a lock",
+        "Waiting until some state is true",
+        "Atomic increments"
+      ],
+      "answer": 2,
+      "explain": "A thread waits (releasing the lock) until another notifies it the state changed."
+    },
+    {
+      "id": "r1-39",
+      "topic": "Semaphores & Conditions",
+      "area": "Semaphores & Conditions",
+      "q": "Why call `cond.wait()` inside a while loop, not an if?",
+      "options": [
+        "wait() returns at once",
+        "Must re-check the state",
+        "Loops are faster",
+        "To avoid holding the lock"
+      ],
+      "answer": 1,
+      "explain": "Wakeups can be spurious, or another thread may change the state first, so re-check."
+    },
+    {
+      "id": "r1-40",
+      "topic": "Semaphores & Conditions",
+      "area": "Semaphores & Conditions",
+      "q": "A semaphore with a count of 1 behaves much like a mutex.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A binary semaphore admits one holder, though unlike a mutex it has no owner."
+    },
+    {
+      "id": "r1-41",
+      "topic": "Producer-Consumer",
+      "area": "Producer-Consumer Queues",
+      "q": "In producer-consumer, what does a blocking queue do when it is empty?",
+      "options": [
+        "Consumers get None",
+        "Consumers wait",
+        "Producers stop",
+        "It raises an error"
+      ],
+      "answer": 1,
+      "explain": "get() blocks until a producer puts something, with no busy polling.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-42",
+      "topic": "Producer-Consumer",
+      "area": "Producer-Consumer Queues",
+      "q": "Which Python class is a thread-safe blocking queue?",
+      "options": [
+        "list",
+        "dict",
+        "collections.Counter",
+        "queue.Queue"
+      ],
+      "answer": 3,
+      "explain": "queue.Queue handles locking and blocking for put() and get().",
+      "level": "easy"
+    },
+    {
+      "id": "r1-43",
+      "topic": "Producer-Consumer",
+      "area": "Producer-Consumer Queues",
+      "q": "What is the main benefit of the producer-consumer pattern?",
+      "options": [
+        "It removes all locking",
+        "It keeps items sorted",
+        "Decouples the two speeds",
+        "It makes work exactly-once"
+      ],
+      "answer": 2,
+      "explain": "Each side runs at its own pace; the queue absorbs bursts."
+    },
+    {
+      "id": "r1-44",
+      "topic": "Producer-Consumer",
+      "area": "Producer-Consumer Queues",
+      "q": "Consumers are slower than producers and the queue is unbounded. What happens?",
+      "options": [
+        "Producers slow down",
+        "Items are dropped",
+        "Consumers speed up",
+        "Memory blows up"
+      ],
+      "answer": 3,
+      "explain": "Nothing pushes back, so the backlog grows until the process runs out of memory."
+    },
+    {
+      "id": "r1-45",
+      "topic": "Producer-Consumer",
+      "area": "Producer-Consumer Queues",
+      "q": "A bounded queue gives backpressure: producers block when it is full.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Queue(maxsize=N) makes put() wait, slowing producers to the consumers’ pace."
+    },
+    {
+      "id": "r1-46",
+      "topic": "Atomics & CAS",
+      "area": "Atomics & CAS",
+      "q": "What does compare-and-swap (CAS) do?",
+      "options": [
+        "Swaps two variables",
+        "Writes only if unchanged",
+        "Locks the value, then writes",
+        "Compares two threads"
+      ],
+      "answer": 1,
+      "explain": "It sets new only if the current value still equals the expected one, atomically."
+    },
+    {
+      "id": "r1-47",
+      "topic": "Atomics & CAS",
+      "area": "Atomics & CAS",
+      "q": "When is CAS usually better than a lock?",
+      "options": [
+        "Low contention on one value",
+        "Heavy contention on one value",
+        "Long critical sections",
+        "Updating many values together"
+      ],
+      "answer": 0,
+      "explain": "No blocking; retries are rare when conflicts are rare."
+    },
+    {
+      "id": "r1-48",
+      "topic": "Atomics & CAS",
+      "area": "Atomics & CAS",
+      "q": "What is the downside of CAS under heavy contention?",
+      "options": [
+        "Many wasted retries",
+        "Deadlock",
+        "Lost updates",
+        "Dirty reads"
+      ],
+      "answer": 0,
+      "explain": "Threads keep failing and looping, burning CPU."
+    },
+    {
+      "id": "r1-49",
+      "topic": "Atomics & CAS",
+      "area": "Atomics & CAS",
+      "q": "What is the ABA problem with CAS?",
+      "options": [
+        "Two threads deadlock",
+        "A→B→A goes unnoticed",
+        "CAS writes the wrong address",
+        "Reads come from a stale cache"
+      ],
+      "answer": 1,
+      "explain": "Value goes A→B→A; CAS sees A and succeeds. A version counter fixes it."
+    },
+    {
+      "id": "r1-50",
+      "topic": "Atomics & CAS",
+      "area": "Atomics & CAS",
+      "q": "Optimistic locking with a version column is the database form of compare-and-swap.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "`UPDATE ... SET version = v+1 WHERE id = ? AND version = v` writes only if nothing changed."
+    },
+    {
+      "id": "r1-51",
+      "topic": "Python GIL",
+      "area": "Python GIL",
+      "q": "What is the GIL in CPython?",
+      "options": [
+        "A lock on every Python object",
+        "A lock on database rows",
+        "A memory pool per thread",
+        "An interpreter-wide lock"
+      ],
+      "answer": 3,
+      "explain": "Only one thread executes Python bytecode at a time in standard CPython.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-52",
+      "topic": "Python GIL",
+      "area": "Python GIL",
+      "q": "Because of the GIL, `x += 1` on a shared variable is atomic across threads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is a load, add and store; a thread switch between them loses updates. Use a lock."
+    },
+    {
+      "id": "r1-53",
+      "topic": "Python GIL",
+      "area": "Python GIL",
+      "q": "Why is `x += 1` not thread-safe in Python?",
+      "options": [
+        "Ints are mutable",
+        "Each thread copies x",
+        "It is read, add, write",
+        "The GIL is off for ints"
+      ],
+      "answer": 2,
+      "explain": "Read-modify-write spans several bytecodes, and the GIL can switch threads between them."
+    },
+    {
+      "id": "r1-54",
+      "topic": "Python GIL",
+      "area": "Python GIL",
+      "q": "What does the GIL actually protect?",
+      "options": [
+        "Your app’s invariants",
+        "Interpreter internals",
+        "Rows in the database",
+        "Files on disk"
+      ],
+      "answer": 1,
+      "explain": "It keeps the interpreter safe, not your multi-step logic; you still need locks."
+    },
+    {
+      "id": "r1-55",
+      "topic": "Python GIL",
+      "area": "Python GIL",
+      "q": "Four threads do CPU-heavy pure-Python math on standard CPython. What speedup do you get?",
+      "options": [
+        "Little to none",
+        "About 4x",
+        "About 2x",
+        "It deadlocks"
+      ],
+      "answer": 0,
+      "explain": "The GIL lets only one thread run Python code at a time."
+    },
+    {
+      "id": "r1-56",
+      "topic": "Concurrency Models",
+      "area": "Threads vs Processes vs Async",
+      "q": "In standard CPython, what fits CPU-bound work best?",
+      "options": [
+        "Threads",
+        "Processes",
+        "asyncio",
+        "A single thread"
+      ],
+      "answer": 1,
+      "explain": "Each process has its own interpreter and GIL, so it uses all cores.",
+      "level": "easy"
+    },
+    {
+      "id": "r1-57",
+      "topic": "Concurrency Models",
+      "area": "Threads vs Processes vs Async",
+      "q": "A service makes 10,000 concurrent slow HTTP calls. What fits best in Python?",
+      "options": [
+        "asyncio",
+        "One process per call",
+        "Busy-wait polling",
+        "A global lock"
+      ],
+      "answer": 0,
+      "explain": "One event loop handles many waiting I/O tasks cheaply; processes are far too heavy."
+    },
+    {
+      "id": "r1-58",
+      "topic": "Concurrency Models",
+      "area": "Threads vs Processes vs Async",
+      "q": "An async handler calls `time.sleep(5)`. What happens?",
+      "options": [
+        "Only that task pauses",
+        "Python raises an error",
+        "Other tasks run in parallel",
+        "The whole event loop stalls"
+      ],
+      "answer": 3,
+      "explain": "A blocking call never yields; use `await asyncio.sleep(5)` or run it in a thread."
+    },
+    {
+      "id": "r1-59",
+      "topic": "Concurrency Models",
+      "area": "Threads vs Processes vs Async",
+      "q": "asyncio runs coroutines in parallel on multiple CPU cores.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is concurrent on one thread: tasks take turns at await points."
+    },
+    {
+      "id": "r1-60",
+      "topic": "Concurrency Models",
+      "area": "Threads vs Processes vs Async",
+      "q": "Threads help I/O-bound Python code because the GIL is released while waiting on I/O.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Blocking I/O releases the GIL, so other threads run meanwhile."
+    }
+  ]
+}

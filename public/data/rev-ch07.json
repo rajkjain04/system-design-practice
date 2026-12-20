@@ -1,0 +1,706 @@
+{
+  "book": "rev",
+  "chapter": 7,
+  "title": "Scaling, Load Balancing & Caching",
+  "areas": [
+    "Vertical vs Horizontal",
+    "Stateless Services",
+    "L4 vs L7 Load Balancing",
+    "Balancing Algorithms",
+    "Sticky Sessions",
+    "Caching Patterns",
+    "TTL & Invalidation",
+    "Cache Stampede",
+    "Redis",
+    "Autoscaling",
+    "Latency Numbers"
+  ],
+  "questions": [
+    {
+      "id": "r7-01",
+      "topic": "Scaling",
+      "area": "Vertical vs Horizontal",
+      "q": "What is vertical scaling?",
+      "options": [
+        "More machines",
+        "A bigger machine",
+        "More caches",
+        "Splitting the database"
+      ],
+      "answer": 1,
+      "explain": "Scaling up means more CPU, RAM or disk on one box. Scaling out (horizontal) means adding machines.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-02",
+      "topic": "Scaling",
+      "area": "Vertical vs Horizontal",
+      "q": "What is the main limit of vertical scaling?",
+      "options": [
+        "It needs a load balancer",
+        "It needs stateless code",
+        "A hardware ceiling",
+        "It causes write conflicts"
+      ],
+      "answer": 2,
+      "explain": "There is a biggest machine you can buy, costs rise steeply near it, and one box is still a single point of failure."
+    },
+    {
+      "id": "r7-03",
+      "topic": "Scaling",
+      "area": "Vertical vs Horizontal",
+      "q": "What does horizontal scaling give you that vertical scaling does not?",
+      "options": [
+        "Redundancy across machines",
+        "Faster single-thread speed",
+        "Simpler operations",
+        "No network calls"
+      ],
+      "answer": 0,
+      "explain": "With many machines, one can die and the rest keep serving. The price is more moving parts and network hops."
+    },
+    {
+      "id": "r7-04",
+      "topic": "Scaling",
+      "area": "Vertical vs Horizontal",
+      "q": "Vertical scaling usually needs no application code changes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A bigger box is invisible to the app, which is why scaling up is often the cheapest first step."
+    },
+    {
+      "id": "r7-05",
+      "topic": "Scaling",
+      "area": "Vertical vs Horizontal",
+      "q": "A payments database is running out of CPU. What is usually the simplest first step?",
+      "options": [
+        "A bigger server",
+        "Shard by user ID",
+        "Rewrite it in NoSQL",
+        "Add a CDN"
+      ],
+      "answer": 0,
+      "explain": "Scaling up is quick and keeps one database with simple transactions. Sharding adds big complexity, so it comes later."
+    },
+    {
+      "id": "r7-06",
+      "topic": "Stateless",
+      "area": "Stateless Services",
+      "q": "What makes a service stateless?",
+      "options": [
+        "It has no database",
+        "No local sessions",
+        "It never reads config",
+        "It runs on one thread"
+      ],
+      "answer": 1,
+      "explain": "Each request carries or looks up what it needs; user state lives in a shared store, not in the server process.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-07",
+      "topic": "Stateless",
+      "area": "Stateless Services",
+      "q": "Where should session data live so any app server can handle any request?",
+      "options": [
+        "A shared store",
+        "Local server memory",
+        "The load balancer's disk",
+        "Each server's log files"
+      ],
+      "answer": 0,
+      "explain": "E.g. Redis. Externalising sessions to a shared store means no request depends on hitting one particular server."
+    },
+    {
+      "id": "r7-08",
+      "topic": "Stateless",
+      "area": "Stateless Services",
+      "q": "Keeping sessions in each app server's memory makes horizontal scaling easier.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It ties users to servers: you need sticky sessions, and users lose sessions when that server dies or is removed."
+    },
+    {
+      "id": "r7-09",
+      "topic": "Load Balancing",
+      "area": "L4 vs L7 Load Balancing",
+      "q": "What does an L4 load balancer route on?",
+      "options": [
+        "IP and port",
+        "URL path",
+        "HTTP headers",
+        "Cookie values"
+      ],
+      "answer": 0,
+      "explain": "L4 works at the TCP/UDP level and never looks inside the request. L7 reads HTTP: paths, headers, cookies.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-10",
+      "topic": "Load Balancing",
+      "area": "L4 vs L7 Load Balancing",
+      "q": "You want /payments sent to one service and /cards to another. What do you need?",
+      "options": [
+        "An L4 load balancer",
+        "DNS round-robin",
+        "A bigger server",
+        "An L7 load balancer"
+      ],
+      "answer": 3,
+      "explain": "Routing by URL path needs to read the HTTP request, which only an L7 balancer does."
+    },
+    {
+      "id": "r7-11",
+      "topic": "Load Balancing",
+      "area": "L4 vs L7 Load Balancing",
+      "q": "What is the main advantage of L4 over L7 load balancing?",
+      "options": [
+        "Path-based routing",
+        "Cookie-based routing",
+        "Lower overhead",
+        "Reads request bodies"
+      ],
+      "answer": 2,
+      "explain": "L4 just forwards packets or connections, so it is cheaper and faster. It cannot make content-based decisions."
+    },
+    {
+      "id": "r7-12",
+      "topic": "Load Balancing",
+      "area": "L4 vs L7 Load Balancing",
+      "q": "Why does an L7 load balancer usually terminate TLS?",
+      "options": [
+        "To speed up TCP",
+        "To skip health checks",
+        "To read HTTP",
+        "To shard the database"
+      ],
+      "answer": 2,
+      "explain": "Content is encrypted until TLS ends. To route on paths or headers, L7 must decrypt first."
+    },
+    {
+      "id": "r7-13",
+      "topic": "Load Balancing",
+      "area": "Balancing Algorithms",
+      "q": "How does round-robin spread requests?",
+      "options": [
+        "Each server in turn",
+        "To the least busy server",
+        "By hash of client IP",
+        "To the fastest server"
+      ],
+      "answer": 0,
+      "explain": "Round-robin cycles through the server list, ignoring how busy each one is.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-14",
+      "topic": "Load Balancing",
+      "area": "Balancing Algorithms",
+      "q": "Some requests take 10 ms and others 10 s. Which algorithm spreads load better?",
+      "options": [
+        "Round-robin",
+        "Random",
+        "Alphabetical by host",
+        "Least connections"
+      ],
+      "answer": 3,
+      "explain": "Least connections sends new work to the server with the fewest open requests, so slow requests don't pile up on one box."
+    },
+    {
+      "id": "r7-15",
+      "topic": "Load Balancing",
+      "area": "Balancing Algorithms",
+      "q": "When does plain round-robin work well?",
+      "options": [
+        "Similar servers, similar requests",
+        "Requests vary wildly in cost",
+        "Servers differ greatly in size",
+        "Sessions live on each server"
+      ],
+      "answer": 0,
+      "explain": "With equal servers and similar requests, taking turns spreads load evenly with almost no overhead."
+    },
+    {
+      "id": "r7-16",
+      "topic": "Load Balancing",
+      "area": "Balancing Algorithms",
+      "q": "Your servers have different sizes. Which simple change to round-robin helps?",
+      "options": [
+        "Sticky sessions",
+        "Shorter timeouts",
+        "Weighted round-robin",
+        "Fewer health checks"
+      ],
+      "answer": 2,
+      "explain": "Weights send proportionally more requests to bigger servers."
+    },
+    {
+      "id": "r7-17",
+      "topic": "Sticky Sessions",
+      "area": "Sticky Sessions",
+      "q": "What do sticky sessions do?",
+      "options": [
+        "Store sessions in Redis",
+        "Encrypt session cookies",
+        "Expire idle sessions",
+        "Pin user to a server"
+      ],
+      "answer": 3,
+      "explain": "The load balancer pins a client (often by cookie) to one backend so in-memory session state is found.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-18",
+      "topic": "Sticky Sessions",
+      "area": "Sticky Sessions",
+      "q": "A user's session lives in their sticky server's memory, and that server dies. What happens to the session?",
+      "options": [
+        "It moves automatically",
+        "It is copied to Redis",
+        "It is lost",
+        "The LB restores it"
+      ],
+      "answer": 2,
+      "explain": "The session lived only in that server's memory, so the user is logged out or loses their state."
+    },
+    {
+      "id": "r7-19",
+      "topic": "Sticky Sessions",
+      "area": "Sticky Sessions",
+      "q": "Externalising session state usually removes the need for sticky sessions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Once sessions live in a shared store, any server can handle the user, so the balancer can spread load freely."
+    },
+    {
+      "id": "r7-20",
+      "topic": "Sticky Sessions",
+      "area": "Sticky Sessions",
+      "q": "Sticky sessions make removing servers during scale-in painless.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Users pinned to a removed server lose their sessions, and load can stay uneven for a long time."
+    },
+    {
+      "id": "r7-21",
+      "topic": "Caching",
+      "area": "Caching Patterns",
+      "q": "In cache-aside, who loads data into the cache on a miss?",
+      "options": [
+        "The database",
+        "The application",
+        "The cache itself",
+        "The load balancer"
+      ],
+      "answer": 1,
+      "explain": "The app checks the cache, reads the DB on a miss, then puts the value in the cache. Read-through is when the cache does it.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-22",
+      "topic": "Caching",
+      "area": "Caching Patterns",
+      "q": "Which pattern writes to the cache and the database together on every write?",
+      "options": [
+        "Write-behind",
+        "Write-through",
+        "Cache-aside",
+        "Read replica"
+      ],
+      "answer": 1,
+      "explain": "Write-through updates both synchronously before acknowledging, so the cache stays fresh."
+    },
+    {
+      "id": "r7-23",
+      "topic": "Caching",
+      "area": "Caching Patterns",
+      "q": "What is the main risk of write-behind caching?",
+      "options": [
+        "Slower writes",
+        "More cache misses",
+        "Higher read latency",
+        "Data loss if the cache fails"
+      ],
+      "answer": 3,
+      "explain": "Writes are acked once in cache and flushed to the DB later, so a cache crash can lose acknowledged writes."
+    },
+    {
+      "id": "r7-24",
+      "topic": "Caching",
+      "area": "Caching Patterns",
+      "q": "What is the main downside of write-through caching?",
+      "options": [
+        "Lost writes on crash",
+        "Stale reads after writes",
+        "No faster reads",
+        "Slower writes"
+      ],
+      "answer": 3,
+      "explain": "Every write pays for both the cache and the database, and it may cache data nobody reads."
+    },
+    {
+      "id": "r7-25",
+      "topic": "Caching",
+      "area": "Caching Patterns",
+      "q": "With cache-aside, what ends up in the cache?",
+      "options": [
+        "Only data that was read",
+        "Every row in the table",
+        "Only recent writes",
+        "Only data marked hot"
+      ],
+      "answer": 0,
+      "explain": "Cache-aside fills lazily on misses, so memory goes to data that is actually requested."
+    },
+    {
+      "id": "r7-26",
+      "topic": "Caching",
+      "area": "Caching Patterns",
+      "q": "Write-behind caching is a good default for storing ledger entries.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Ledger writes must be durable once acknowledged. Write-behind can lose them if the cache dies before flushing."
+    },
+    {
+      "id": "r7-27",
+      "topic": "Cache Invalidation",
+      "area": "TTL & Invalidation",
+      "q": "What does a TTL on a cache entry do?",
+      "options": [
+        "Limits its size",
+        "Sets when it expires",
+        "Locks it during writes",
+        "Copies it to disk"
+      ],
+      "answer": 1,
+      "explain": "Time to live bounds how stale an entry can get; after it, the next read reloads from the source.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-28",
+      "topic": "Cache Invalidation",
+      "area": "TTL & Invalidation",
+      "q": "With cache-aside, what should you do to the cache when a row is updated, to avoid stale reads?",
+      "options": [
+        "Leave it until the TTL",
+        "Flush the whole cache",
+        "Delete the key",
+        "Add a second copy"
+      ],
+      "answer": 2,
+      "explain": "Delete on write: update the DB, then delete the key so the next read loads the fresh value."
+    },
+    {
+      "id": "r7-29",
+      "topic": "Cache Invalidation",
+      "area": "TTL & Invalidation",
+      "q": "What is the trade-off of a long TTL?",
+      "options": [
+        "More stale reads",
+        "More cache misses",
+        "More database writes",
+        "Slower cache lookups"
+      ],
+      "answer": 0,
+      "explain": "Longer TTLs mean more hits but data can be out of date for longer. Short TTLs are fresher but miss more."
+    },
+    {
+      "id": "r7-30",
+      "topic": "Cache Invalidation",
+      "area": "TTL & Invalidation",
+      "q": "Even with delete-on-write, a cache can briefly serve stale data.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Races (a slow reader putting back an old value) and replication lag can leave stale entries, so a TTL is a useful safety net."
+    },
+    {
+      "id": "r7-31",
+      "topic": "Cache Invalidation",
+      "area": "TTL & Invalidation",
+      "q": "Authorising a payment against a cached balance is safe if the TTL is short.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Even a short TTL allows stale reads. Money checks must hit the source of truth, ideally in one atomic DB update."
+    },
+    {
+      "id": "r7-32",
+      "topic": "Cache Stampede",
+      "area": "Cache Stampede",
+      "q": "What is a cache stampede?",
+      "options": [
+        "Mass DB hits on a hot-key miss",
+        "Cache memory filling up",
+        "Two writers racing on one key",
+        "A cache node failing over"
+      ],
+      "answer": 0,
+      "explain": "When a popular key expires, many requests miss at once and all hit the database together.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-33",
+      "topic": "Cache Stampede",
+      "area": "Cache Stampede",
+      "q": "Which fix lets only one request rebuild an expired hot key?",
+      "options": [
+        "A shorter TTL",
+        "A bigger cache",
+        "More read replicas",
+        "A lock or single-flight"
+      ],
+      "answer": 3,
+      "explain": "One request recomputes while others wait for its result (or briefly get the old value)."
+    },
+    {
+      "id": "r7-34",
+      "topic": "Cache Stampede",
+      "area": "Cache Stampede",
+      "q": "Many keys were cached at once with the same TTL. How do you stop them all expiring together?",
+      "options": [
+        "Use a longer TTL",
+        "Jitter the TTLs",
+        "Disable eviction",
+        "Use write-behind"
+      ],
+      "answer": 1,
+      "explain": "Jitter spreads expiry times, so misses don't all land on the database at the same moment."
+    },
+    {
+      "id": "r7-35",
+      "topic": "Cache Stampede",
+      "area": "Cache Stampede",
+      "q": "What does early refresh do to prevent stampedes?",
+      "options": [
+        "Deletes keys early to save memory",
+        "Retries failed reads",
+        "Recomputes a hot key before expiry",
+        "Expires all keys together"
+      ],
+      "answer": 2,
+      "explain": "Refreshing shortly before the TTL ends (e.g. probabilistically) means the key never goes missing under load."
+    },
+    {
+      "id": "r7-36",
+      "topic": "Cache Stampede",
+      "area": "Cache Stampede",
+      "q": "Serving a slightly stale value while one request refreshes it can prevent a stampede.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Stale-while-revalidate keeps traffic on the cache while a single background refresh happens."
+    },
+    {
+      "id": "r7-37",
+      "topic": "Redis",
+      "area": "Redis",
+      "q": "Why is Redis so fast?",
+      "options": [
+        "It uses SSD indexes",
+        "Data lives in memory",
+        "It is strongly consistent",
+        "It compresses all data"
+      ],
+      "answer": 1,
+      "explain": "Data lives in RAM, roughly a thousand times faster than an SSD read, and commands are simple.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-38",
+      "topic": "Redis",
+      "area": "Redis",
+      "q": "Which Redis data structure fits a leaderboard?",
+      "options": [
+        "List",
+        "String",
+        "Sorted set",
+        "HyperLogLog"
+      ],
+      "answer": 2,
+      "explain": "A sorted set keeps members ordered by score, so top-N and rank queries are fast."
+    },
+    {
+      "id": "r7-39",
+      "topic": "Redis",
+      "area": "Redis",
+      "q": "Which Redis persistence option logs every write for better durability?",
+      "options": [
+        "RDB snapshots",
+        "TTL",
+        "Pub/sub",
+        "AOF"
+      ],
+      "answer": 3,
+      "explain": "The append-only file records each write. RDB takes periodic snapshots, so recent writes can be lost."
+    },
+    {
+      "id": "r7-40",
+      "topic": "Redis",
+      "area": "Redis",
+      "q": "Redis runs commands one at a time on a single thread, so each command is atomic.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Commands like INCR never interleave, so no locks are needed for one command. Multi-step logic needs MULTI or a Lua script."
+    },
+    {
+      "id": "r7-41",
+      "topic": "Redis",
+      "area": "Redis",
+      "q": "Redis with default settings is a safe system of record for account balances.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "By default persistence is periodic snapshots and replication is asynchronous, so acknowledged writes can be lost. Keep balances in the database."
+    },
+    {
+      "id": "r7-42",
+      "topic": "Autoscaling",
+      "area": "Autoscaling",
+      "q": "Why add a cooldown period to autoscaling?",
+      "options": [
+        "To save log space",
+        "To speed up boot",
+        "Stop flapping",
+        "To warm the cache"
+      ],
+      "answer": 2,
+      "explain": "Without a cooldown, the scaler can add and remove instances in quick loops before metrics settle."
+    },
+    {
+      "id": "r7-43",
+      "topic": "Autoscaling",
+      "area": "Autoscaling",
+      "q": "Traffic spikes in 30 seconds but new instances take 3 minutes to start. What helps most?",
+      "options": [
+        "A longer cooldown",
+        "A shorter cache TTL",
+        "Sticky sessions",
+        "Keep spare capacity"
+      ],
+      "answer": 3,
+      "explain": "Autoscaling lags behind demand, so keep headroom (or scale on a schedule) for sudden spikes."
+    },
+    {
+      "id": "r7-44",
+      "topic": "Autoscaling",
+      "area": "Autoscaling",
+      "q": "Autoscaling app servers fixes a database that is the bottleneck.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "More app servers only add load and connections to the database. Scale the real bottleneck."
+    },
+    {
+      "id": "r7-45",
+      "topic": "Autoscaling",
+      "area": "Autoscaling",
+      "q": "Which metric best drives autoscaling for queue workers?",
+      "options": [
+        "Queue backlog",
+        "Broker CPU",
+        "Number of topics",
+        "Disk size"
+      ],
+      "answer": 0,
+      "explain": "A growing backlog means workers can't keep up, which is exactly when to add more."
+    },
+    {
+      "id": "r7-46",
+      "topic": "Latency",
+      "area": "Latency Numbers",
+      "q": "Roughly how long does a main memory read take?",
+      "options": [
+        "~100 µs",
+        "~100 ns",
+        "~10 ms",
+        "~100 ms"
+      ],
+      "answer": 1,
+      "explain": "Memory is around 100 nanoseconds, about a thousand times faster than an SSD read.",
+      "level": "easy"
+    },
+    {
+      "id": "r7-47",
+      "topic": "Latency",
+      "area": "Latency Numbers",
+      "q": "Roughly how long does an SSD random read take?",
+      "options": [
+        "~100 ns",
+        "~100 µs",
+        "~10 ms",
+        "~1 s"
+      ],
+      "answer": 1,
+      "explain": "Around 100 microseconds. About 10 ms is a spinning-disk seek."
+    },
+    {
+      "id": "r7-48",
+      "topic": "Latency",
+      "area": "Latency Numbers",
+      "q": "Roughly how long is a network round trip inside one datacenter?",
+      "options": [
+        "~5 ns",
+        "~50 ms",
+        "~0.5 ms",
+        "~5 s"
+      ],
+      "answer": 2,
+      "explain": "About half a millisecond: cheap, but thousands of times slower than memory."
+    },
+    {
+      "id": "r7-49",
+      "topic": "Latency",
+      "area": "Latency Numbers",
+      "q": "Roughly how long is a cross-continent network round trip?",
+      "options": [
+        "~1.5 ms",
+        "~150 µs",
+        "~15 s",
+        "~150 ms"
+      ],
+      "answer": 3,
+      "explain": "Light in fibre takes around 100+ ms to cross continents and back, so avoid chatty cross-region calls."
+    },
+    {
+      "id": "r7-50",
+      "topic": "Latency",
+      "area": "Latency Numbers",
+      "q": "Reading from memory is roughly 1,000 times faster than an SSD random read.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "About 100 ns versus about 100 µs, which is why in-memory caches help so much."
+    }
+  ]
+}

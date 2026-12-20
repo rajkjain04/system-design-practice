@@ -1,0 +1,709 @@
+{
+  "book": "rev",
+  "chapter": 12,
+  "title": "Observability & Operations",
+  "areas": [
+    "Logs, Metrics & Traces",
+    "Golden Signals, RED & USE",
+    "SLI, SLO & SLA",
+    "Error Budgets",
+    "Alerting & On-Call",
+    "Incidents & Postmortems",
+    "Kubernetes Basics",
+    "Config & Secrets",
+    "Infrastructure as Code"
+  ],
+  "questions": [
+    {
+      "id": "r12-01",
+      "topic": "Observability",
+      "area": "Logs, Metrics & Traces",
+      "q": "Which shows one request's path across many services?",
+      "options": [
+        "A CPU metric",
+        "A distributed trace",
+        "An error log line",
+        "A dashboard of averages"
+      ],
+      "answer": 1,
+      "explain": "A trace is a tree of timed spans, one per service hop, so you can see where the time went.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-02",
+      "topic": "Observability",
+      "area": "Logs, Metrics & Traces",
+      "q": "What are metrics best for?",
+      "options": [
+        "Details of one failed request",
+        "A request's path across services",
+        "Cheap numbers over time",
+        "Storing full payloads"
+      ],
+      "answer": 2,
+      "explain": "Metrics are aggregated counters and gauges: cheap to keep, ideal for dashboards and alerts, but low on detail.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-03",
+      "topic": "Observability",
+      "area": "Logs, Metrics & Traces",
+      "q": "What are logs best for?",
+      "options": [
+        "Cheap long-term trends",
+        "Details of specific events",
+        "Mapping service dependencies",
+        "Measuring CPU saturation"
+      ],
+      "answer": 1,
+      "explain": "Logs record what happened in one event (an error, its inputs). Rich detail, but costly to store and search at volume."
+    },
+    {
+      "id": "r12-04",
+      "topic": "Observability",
+      "area": "Logs, Metrics & Traces",
+      "q": "Why not add `user_id` as a metric label?",
+      "options": [
+        "Too many label values",
+        "Labels can't be strings",
+        "Metrics must be integers",
+        "It slows down logging"
+      ],
+      "answer": 0,
+      "explain": "Each label value creates a new time series. Millions of users means millions of series (high cardinality). Put IDs in logs or traces."
+    },
+    {
+      "id": "r12-05",
+      "topic": "Observability",
+      "area": "Logs, Metrics & Traces",
+      "q": "Why write structured (e.g. JSON) logs?",
+      "options": [
+        "They replace metrics",
+        "Searchable by field",
+        "They need no storage",
+        "They can't leak data"
+      ],
+      "answer": 1,
+      "explain": "Fields like `payment_id` and `status` can be searched and aggregated, unlike free text."
+    },
+    {
+      "id": "r12-06",
+      "topic": "Observability",
+      "area": "Logs, Metrics & Traces",
+      "q": "What is a correlation (trace) ID for?",
+      "options": [
+        "Encrypting log lines",
+        "Deduplicating retried messages",
+        "Linking one request's logs",
+        "Sharding the database"
+      ],
+      "answer": 2,
+      "explain": "It is passed along every hop, so you can pull every log line for one payment across all services."
+    },
+    {
+      "id": "r12-07",
+      "topic": "Observability",
+      "area": "Logs, Metrics & Traces",
+      "q": "Average latency is enough to know how slow things feel for users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Averages hide the slow tail. Track percentiles like p95 and p99."
+    },
+    {
+      "id": "r12-08",
+      "topic": "Golden Signals",
+      "area": "Golden Signals, RED & USE",
+      "q": "What are the four golden signals?",
+      "options": [
+        "CPU, memory, disk, network",
+        "Rate, errors, duration, uptime",
+        "Logs, metrics, traces, alerts",
+        "Latency, traffic, errors, saturation"
+      ],
+      "answer": 3,
+      "explain": "From Google SRE: how slow, how much demand, how much fails, and how full the system is.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-09",
+      "topic": "Golden Signals",
+      "area": "Golden Signals, RED & USE",
+      "q": "What does saturation mean?",
+      "options": [
+        "Requests per second",
+        "Share of failed requests",
+        "How full a resource is",
+        "Time to serve a request"
+      ],
+      "answer": 2,
+      "explain": "E.g. CPU near 100%, a growing queue, a full connection pool. It often warns you before latency spikes."
+    },
+    {
+      "id": "r12-10",
+      "topic": "Golden Signals",
+      "area": "Golden Signals, RED & USE",
+      "q": "Fast failures can make latency look better, so track error latency separately.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A 500 returned in 2 ms drags the average down. Measure latency for successes and errors apart."
+    },
+    {
+      "id": "r12-11",
+      "topic": "RED & USE",
+      "area": "Golden Signals, RED & USE",
+      "q": "What does RED stand for?",
+      "options": [
+        "Reads, errors, delays",
+        "Requests, events, disk",
+        "Retries, errors, downtime",
+        "Rate, errors, duration"
+      ],
+      "answer": 3,
+      "explain": "Requests per second, how many fail, and how long they take."
+    },
+    {
+      "id": "r12-12",
+      "topic": "RED & USE",
+      "area": "Golden Signals, RED & USE",
+      "q": "What is the RED method best suited to?",
+      "options": [
+        "Hardware like disks and CPUs",
+        "Database schemas",
+        "Request-driven services",
+        "Deploy pipelines"
+      ],
+      "answer": 2,
+      "explain": "RED looks at a service from its callers' view: request rate, errors and duration per endpoint."
+    },
+    {
+      "id": "r12-13",
+      "topic": "RED & USE",
+      "area": "Golden Signals, RED & USE",
+      "q": "The USE method (utilization, saturation, errors) suits what?",
+      "options": [
+        "Resources like CPU and disk",
+        "User-facing API endpoints",
+        "Feature flag rollouts",
+        "Code review quality"
+      ],
+      "answer": 0,
+      "explain": "USE checks each resource: how busy, how much is queued, and whether it reports errors."
+    },
+    {
+      "id": "r12-14",
+      "topic": "SLI/SLO/SLA",
+      "area": "SLI, SLO & SLA",
+      "q": "What is an SLI?",
+      "options": [
+        "A target for a measure",
+        "A measured health number",
+        "A contract with penalties",
+        "An on-call rota"
+      ],
+      "answer": 1,
+      "explain": "Service level indicator: a measured number, e.g. the share of requests that succeed within 300 ms.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-15",
+      "topic": "SLI/SLO/SLA",
+      "area": "SLI, SLO & SLA",
+      "q": "What is an SLO?",
+      "options": [
+        "A measured number",
+        "A legal contract",
+        "A type of alert",
+        "A target for an SLI"
+      ],
+      "answer": 3,
+      "explain": "Service level objective: e.g. 99.9% of requests succeed within 300 ms over 30 days.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-16",
+      "topic": "SLI/SLO/SLA",
+      "area": "SLI, SLO & SLA",
+      "q": "What makes an SLA different from an SLO?",
+      "options": [
+        "Penalties if missed",
+        "It is measured more often",
+        "It is internal only",
+        "It has no target"
+      ],
+      "answer": 0,
+      "explain": "Service level agreement: a promise to customers with penalties such as refunds or credits."
+    },
+    {
+      "id": "r12-17",
+      "topic": "SLI/SLO/SLA",
+      "area": "SLI, SLO & SLA",
+      "q": "How do the SLO and the SLA usually compare?",
+      "options": [
+        "The SLO is stricter",
+        "The SLA is stricter",
+        "They must be equal",
+        "The SLA has no number"
+      ],
+      "answer": 0,
+      "explain": "A stricter internal SLO gives you warning and room to fix things before you break the customer promise."
+    },
+    {
+      "id": "r12-18",
+      "topic": "SLI/SLO/SLA",
+      "area": "SLI, SLO & SLA",
+      "q": "Which is a good SLI for a payments API?",
+      "options": [
+        "CPU usage of API pods",
+        "Share of requests succeeding fast",
+        "Deploys per day",
+        "Lines of code changed"
+      ],
+      "answer": 1,
+      "explain": "Good SLIs measure what users feel: did my payment succeed, and quickly? CPU is a cause, not the user's experience."
+    },
+    {
+      "id": "r12-19",
+      "topic": "SLI/SLO/SLA",
+      "area": "SLI, SLO & SLA",
+      "q": "A 100% availability SLO is the right goal for a payment system.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "100% is impossible and leaves no room for change. Pick a target users need, e.g. 99.95%, and use the rest as budget."
+    },
+    {
+      "id": "r12-20",
+      "topic": "Error Budgets",
+      "area": "Error Budgets",
+      "q": "What is an error budget?",
+      "options": [
+        "100% minus the SLO",
+        "Money set aside for outages",
+        "Max engineers on call",
+        "Errors allowed per log file"
+      ],
+      "answer": 0,
+      "explain": "With a 99.9% SLO, 0.1% of requests (or time) may fail. That is the budget to spend on change and risk.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-21",
+      "topic": "Error Budgets",
+      "area": "Error Budgets",
+      "q": "A 99.9% monthly SLO allows about how much downtime in 30 days?",
+      "options": [
+        "About 4 minutes",
+        "About 7 hours",
+        "About 43 seconds",
+        "About 43 minutes"
+      ],
+      "answer": 3,
+      "explain": "0.1% of 43,200 minutes is 43.2 minutes. 99% is about 7.2 hours; 99.99% about 4.3 minutes."
+    },
+    {
+      "id": "r12-22",
+      "topic": "Error Budgets",
+      "area": "Error Budgets",
+      "q": "Moving from 99.9% to 99.99% cuts the monthly downtime budget to about what?",
+      "options": [
+        "About 4 minutes",
+        "About 43 minutes",
+        "About 26 seconds",
+        "About 7 hours"
+      ],
+      "answer": 0,
+      "explain": "0.01% of 43,200 minutes is 4.32 minutes. Each extra nine cuts the budget by ten times."
+    },
+    {
+      "id": "r12-23",
+      "topic": "Error Budgets",
+      "area": "Error Budgets",
+      "q": "The error budget is used up halfway through the month. Usual policy?",
+      "options": [
+        "Ship faster to catch up",
+        "Raise the SLO",
+        "Freeze risky releases",
+        "Wait for next month"
+      ],
+      "answer": 2,
+      "explain": "Budget gone means reliability work comes first: pause feature launches until the service is back within its SLO."
+    },
+    {
+      "id": "r12-24",
+      "topic": "Error Budgets",
+      "area": "Error Budgets",
+      "q": "Unused error budget can be spent on riskier launches and experiments.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The budget balances speed and reliability: if you are well within the SLO, you can afford more risk."
+    },
+    {
+      "id": "r12-25",
+      "topic": "Alerting",
+      "area": "Alerting & On-Call",
+      "q": "What should page an on-call engineer?",
+      "options": [
+        "Every CPU spike",
+        "Symptoms users feel",
+        "Every error log line",
+        "Each pod restart"
+      ],
+      "answer": 1,
+      "explain": "Page on user impact (errors, latency, SLO burn). Causes like CPU go on dashboards or low-priority tickets.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-26",
+      "topic": "Alerting",
+      "area": "Alerting & On-Call",
+      "q": "What should every paging alert be?",
+      "options": [
+        "Sent by email only",
+        "Fired on any warning",
+        "Purely informational",
+        "Urgent and actionable"
+      ],
+      "answer": 3,
+      "explain": "If a human can't or needn't act right now, it should not wake anyone. Make it a ticket instead."
+    },
+    {
+      "id": "r12-27",
+      "topic": "Alerting",
+      "area": "Alerting & On-Call",
+      "q": "What is alert fatigue?",
+      "options": [
+        "Alerts arrive too late",
+        "Dashboards load slowly",
+        "Noise makes people ignore alerts",
+        "Alerts lack log links"
+      ],
+      "answer": 2,
+      "explain": "Too many noisy or false alerts train people to ignore pages, so real incidents get missed."
+    },
+    {
+      "id": "r12-28",
+      "topic": "Alerting",
+      "area": "Alerting & On-Call",
+      "q": "Disk is 70% full and growing slowly. Best response?",
+      "options": [
+        "Page someone now",
+        "Restart the server",
+        "Delete the logs",
+        "Open a ticket"
+      ],
+      "answer": 3,
+      "explain": "It is not urgent: there are days to act. Pages are for things that need a human right now."
+    },
+    {
+      "id": "r12-29",
+      "topic": "Alerting",
+      "area": "Alerting & On-Call",
+      "q": "What does an SLO burn-rate alert fire on?",
+      "options": [
+        "Budget spent too fast",
+        "CPU above 90%",
+        "Every single 500",
+        "The end of the month"
+      ],
+      "answer": 0,
+      "explain": "It pages when errors would use up the error budget well before the period ends, catching real user impact early."
+    },
+    {
+      "id": "r12-30",
+      "topic": "Alerting",
+      "area": "Alerting & On-Call",
+      "q": "Every paging alert should point to a runbook or a clear next step.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "An alert nobody knows how to act on wastes time during an incident. Link what to check and what to do."
+    },
+    {
+      "id": "r12-31",
+      "topic": "Incidents",
+      "area": "Incidents & Postmortems",
+      "q": "What comes first in an incident?",
+      "options": [
+        "Stop the user impact",
+        "Find the root cause",
+        "Write the postmortem",
+        "Name who caused it"
+      ],
+      "answer": 0,
+      "explain": "Mitigate first (roll back, flip a flag, fail over). Root cause can wait until users are safe.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-32",
+      "topic": "Postmortems",
+      "area": "Incidents & Postmortems",
+      "q": "What is a blameless postmortem?",
+      "options": [
+        "An unwritten chat",
+        "A meeting for managers only",
+        "Systems, not people",
+        "A review with no actions"
+      ],
+      "answer": 2,
+      "explain": "It asks what in the system let the failure happen, not who to punish."
+    },
+    {
+      "id": "r12-33",
+      "topic": "Postmortems",
+      "area": "Incidents & Postmortems",
+      "q": "Why keep postmortems blameless?",
+      "options": [
+        "People speak openly",
+        "Incidents end faster",
+        "Cloud bills drop",
+        "Fewer alerts fire"
+      ],
+      "answer": 0,
+      "explain": "If people fear blame they hide mistakes, and the real causes never get fixed."
+    },
+    {
+      "id": "r12-34",
+      "topic": "Postmortems",
+      "area": "Incidents & Postmortems",
+      "q": "A postmortem should end with owned action items to prevent a repeat.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Without owners and follow-up, the same failure comes back."
+    },
+    {
+      "id": "r12-35",
+      "topic": "Kubernetes",
+      "area": "Kubernetes Basics",
+      "q": "What is a Kubernetes pod?",
+      "options": [
+        "A physical server",
+        "A load balancer",
+        "One or more containers run together",
+        "A container image"
+      ],
+      "answer": 2,
+      "explain": "The smallest unit Kubernetes schedules. Containers in a pod share a network address and can share volumes.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-36",
+      "topic": "Kubernetes",
+      "area": "Kubernetes Basics",
+      "q": "What does a Kubernetes Deployment do?",
+      "options": [
+        "Stores secrets",
+        "Keeps N pod replicas running",
+        "Builds images",
+        "Adds worker nodes"
+      ],
+      "answer": 1,
+      "explain": "It replaces failed pods and rolls out new versions (rolling update by default)."
+    },
+    {
+      "id": "r12-37",
+      "topic": "Probes",
+      "area": "Kubernetes Basics",
+      "q": "What happens when a liveness probe keeps failing?",
+      "options": [
+        "The pod only loses traffic",
+        "The container is restarted",
+        "The node reboots",
+        "The deploy rolls back"
+      ],
+      "answer": 1,
+      "explain": "Liveness answers \"is it stuck?\". If it keeps failing, the kubelet kills and restarts the container."
+    },
+    {
+      "id": "r12-38",
+      "topic": "Probes",
+      "area": "Kubernetes Basics",
+      "q": "A failing readiness probe makes Kubernetes restart the container.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Readiness failure only removes the pod from Service traffic until it passes again. Liveness failure restarts it."
+    },
+    {
+      "id": "r12-39",
+      "topic": "Probes",
+      "area": "Kubernetes Basics",
+      "q": "An app needs 60 seconds to warm its cache at startup. Which probe keeps traffic away?",
+      "options": [
+        "Liveness probe",
+        "Horizontal pod autoscaler",
+        "Readiness probe",
+        "A ConfigMap"
+      ],
+      "answer": 2,
+      "explain": "Until readiness passes, the pod gets no traffic. Pair with a startup probe so liveness doesn't kill it early."
+    },
+    {
+      "id": "r12-40",
+      "topic": "Probes",
+      "area": "Kubernetes Basics",
+      "q": "A liveness probe should fail when the database is down.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Then every pod restarts at once and restarting can't fix the database. Keep liveness about the process itself."
+    },
+    {
+      "id": "r12-41",
+      "topic": "Kubernetes",
+      "area": "Kubernetes Basics",
+      "q": "What does the horizontal pod autoscaler change?",
+      "options": [
+        "The number of pods",
+        "The CPU per pod",
+        "The number of nodes",
+        "The container image"
+      ],
+      "answer": 0,
+      "explain": "It adds or removes pod replicas based on metrics like CPU. Adding nodes is the cluster autoscaler's job."
+    },
+    {
+      "id": "r12-42",
+      "topic": "Config & Secrets",
+      "area": "Config & Secrets",
+      "q": "Where should a database password never be stored?",
+      "options": [
+        "In the git repo",
+        "In a secrets manager",
+        "In a Kubernetes Secret",
+        "In Vault"
+      ],
+      "answer": 0,
+      "explain": "Anything in git is copied to every clone and stays in history forever.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-43",
+      "topic": "Config & Secrets",
+      "area": "Config & Secrets",
+      "q": "Why keep config out of the code?",
+      "options": [
+        "Faster compiles",
+        "One build runs everywhere",
+        "Smaller images",
+        "Fewer tests needed"
+      ],
+      "answer": 1,
+      "explain": "The same artifact gets different settings per environment (env vars, ConfigMaps), so you test what you ship."
+    },
+    {
+      "id": "r12-44",
+      "topic": "Config & Secrets",
+      "area": "Config & Secrets",
+      "q": "What does a secret store (e.g. Vault) give you?",
+      "options": [
+        "Faster reads than env vars",
+        "Free unlimited storage",
+        "Automatic code reviews",
+        "Access control, audit, rotation"
+      ],
+      "answer": 3,
+      "explain": "Secrets are encrypted, access is limited and logged, and keys can be rotated without a code change."
+    },
+    {
+      "id": "r12-45",
+      "topic": "Config & Secrets",
+      "area": "Config & Secrets",
+      "q": "Base64 encoding a Kubernetes Secret keeps it encrypted.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "By default a Kubernetes Secret is only base64-encoded, which anyone can reverse. Turn on encryption at rest, limit access with RBAC, or use an external secret store."
+    },
+    {
+      "id": "r12-46",
+      "topic": "Config & Secrets",
+      "area": "Config & Secrets",
+      "q": "An API key was committed to git. What must you do?",
+      "options": [
+        "Delete it in a new commit",
+        "Rotate the key",
+        "Rename the variable",
+        "Add it to .gitignore"
+      ],
+      "answer": 1,
+      "explain": "It is still in history and may already be copied. Revoke it and issue a new one; cleaning history is extra."
+    },
+    {
+      "id": "r12-47",
+      "topic": "IaC",
+      "area": "Infrastructure as Code",
+      "q": "What is infrastructure as code?",
+      "options": [
+        "Clicking in the cloud console",
+        "Writing runbooks",
+        "Running servers on-prem",
+        "Infra defined in versioned files"
+      ],
+      "answer": 3,
+      "explain": "Servers, networks and databases are described in files (e.g. Terraform), reviewed in PRs and applied by tools.",
+      "level": "easy"
+    },
+    {
+      "id": "r12-48",
+      "topic": "IaC",
+      "area": "Infrastructure as Code",
+      "q": "What does \"declarative\" mean in Terraform?",
+      "options": [
+        "You script each API call",
+        "You state the end result",
+        "You click through a UI",
+        "You copy configs by hand"
+      ],
+      "answer": 1,
+      "explain": "You describe what should exist; the tool compares it with reality and works out the steps."
+    },
+    {
+      "id": "r12-49",
+      "topic": "IaC",
+      "area": "Infrastructure as Code",
+      "q": "What is configuration drift?",
+      "options": [
+        "Servers in the wrong region",
+        "Code merged too late",
+        "A slow apply step",
+        "Infra differs from code"
+      ],
+      "answer": 3,
+      "explain": "Usually from manual changes in the console. The next plan shows the gap; fix it in code, not by hand."
+    },
+    {
+      "id": "r12-50",
+      "topic": "IaC",
+      "area": "Infrastructure as Code",
+      "q": "`terraform plan` shows the changes before `terraform apply` makes them.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Reviewing the plan in a PR catches surprises like a database being destroyed and recreated."
+    }
+  ]
+}

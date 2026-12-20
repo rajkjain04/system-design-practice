@@ -95,5 +95,75 @@
     "author": "hellointerview.com",
     "short": "Hello Interview - LLD",
     "idPrefix": "l"
+  },
+  "rev": {
+    "title": "Revolut Interview: Technical Conversation",
+    "author": "Fundamentals for the Revolut technical conversation",
+    "short": "Revolut Interview",
+    "idPrefix": "r",
+    "sections": [
+      {
+        "title": "Concurrency, Consistency & Databases",
+        "groups": [
+          {
+            "title": "",
+            "chapters": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Architecture",
+        "groups": [
+          {
+            "title": "",
+            "chapters": [
+              5,
+              6
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Scalability & Distributed Systems",
+        "groups": [
+          {
+            "title": "",
+            "chapters": [
+              7,
+              8,
+              9
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Reliability",
+        "groups": [
+          {
+            "title": "",
+            "chapters": [
+              10
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Delivery",
+        "groups": [
+          {
+            "title": "",
+            "chapters": [
+              11,
+              12
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

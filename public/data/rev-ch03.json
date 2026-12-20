@@ -1,0 +1,702 @@
+{
+  "book": "rev",
+  "chapter": 3,
+  "title": "Locking in the Database",
+  "areas": [
+    "Optimistic vs Pessimistic",
+    "SELECT FOR UPDATE",
+    "SKIP LOCKED & NOWAIT",
+    "Row vs Table Locks",
+    "Database Deadlocks",
+    "Atomic Conditional Updates",
+    "Distributed Locks"
+  ],
+  "questions": [
+    {
+      "id": "r3-01",
+      "topic": "Optimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "How does optimistic locking detect a conflict?",
+      "options": [
+        "Locking the row on read",
+        "Version check on write",
+        "A table-level lock",
+        "A database trigger"
+      ],
+      "answer": 1,
+      "explain": "Each row carries a version; the update succeeds only if the version is still the one you read.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-02",
+      "topic": "Optimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "`UPDATE accounts SET balance = 90, version = 6 WHERE id = 1 AND version = 5` affects 0 rows. What happened?",
+      "options": [
+        "The update succeeded",
+        "The row is locked forever",
+        "Someone else wrote first",
+        "The database deadlocked"
+      ],
+      "answer": 2,
+      "explain": "Zero rows means the version moved on since you read it; another writer got there first."
+    },
+    {
+      "id": "r3-03",
+      "topic": "Optimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "After an optimistic-lock conflict, what should the app usually do?",
+      "options": [
+        "Ignore the error",
+        "Re-read the row and retry",
+        "Force its own value through",
+        "Lock the whole table"
+      ],
+      "answer": 1,
+      "explain": "Re-read the latest version, re-apply the change and try again (with a retry limit)."
+    },
+    {
+      "id": "r3-04",
+      "topic": "Pessimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "When does pessimistic locking fit best?",
+      "options": [
+        "Many writers hit the same rows",
+        "Conflicts are rare",
+        "Read-only reporting queries",
+        "Data that never changes"
+      ],
+      "answer": 0,
+      "explain": "With frequent conflicts, optimistic retries waste work; locking up front makes others wait in line instead.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-05",
+      "topic": "Optimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "When does optimistic locking fit best?",
+      "options": [
+        "One hot row updated constantly",
+        "Conflicts are rare",
+        "Retries are impossible",
+        "Every write must queue in order"
+      ],
+      "answer": 1,
+      "explain": "If conflicts are rare, you skip lock overhead and only pay for the occasional retry."
+    },
+    {
+      "id": "r3-06",
+      "topic": "Pessimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "What is the main cost of pessimistic locking?",
+      "options": [
+        "Wasted retries on conflict",
+        "It needs a version column",
+        "Others block and wait",
+        "Lost updates slip through"
+      ],
+      "answer": 2,
+      "explain": "Locks held until commit make others wait, which cuts throughput and can cause deadlocks."
+    },
+    {
+      "id": "r3-07",
+      "topic": "Optimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "What is the main cost of optimistic locking under heavy contention?",
+      "options": [
+        "Long lock waits",
+        "Dirty reads",
+        "Rows locked until commit",
+        "Lots of wasted retries"
+      ],
+      "answer": 3,
+      "explain": "When most writes conflict, most attempts fail and redo their work, so throughput collapses."
+    },
+    {
+      "id": "r3-08",
+      "topic": "Optimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "Optimistic locking prevents lost updates without holding any lock between the read and the write.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It reads freely and only checks the version at write time; a stale version makes the write fail."
+    },
+    {
+      "id": "r3-09",
+      "topic": "Pessimistic Locking",
+      "area": "Optimistic vs Pessimistic",
+      "q": "Pessimistic locking is a good fit for holding a row while a user edits a form for minutes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Holding a DB lock across user think time blocks everyone else; use a version check on save instead."
+    },
+    {
+      "id": "r3-10",
+      "topic": "FOR UPDATE",
+      "area": "SELECT FOR UPDATE",
+      "q": "What does `SELECT ... FOR UPDATE` do?",
+      "options": [
+        "Updates the rows at once",
+        "Locks the whole table",
+        "Locks rows until commit",
+        "Reads uncommitted data"
+      ],
+      "answer": 2,
+      "explain": "Other writers (and other FOR UPDATE readers) wait until your transaction commits or rolls back.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-11",
+      "topic": "FOR UPDATE",
+      "area": "SELECT FOR UPDATE",
+      "q": "When is a `FOR UPDATE` row lock released?",
+      "options": [
+        "Right after the SELECT returns",
+        "When the next query runs",
+        "After one second",
+        "At commit or rollback"
+      ],
+      "answer": 3,
+      "explain": "Row locks live until the transaction ends, so keep that transaction short."
+    },
+    {
+      "id": "r3-12",
+      "topic": "FOR UPDATE",
+      "area": "SELECT FOR UPDATE",
+      "q": "Read balance, check it, then debit, at read committed without `FOR UPDATE`. What can go wrong?",
+      "options": [
+        "The read blocks forever",
+        "The whole table gets locked",
+        "Both debits pass the check",
+        "It reads uncommitted data"
+      ],
+      "answer": 2,
+      "explain": "Both transactions read the same balance before either writes, so both checks pass and the account overdraws."
+    },
+    {
+      "id": "r3-13",
+      "topic": "FOR UPDATE",
+      "area": "SELECT FOR UPDATE",
+      "q": "T1 holds `FOR UPDATE` on a row. In PostgreSQL, what does a plain `SELECT` of that row do?",
+      "options": [
+        "Reads it without waiting",
+        "Blocks until T1 commits",
+        "Fails with an error",
+        "Sees T1's uncommitted change"
+      ],
+      "answer": 0,
+      "explain": "With MVCC, plain reads see the last committed version and are not blocked by row locks."
+    },
+    {
+      "id": "r3-14",
+      "topic": "FOR UPDATE",
+      "area": "SELECT FOR UPDATE",
+      "q": "Why keep transactions that hold `FOR UPDATE` locks short?",
+      "options": [
+        "Row locks expire quickly",
+        "Others queue for those rows",
+        "Long locks cause dirty reads",
+        "Short ones skip the WAL"
+      ],
+      "answer": 1,
+      "explain": "Every other writer of those rows waits; long holds pile up waits, timeouts and deadlocks."
+    },
+    {
+      "id": "r3-15",
+      "topic": "FOR UPDATE",
+      "area": "SELECT FOR UPDATE",
+      "q": "A second transaction runs `SELECT ... FOR UPDATE` on an already locked row. By default it:",
+      "options": [
+        "Gets an error at once",
+        "Skips the row",
+        "Reads and carries on",
+        "Waits for the lock"
+      ],
+      "answer": 3,
+      "explain": "Waiting is the default; NOWAIT errors instead and SKIP LOCKED skips the row."
+    },
+    {
+      "id": "r3-16",
+      "topic": "FOR UPDATE",
+      "area": "SELECT FOR UPDATE",
+      "q": "In autocommit mode, `SELECT ... FOR UPDATE` keeps its lock until you later update the row.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each autocommit statement is its own transaction, so the lock is released at once; wrap the work in BEGIN ... COMMIT."
+    },
+    {
+      "id": "r3-17",
+      "topic": "SKIP LOCKED",
+      "area": "SKIP LOCKED & NOWAIT",
+      "q": "What does `FOR UPDATE SKIP LOCKED` do?",
+      "options": [
+        "Skips locked rows",
+        "Waits for locked rows",
+        "Errors on locked rows",
+        "Locks the whole table"
+      ],
+      "answer": 0,
+      "explain": "It returns only rows nobody else has locked, so callers never wait on each other.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-18",
+      "topic": "SKIP LOCKED",
+      "area": "SKIP LOCKED & NOWAIT",
+      "q": "Many workers pull jobs from a `jobs` table. Which clause lets each grab a different job without waiting?",
+      "options": [
+        "FOR UPDATE SKIP LOCKED",
+        "FOR UPDATE NOWAIT",
+        "LOCK TABLE jobs",
+        "FOR SHARE"
+      ],
+      "answer": 0,
+      "explain": "Each worker locks a free row and skips rows other workers already hold: a simple, safe job queue."
+    },
+    {
+      "id": "r3-19",
+      "topic": "NOWAIT",
+      "area": "SKIP LOCKED & NOWAIT",
+      "q": "What does `FOR UPDATE NOWAIT` do if the row is already locked?",
+      "options": [
+        "Waits until it is free",
+        "Errors immediately",
+        "Skips the row silently",
+        "Returns stale data"
+      ],
+      "answer": 1,
+      "explain": "NOWAIT refuses to queue; the app gets a lock error right away.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-20",
+      "topic": "NOWAIT",
+      "area": "SKIP LOCKED & NOWAIT",
+      "q": "When is NOWAIT a good fit?",
+      "options": [
+        "Failing fast beats waiting",
+        "Spreading jobs across workers",
+        "Reading a consistent snapshot",
+        "Bulk loading data"
+      ],
+      "answer": 0,
+      "explain": "E.g. reply \"busy, try again\" instead of hanging a user request behind a lock."
+    },
+    {
+      "id": "r3-21",
+      "topic": "SKIP LOCKED",
+      "area": "SKIP LOCKED & NOWAIT",
+      "q": "SKIP LOCKED is a good choice when reading a specific account balance.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SKIP LOCKED can silently leave rows out; it suits queues where any free row will do."
+    },
+    {
+      "id": "r3-22",
+      "topic": "SKIP LOCKED",
+      "area": "SKIP LOCKED & NOWAIT",
+      "q": "A worker claims a job with SKIP LOCKED, then crashes before committing. What happens to the job?",
+      "options": [
+        "It is lost forever",
+        "The table stays locked",
+        "It is marked done",
+        "It becomes claimable again"
+      ],
+      "answer": 3,
+      "explain": "The crash rolls the transaction back and frees the row lock, so another worker can pick the job up."
+    },
+    {
+      "id": "r3-23",
+      "topic": "Lock Granularity",
+      "area": "Row vs Table Locks",
+      "q": "Why do databases use row-level locks for normal updates?",
+      "options": [
+        "Better concurrency",
+        "They use less disk",
+        "They prevent all deadlocks",
+        "They make reads skip MVCC"
+      ],
+      "answer": 0,
+      "explain": "Writers to different rows don't block each other, which keeps throughput high.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-24",
+      "topic": "Lock Granularity",
+      "area": "Row vs Table Locks",
+      "q": "What is the main cost of a table-level write lock?",
+      "options": [
+        "More memory per row",
+        "It allows lost updates",
+        "Blocks unrelated writes",
+        "It needs a version column"
+      ],
+      "answer": 2,
+      "explain": "Every other write to that table waits, even ones touching unrelated rows."
+    },
+    {
+      "id": "r3-25",
+      "topic": "Lock Granularity",
+      "area": "Row vs Table Locks",
+      "q": "In PostgreSQL, a normal UPDATE blocks other writers only on the rows it changes, not the whole table.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It takes a weak table lock that doesn't conflict with other UPDATEs; the real conflict is on the changed rows."
+    },
+    {
+      "id": "r3-26",
+      "topic": "Lock Granularity",
+      "area": "Row vs Table Locks",
+      "q": "Which statement commonly takes a strong table lock in PostgreSQL?",
+      "options": [
+        "A single-row UPDATE",
+        "Most ALTER TABLE commands",
+        "A plain SELECT",
+        "A single-row INSERT"
+      ],
+      "answer": 1,
+      "explain": "Most ALTER TABLE forms take ACCESS EXCLUSIVE, which blocks even reads, so schema changes on hot tables need care."
+    },
+    {
+      "id": "r3-27",
+      "topic": "Lock Granularity",
+      "area": "Row vs Table Locks",
+      "q": "Why can a quick `ALTER TABLE` on a busy table stall the whole app?",
+      "options": [
+        "It drops the table's indexes",
+        "It turns off MVCC",
+        "It forces a full backup",
+        "New queries queue behind its lock"
+      ],
+      "answer": 3,
+      "explain": "Its lock request waits for running transactions and every new query queues behind it; set a lock_timeout."
+    },
+    {
+      "id": "r3-28",
+      "topic": "Lock Granularity",
+      "area": "Row vs Table Locks",
+      "q": "Locking the whole accounts table is the safest default for money transfers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It serialises every transfer; lock only the rows involved with FOR UPDATE or an atomic UPDATE."
+    },
+    {
+      "id": "r3-29",
+      "topic": "Deadlocks",
+      "area": "Database Deadlocks",
+      "q": "What is a database deadlock?",
+      "options": [
+        "A query that runs too long",
+        "A table with no index",
+        "A circular wait on locks",
+        "A full connection pool"
+      ],
+      "answer": 2,
+      "explain": "T1 holds A and wants B while T2 holds B and wants A; neither can ever proceed.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-30",
+      "topic": "Deadlocks",
+      "area": "Database Deadlocks",
+      "q": "How does PostgreSQL resolve a deadlock?",
+      "options": [
+        "Restarts the database",
+        "Lets both commit",
+        "Waits for a DBA to kill one",
+        "Aborts one as the victim"
+      ],
+      "answer": 3,
+      "explain": "It detects the cycle and aborts one transaction with an error; the app should retry it."
+    },
+    {
+      "id": "r3-31",
+      "topic": "Deadlocks",
+      "area": "Database Deadlocks",
+      "q": "How does a database detect a deadlock?",
+      "options": [
+        "A cycle in the wait-for graph",
+        "A query over 30 seconds",
+        "High CPU usage",
+        "Too many open connections"
+      ],
+      "answer": 0,
+      "explain": "Who-waits-for-whom forms a graph; a cycle means nobody can move, so one member is aborted."
+    },
+    {
+      "id": "r3-32",
+      "topic": "Deadlocks",
+      "area": "Database Deadlocks",
+      "q": "What is the standard fix for transfer deadlocks?",
+      "options": [
+        "Lock both accounts in id order",
+        "Lock the larger balance first",
+        "Use a bigger connection pool",
+        "Raise the isolation level"
+      ],
+      "answer": 0,
+      "explain": "If every transfer locks the lower account id first, two transfers can never wait on each other in a cycle."
+    },
+    {
+      "id": "r3-33",
+      "topic": "Deadlocks",
+      "area": "Database Deadlocks",
+      "q": "Your transaction is aborted as a deadlock victim. What should the app do?",
+      "options": [
+        "Retry only the last statement",
+        "Commit what already ran",
+        "Retry the whole transaction",
+        "Restart the database"
+      ],
+      "answer": 2,
+      "explain": "The whole transaction was rolled back, so rerun it from the start, ideally with backoff."
+    },
+    {
+      "id": "r3-34",
+      "topic": "Deadlocks",
+      "area": "Database Deadlocks",
+      "q": "Locking resources in one global order prevents deadlocks because a cycle of waits cannot form.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A deadlock needs a circular wait; if everyone locks in the same order, nobody holds a later lock while wanting an earlier one."
+    },
+    {
+      "id": "r3-35",
+      "topic": "Deadlocks",
+      "area": "Database Deadlocks",
+      "q": "Databases prevent deadlocks, so application code never needs to handle them.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Databases detect and break deadlocks by aborting a victim; the app must catch that error and retry."
+    },
+    {
+      "id": "r3-36",
+      "topic": "Deadlocks",
+      "area": "Database Deadlocks",
+      "q": "`SELECT * FROM accounts WHERE id IN (7, 3) ORDER BY id FOR UPDATE`. Why the ORDER BY?",
+      "options": [
+        "Locks rows in a fixed order",
+        "Forces an index scan",
+        "Returns rows faster",
+        "Avoids dirty reads"
+      ],
+      "answer": 0,
+      "explain": "Rows are locked in id order, so concurrent transfers on the same pair can't deadlock."
+    },
+    {
+      "id": "r3-37",
+      "topic": "Conditional Update",
+      "area": "Atomic Conditional Updates",
+      "q": "`UPDATE accounts SET balance = balance - 10 WHERE id = 1 AND balance >= 10` affects 0 rows. What does that mean?",
+      "options": [
+        "The debit succeeded",
+        "The row is locked",
+        "Not enough funds",
+        "A deadlock occurred"
+      ],
+      "answer": 2,
+      "explain": "The WHERE failed (balance under 10, or no such account), so no row changed.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-38",
+      "topic": "Conditional Update",
+      "area": "Atomic Conditional Updates",
+      "q": "Why is that single conditional UPDATE safe against two concurrent debits?",
+      "options": [
+        "It runs at serializable isolation",
+        "Check and write are atomic",
+        "It locks the whole table",
+        "It bypasses MVCC"
+      ],
+      "answer": 1,
+      "explain": "The second UPDATE waits for the row lock, then re-checks the WHERE against the new balance."
+    },
+    {
+      "id": "r3-39",
+      "topic": "Conditional Update",
+      "area": "Atomic Conditional Updates",
+      "q": "After the conditional debit, what must the app check?",
+      "options": [
+        "The table version",
+        "Rows affected",
+        "The query plan",
+        "The lock wait time"
+      ],
+      "answer": 1,
+      "explain": "1 row means debited; 0 rows means rejected. Ignoring it treats a failed debit as success."
+    },
+    {
+      "id": "r3-40",
+      "topic": "Conditional Update",
+      "area": "Atomic Conditional Updates",
+      "q": "Why is `SET balance = balance - 10` better than writing a new balance computed in app code?",
+      "options": [
+        "It skips the transaction log",
+        "It needs no index",
+        "No stale read-modify-write",
+        "It works without a primary key"
+      ],
+      "answer": 2,
+      "explain": "The database applies the change to the current value, so a concurrent update can't be lost."
+    },
+    {
+      "id": "r3-41",
+      "topic": "Conditional Update",
+      "area": "Atomic Conditional Updates",
+      "q": "An atomic conditional UPDATE needs no separate `SELECT ... FOR UPDATE` first.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The UPDATE locks the row itself and re-checks its condition, so one statement does check and write."
+    },
+    {
+      "id": "r3-42",
+      "topic": "Conditional Update",
+      "area": "Atomic Conditional Updates",
+      "q": "When is one conditional UPDATE not enough on its own?",
+      "options": [
+        "Logic spans several rows or steps",
+        "Debiting one account",
+        "Incrementing a counter",
+        "Decrementing stock by one"
+      ],
+      "answer": 0,
+      "explain": "One statement protects one check on its rows; multi-step logic needs a transaction with locks or version checks."
+    },
+    {
+      "id": "r3-43",
+      "topic": "Conditional Update",
+      "area": "Atomic Conditional Updates",
+      "q": "A `CHECK (balance >= 0)` constraint is still worth adding when you use conditional updates.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is the last line of defence: it catches any code path or script that forgets the condition."
+    },
+    {
+      "id": "r3-44",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "When do you need a distributed lock rather than a database row lock?",
+      "options": [
+        "Work outside the database",
+        "Updating a single account row",
+        "Reading a balance",
+        "Adding an index"
+      ],
+      "answer": 0,
+      "explain": "E.g. making sure only one worker calls an external payment provider for a job across many servers.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-45",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "Which Redis command takes a simple lock with an expiry in one step?",
+      "options": [
+        "GET lock",
+        "SET lock token NX PX 30000",
+        "SETNX lock, then EXPIRE lock",
+        "DEL lock"
+      ],
+      "answer": 1,
+      "explain": "NX sets only if absent and PX adds the expiry atomically; SETNX then EXPIRE can crash in between and leave a lock forever."
+    },
+    {
+      "id": "r3-46",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "Why must a Redis lock have an expiry?",
+      "options": [
+        "To save Redis memory",
+        "To speed up reads",
+        "To enable replication",
+        "The holder might crash"
+      ],
+      "answer": 3,
+      "explain": "Without a TTL, a client that dies while holding the lock leaves it held for good.",
+      "level": "easy"
+    },
+    {
+      "id": "r3-47",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "What is the main danger of the lock expiry?",
+      "options": [
+        "Redis runs out of memory",
+        "Expires mid-work",
+        "Locks never expire",
+        "Reads become stale"
+      ],
+      "answer": 1,
+      "explain": "E.g. a long GC pause: the lock expires, another client takes it, and both act at once."
+    },
+    {
+      "id": "r3-48",
+      "topic": "Fencing Tokens",
+      "area": "Distributed Locks",
+      "q": "How does a fencing token protect a resource?",
+      "options": [
+        "Redis extends the lock itself",
+        "Clients ping each other",
+        "The lock never expires",
+        "It rejects writes with older tokens"
+      ],
+      "answer": 3,
+      "explain": "Each grant gets an increasing number; the resource refuses any write with a lower token than one it has seen."
+    },
+    {
+      "id": "r3-49",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "Releasing a Redis lock with a plain DEL is safe even if your lock already expired.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "You might delete another client's lock; check the token is yours before deleting, e.g. in a Lua script."
+    },
+    {
+      "id": "r3-50",
+      "topic": "Fencing Tokens",
+      "area": "Distributed Locks",
+      "q": "A Redis lock alone can't guarantee mutual exclusion if the holder pauses longer than the TTL.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "After expiry another client can take the lock while the paused one resumes; fencing tokens close that gap."
+    }
+  ]
+}

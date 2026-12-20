@@ -1,0 +1,703 @@
+{
+  "book": "rev",
+  "chapter": 9,
+  "title": "Queues, Kafka & Rate Limiting",
+  "areas": [
+    "Load Levelling",
+    "Backpressure",
+    "Kafka Partitions & Ordering",
+    "Consumer Groups & Offsets",
+    "Kafka Delivery Semantics",
+    "Token & Leaky Bucket",
+    "Fixed & Sliding Windows",
+    "Distributed Rate Limiting"
+  ],
+  "questions": [
+    {
+      "id": "r9-01",
+      "topic": "Load Levelling",
+      "area": "Load Levelling",
+      "q": "During a traffic spike, what does a queue between the API and workers mainly do?",
+      "options": [
+        "Makes each job faster",
+        "Absorbs the spike",
+        "Removes the need for workers",
+        "Guarantees global ordering"
+      ],
+      "answer": 1,
+      "explain": "Requests pile up in the queue and workers drain them at their own pace, so the spike does not crush them.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-02",
+      "topic": "Load Levelling",
+      "area": "Load Levelling",
+      "q": "With a queue in front, you can size workers for average load, as long as spikes are short.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Short spikes become a temporary backlog that workers catch up on later, so you need not provision for peak."
+    },
+    {
+      "id": "r9-03",
+      "topic": "Load Levelling",
+      "area": "Load Levelling",
+      "q": "What is the main cost of load levelling with a queue?",
+      "options": [
+        "Messages are lost by design",
+        "Services become tightly coupled",
+        "Work finishes later",
+        "Workers cannot scale out"
+      ],
+      "answer": 2,
+      "explain": "The work becomes asynchronous: jobs wait in the queue, so results arrive later than a direct call."
+    },
+    {
+      "id": "r9-04",
+      "topic": "Load Levelling",
+      "area": "Load Levelling",
+      "q": "Which task fits poorly behind an async queue?",
+      "options": [
+        "An instant login check",
+        "Sending receipt emails",
+        "Generating monthly statements",
+        "Resizing uploaded images"
+      ],
+      "answer": 0,
+      "explain": "The user is waiting for a login result now; emails, statements and image jobs can happen in the background."
+    },
+    {
+      "id": "r9-05",
+      "topic": "Load Levelling",
+      "area": "Load Levelling",
+      "q": "If messages arrive faster than workers process them for hours, the queue alone solves it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The backlog just keeps growing. You need more consumers, backpressure or load shedding."
+    },
+    {
+      "id": "r9-06",
+      "topic": "Backpressure",
+      "area": "Backpressure",
+      "q": "What is backpressure?",
+      "options": [
+        "Slowing down producers",
+        "Retrying failed messages",
+        "Compressing large messages",
+        "Replicating the queue"
+      ],
+      "answer": 0,
+      "explain": "The slow side pushes back on the fast side so work does not pile up without limit.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-07",
+      "topic": "Backpressure",
+      "area": "Backpressure",
+      "q": "Why use a bounded queue instead of an unbounded one?",
+      "options": [
+        "Makes messages smaller",
+        "Caps memory use",
+        "Gives exactly-once delivery",
+        "Speeds up consumers"
+      ],
+      "answer": 1,
+      "explain": "An unbounded queue grows until the process runs out of memory; a bound forces a decision when it is full."
+    },
+    {
+      "id": "r9-08",
+      "topic": "Backpressure",
+      "area": "Backpressure",
+      "q": "A bounded queue in front of an API is full. Which response is backpressure?",
+      "options": [
+        "Reject with 429 or 503",
+        "Let the queue keep growing",
+        "Kill a consumer",
+        "Restart the broker"
+      ],
+      "answer": 0,
+      "explain": "Rejecting tells the caller to slow down and retry later, instead of hiding overload."
+    },
+    {
+      "id": "r9-09",
+      "topic": "Backpressure",
+      "area": "Backpressure",
+      "q": "Blocking the producer until the queue has space is a form of backpressure.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A blocked producer naturally slows to the consumer's pace."
+    },
+    {
+      "id": "r9-10",
+      "topic": "Backpressure",
+      "area": "Backpressure",
+      "q": "In Python, what does `queue.Queue(maxsize=100).put(item)` do when the queue is full?",
+      "options": [
+        "Waits for space",
+        "Raises an error at once",
+        "Drops the oldest item",
+        "Grows past 100"
+      ],
+      "answer": 0,
+      "explain": "put() blocks by default; put(item, block=False) or a timeout raises queue.Full instead."
+    },
+    {
+      "id": "r9-11",
+      "topic": "Backpressure",
+      "area": "Backpressure",
+      "q": "Which metric best shows that consumers are falling behind?",
+      "options": [
+        "Producer CPU usage",
+        "Average message size",
+        "Number of topics",
+        "Growing consumer lag"
+      ],
+      "answer": 3,
+      "explain": "Lag (queue depth, or Kafka offset lag) rising steadily means arrivals outpace processing."
+    },
+    {
+      "id": "r9-12",
+      "topic": "Kafka Partitions",
+      "area": "Kafka Partitions & Ordering",
+      "q": "What is a Kafka partition?",
+      "options": [
+        "A copy of a topic in another region",
+        "A consumer process",
+        "An ordered, append-only log",
+        "A database table"
+      ],
+      "answer": 2,
+      "explain": "A topic is split into partitions; each is an ordered log where new messages are appended at the end.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-13",
+      "topic": "Kafka Partitions",
+      "area": "Kafka Partitions & Ordering",
+      "q": "At what level does Kafka guarantee message order?",
+      "options": [
+        "Across the whole topic",
+        "Across all topics",
+        "Within a partition",
+        "No ordering at all"
+      ],
+      "answer": 2,
+      "explain": "Order holds inside one partition only; messages in different partitions have no order between them.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-14",
+      "topic": "Kafka Partitions",
+      "area": "Kafka Partitions & Ordering",
+      "q": "All events for one account must be processed in order. What do you do?",
+      "options": [
+        "Use account ID as the key",
+        "Use one topic per event type",
+        "Spread messages randomly",
+        "Add more consumers"
+      ],
+      "answer": 0,
+      "explain": "Same key goes to the same partition, and a partition is read in order."
+    },
+    {
+      "id": "r9-15",
+      "topic": "Kafka Partitions",
+      "area": "Kafka Partitions & Ordering",
+      "q": "How does the default partitioner pick a partition for a keyed message?",
+      "options": [
+        "Strict round-robin",
+        "Emptiest partition",
+        "The consumer chooses",
+        "Hash of the key"
+      ],
+      "answer": 3,
+      "explain": "hash(key) mod number-of-partitions, so equal keys land on the same partition."
+    },
+    {
+      "id": "r9-16",
+      "topic": "Kafka Partitions",
+      "area": "Kafka Partitions & Ordering",
+      "q": "Messages with the same key go to the same partition, as long as the partition count does not change.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The mapping is hash(key) mod partitions; change the count and the mapping changes."
+    },
+    {
+      "id": "r9-17",
+      "topic": "Kafka Partitions",
+      "area": "Kafka Partitions & Ordering",
+      "q": "What can go wrong when you add partitions to a keyed topic?",
+      "options": [
+        "Keys move to new partitions",
+        "All existing data is deleted",
+        "Consumers stop reading",
+        "Keys become null"
+      ],
+      "answer": 0,
+      "explain": "New messages for a key may land on a different partition, so per-key order can break around the change."
+    },
+    {
+      "id": "r9-18",
+      "topic": "Kafka Partitions",
+      "area": "Kafka Partitions & Ordering",
+      "q": "One very large merchant as a key can overload a single partition.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "All its events hash to one partition: a hot partition. Fixes include a finer key or splitting that key."
+    },
+    {
+      "id": "r9-19",
+      "topic": "Consumer Groups",
+      "area": "Consumer Groups & Offsets",
+      "q": "Within one consumer group, how many consumers read a given partition?",
+      "options": [
+        "All of them",
+        "Two, for redundancy",
+        "Exactly one",
+        "None until a rebalance"
+      ],
+      "answer": 2,
+      "explain": "Each partition is assigned to one consumer in the group, which keeps per-partition order.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-20",
+      "topic": "Consumer Groups",
+      "area": "Consumer Groups & Offsets",
+      "q": "A topic has 6 partitions and a group has 10 consumers. How many consumers sit idle?",
+      "options": [
+        "0",
+        "6",
+        "10",
+        "4"
+      ],
+      "answer": 3,
+      "explain": "One consumer per partition at most, so 6 work and 4 wait as spares."
+    },
+    {
+      "id": "r9-21",
+      "topic": "Consumer Groups",
+      "area": "Consumer Groups & Offsets",
+      "q": "What caps a consumer group's parallelism?",
+      "options": [
+        "Number of brokers",
+        "Number of producers",
+        "Number of partitions",
+        "Size of messages"
+      ],
+      "answer": 2,
+      "explain": "Extra consumers beyond the partition count stay idle, so plan partitions for peak parallelism."
+    },
+    {
+      "id": "r9-22",
+      "topic": "Consumer Groups",
+      "area": "Consumer Groups & Offsets",
+      "q": "Two different consumer groups subscribe to the same topic. What happens?",
+      "options": [
+        "The groups split the messages",
+        "Each group gets every message",
+        "Only the first group reads",
+        "The second group is rejected"
+      ],
+      "answer": 1,
+      "explain": "Groups are independent, each with its own offsets: that is how Kafka does pub/sub."
+    },
+    {
+      "id": "r9-23",
+      "topic": "Consumer Groups",
+      "area": "Consumer Groups & Offsets",
+      "q": "What is a Kafka offset?",
+      "options": [
+        "A consumer group ID",
+        "A message's position",
+        "A message timestamp",
+        "The partition replica count"
+      ],
+      "answer": 1,
+      "explain": "Offsets number messages in a partition; a group commits the offset it has reached."
+    },
+    {
+      "id": "r9-24",
+      "topic": "Consumer Groups",
+      "area": "Consumer Groups & Offsets",
+      "q": "What triggers a consumer group rebalance?",
+      "options": [
+        "A message is produced",
+        "An offset is committed",
+        "A key is hashed",
+        "A consumer joins or leaves"
+      ],
+      "answer": 3,
+      "explain": "Partitions are reassigned when membership changes, including a consumer that stops responding."
+    },
+    {
+      "id": "r9-25",
+      "topic": "Consumer Groups",
+      "area": "Consumer Groups & Offsets",
+      "q": "Kafka deletes a message as soon as a consumer reads it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Messages stay until the retention period or size limit; consumers can re-read by moving their offset."
+    },
+    {
+      "id": "r9-26",
+      "topic": "Delivery Semantics",
+      "area": "Kafka Delivery Semantics",
+      "q": "A consumer commits its offset only after processing. Which guarantee is that?",
+      "options": [
+        "At-most-once",
+        "Exactly-once",
+        "No guarantee",
+        "At-least-once"
+      ],
+      "answer": 3,
+      "explain": "A crash before the commit means the message is read again, so it can repeat but is never lost.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-27",
+      "topic": "Delivery Semantics",
+      "area": "Kafka Delivery Semantics",
+      "q": "A consumer commits before processing, then crashes mid-way. What happens to that message?",
+      "options": [
+        "It is skipped",
+        "It is processed twice",
+        "Kafka resends it",
+        "The partition is blocked"
+      ],
+      "answer": 0,
+      "explain": "The committed offset is already past it, so on restart it is never processed: at-most-once."
+    },
+    {
+      "id": "r9-28",
+      "topic": "Delivery Semantics",
+      "area": "Kafka Delivery Semantics",
+      "q": "With at-least-once delivery, what must a payment consumer be?",
+      "options": [
+        "Stateless",
+        "Idempotent",
+        "Single-threaded",
+        "Synchronous"
+      ],
+      "answer": 1,
+      "explain": "Duplicates will happen, so processing the same event twice must have the same effect as once.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-29",
+      "topic": "Delivery Semantics",
+      "area": "Kafka Delivery Semantics",
+      "q": "How can a consumer safely skip a duplicate payment event?",
+      "options": [
+        "Commit before processing",
+        "Add more partitions",
+        "Store processed event IDs",
+        "Lower the retention"
+      ],
+      "answer": 2,
+      "explain": "Check a table of processed IDs (ideally in the same DB transaction as the effect) and skip repeats."
+    },
+    {
+      "id": "r9-30",
+      "topic": "Delivery Semantics",
+      "area": "Kafka Delivery Semantics",
+      "q": "Kafka's exactly-once features also make calls to an external bank API exactly-once.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They cover reads and writes inside Kafka. External side effects still need idempotency keys or dedup."
+    },
+    {
+      "id": "r9-31",
+      "topic": "Token Bucket",
+      "area": "Token & Leaky Bucket",
+      "q": "In a token bucket limiter, what happens to a request when the bucket is empty?",
+      "options": [
+        "Rejected or delayed",
+        "Always accepted",
+        "Bucket refills at once",
+        "Sent to another bucket"
+      ],
+      "answer": 0,
+      "explain": "Each request needs a token; with none left it gets a 429 or waits.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-32",
+      "topic": "Token Bucket",
+      "area": "Token & Leaky Bucket",
+      "q": "Which two settings define a token bucket?",
+      "options": [
+        "Capacity and refill rate",
+        "Window size and counter",
+        "Queue length only",
+        "Timeout and retries"
+      ],
+      "answer": 0,
+      "explain": "Capacity is the largest burst; refill rate is the long-run average allowed."
+    },
+    {
+      "id": "r9-33",
+      "topic": "Token Bucket",
+      "area": "Token & Leaky Bucket",
+      "q": "Token bucket or leaky bucket (as a fixed-rate queue): which permits bursts?",
+      "options": [
+        "Leaky bucket",
+        "Neither",
+        "Both equally",
+        "Token bucket"
+      ],
+      "answer": 3,
+      "explain": "Saved-up tokens allow a burst; a leaky bucket drains at a fixed rate."
+    },
+    {
+      "id": "r9-34",
+      "topic": "Leaky Bucket",
+      "area": "Token & Leaky Bucket",
+      "q": "What does a leaky bucket, run as a queue, produce?",
+      "options": [
+        "Bursty output",
+        "Steady output",
+        "Unlimited output",
+        "Random output"
+      ],
+      "answer": 1,
+      "explain": "Requests queue up and leave at a constant rate, smoothing traffic to a downstream system."
+    },
+    {
+      "id": "r9-35",
+      "topic": "Token Bucket",
+      "area": "Token & Leaky Bucket",
+      "q": "Bucket capacity 10, refill 1 token per second, bucket full. 15 requests arrive at once. How many pass right away?",
+      "options": [
+        "1",
+        "15",
+        "10",
+        "5"
+      ],
+      "answer": 2,
+      "explain": "The full bucket covers a burst of 10; the other 5 wait for refills or are rejected."
+    },
+    {
+      "id": "r9-36",
+      "topic": "Leaky Bucket",
+      "area": "Token & Leaky Bucket",
+      "q": "What is a downside of a leaky bucket queue for bursty traffic?",
+      "options": [
+        "Uses unbounded memory",
+        "Bursts get delayed",
+        "Allows double the rate",
+        "Needs a global clock"
+      ],
+      "answer": 1,
+      "explain": "Even when the system is idle, a burst cannot go faster than the fixed drain rate."
+    },
+    {
+      "id": "r9-37",
+      "topic": "Token Bucket",
+      "area": "Token & Leaky Bucket",
+      "q": "A token bucket's long-run average rate cannot exceed its refill rate.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Bursts only spend saved tokens; over time, requests are capped by how fast tokens are added."
+    },
+    {
+      "id": "r9-38",
+      "topic": "Leaky Bucket",
+      "area": "Token & Leaky Bucket",
+      "q": "A leaky bucket queue lets a burst through instantly at full speed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It queues the burst and releases it at a fixed rate; that smoothing is the point."
+    },
+    {
+      "id": "r9-39",
+      "topic": "Window Limits",
+      "area": "Fixed & Sliding Windows",
+      "q": "How does a fixed window counter work?",
+      "options": [
+        "Store every request timestamp",
+        "Refill tokens over time",
+        "Counter resets each window",
+        "Drain a queue at a fixed rate"
+      ],
+      "answer": 2,
+      "explain": "E.g. one counter per minute (12:01, 12:02), reset at each new window.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-40",
+      "topic": "Window Limits",
+      "area": "Fixed & Sliding Windows",
+      "q": "Limit 100 per minute, fixed windows. What is the most that can pass in a few seconds around a minute boundary?",
+      "options": [
+        "100",
+        "50",
+        "Unlimited",
+        "200"
+      ],
+      "answer": 3,
+      "explain": "100 at the end of one window plus 100 at the start of the next: the boundary burst problem."
+    },
+    {
+      "id": "r9-41",
+      "topic": "Window Limits",
+      "area": "Fixed & Sliding Windows",
+      "q": "What does a sliding window log store?",
+      "options": [
+        "One counter per window",
+        "Tokens per user",
+        "A timestamp per request",
+        "Request payloads"
+      ],
+      "answer": 2,
+      "explain": "It keeps recent timestamps, drops ones older than the window and counts the rest: exact but memory-hungry."
+    },
+    {
+      "id": "r9-42",
+      "topic": "Window Limits",
+      "area": "Fixed & Sliding Windows",
+      "q": "How does a sliding window counter estimate the request count?",
+      "options": [
+        "Stores exact timestamps",
+        "Counts refilled tokens",
+        "Samples random requests",
+        "Weighted two-window count"
+      ],
+      "answer": 3,
+      "explain": "E.g. current count + previous count x fraction of the window still overlapping."
+    },
+    {
+      "id": "r9-43",
+      "topic": "Window Limits",
+      "area": "Fixed & Sliding Windows",
+      "q": "A sliding window counter is approximate but uses far less memory than a sliding window log.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Two counters per key instead of one timestamp per request, at the cost of a small error."
+    },
+    {
+      "id": "r9-44",
+      "topic": "Window Limits",
+      "area": "Fixed & Sliding Windows",
+      "q": "A fixed window counter never lets more than its limit through in any 60-second span.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Bursts at the edge of two windows can let through nearly twice the limit in a short span."
+    },
+    {
+      "id": "r9-45",
+      "topic": "Distributed Limits",
+      "area": "Distributed Rate Limiting",
+      "q": "Which HTTP status code means \"rate limited\"?",
+      "options": [
+        "429 Too Many Requests",
+        "403 Forbidden",
+        "500 Internal Server Error",
+        "404 Not Found"
+      ],
+      "answer": 0,
+      "explain": "429, often with a Retry-After header telling the client when to try again.",
+      "level": "easy"
+    },
+    {
+      "id": "r9-46",
+      "topic": "Distributed Limits",
+      "area": "Distributed Rate Limiting",
+      "q": "10 API servers each enforce 100 per minute locally. What is the problem?",
+      "options": [
+        "All requests get blocked",
+        "Real limit becomes 1,000",
+        "Counters never reset",
+        "Latency doubles"
+      ],
+      "answer": 1,
+      "explain": "With a load balancer spreading requests, each server allows 100, so the real limit is 10x."
+    },
+    {
+      "id": "r9-47",
+      "topic": "Distributed Limits",
+      "area": "Distributed Rate Limiting",
+      "q": "What is a common way to share rate limit counters across servers?",
+      "options": [
+        "DNS round-robin",
+        "A shared Redis counter",
+        "Local memory per server",
+        "A shared log file"
+      ],
+      "answer": 1,
+      "explain": "All servers increment the same key in a fast shared store like Redis."
+    },
+    {
+      "id": "r9-48",
+      "topic": "Distributed Limits",
+      "area": "Distributed Rate Limiting",
+      "q": "Why use Redis INCR instead of GET then SET?",
+      "options": [
+        "GET is slow",
+        "INCR is encrypted",
+        "INCR is atomic",
+        "SET needs a lock file"
+      ],
+      "answer": 2,
+      "explain": "GET then SET is read-modify-write: two servers can read the same value and both allow the request."
+    },
+    {
+      "id": "r9-49",
+      "topic": "Distributed Limits",
+      "area": "Distributed Rate Limiting",
+      "q": "In a Redis fixed window limiter, what usually resets the counter?",
+      "options": [
+        "Restarting Redis",
+        "A bigger INCR",
+        "A new consumer group",
+        "A TTL on the key"
+      ],
+      "answer": 3,
+      "explain": "Set EXPIRE for the window length, or put the window in the key name (e.g. user:42:1201)."
+    },
+    {
+      "id": "r9-50",
+      "topic": "Distributed Limits",
+      "area": "Distributed Rate Limiting",
+      "q": "Two servers doing GET then SET on a shared Redis counter cannot race.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each Redis command is atomic, but the pair is not. Use INCR or a Lua script to make it one atomic step."
+    }
+  ]
+}

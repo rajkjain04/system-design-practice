@@ -1,0 +1,706 @@
+{
+  "book": "rev",
+  "chapter": 11,
+  "title": "Deployment & Migrations",
+  "areas": [
+    "Deployment Strategies",
+    "Canary & Shadow",
+    "Feature Flags",
+    "Rollback vs Roll Forward",
+    "Zero-Downtime Migrations",
+    "CI/CD & Trunk-Based Dev",
+    "Testing Pyramid"
+  ],
+  "questions": [
+    {
+      "id": "r11-01",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "What does a \"recreate\" deployment do?",
+      "options": [
+        "Runs old and new side by side",
+        "Stops all old, then starts new",
+        "Sends 5% of traffic to new",
+        "Mirrors traffic to the new version"
+      ],
+      "answer": 1,
+      "explain": "It is the simplest strategy: shut everything down, start the new version. Users see downtime in between.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-02",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "What is the main cost of a recreate deployment?",
+      "options": [
+        "Double the servers",
+        "Two versions live at once",
+        "Downtime",
+        "Slow rollback tooling"
+      ],
+      "answer": 2,
+      "explain": "Nothing serves traffic between stopping the old version and the new one being ready. Fine for dev or batch jobs, not for a payments API."
+    },
+    {
+      "id": "r11-03",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "What is a rolling deployment?",
+      "options": [
+        "Stop everything, then restart",
+        "Update a few at a time",
+        "Flip traffic to a full copy",
+        "Copy traffic without replying"
+      ],
+      "answer": 1,
+      "explain": "Instances are swapped in small batches behind the load balancer, so capacity stays up and no extra environment is needed.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-04",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "During a rolling deploy, what must be true of the old and new versions?",
+      "options": [
+        "Both can serve at once",
+        "They use separate databases",
+        "They share no API",
+        "Only one gets traffic"
+      ],
+      "answer": 0,
+      "explain": "For a while both versions serve traffic and share the database, so APIs and schema must work with both."
+    },
+    {
+      "id": "r11-05",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "What is a blue-green deployment?",
+      "options": [
+        "Replace pods one by one",
+        "Two environments; flip traffic",
+        "Send a slice of users to new",
+        "Replay live traffic to new"
+      ],
+      "answer": 1,
+      "explain": "Blue runs the live version, green gets the new one. Once green is checked, the router switches all traffic to it.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-06",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "What is the biggest advantage of blue-green?",
+      "options": [
+        "Needs half the servers",
+        "No database migration risk",
+        "Instant rollback",
+        "Gradual user exposure"
+      ],
+      "answer": 2,
+      "explain": "The old environment stays up, so rolling back is just switching the router back."
+    },
+    {
+      "id": "r11-07",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "What does blue-green cost you?",
+      "options": [
+        "Long downtime",
+        "Slow rollback",
+        "Mixed versions in traffic",
+        "Double the infrastructure"
+      ],
+      "answer": 3,
+      "explain": "You run two full environments, at least during the switch. That is the price of instant cutover and rollback."
+    },
+    {
+      "id": "r11-08",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "Blue-green lets you skip backward-compatible schema changes, since only one color is live.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Both colors usually share one database, and rollback means the old code must still work with the new schema."
+    },
+    {
+      "id": "r11-09",
+      "topic": "Deployment",
+      "area": "Deployment Strategies",
+      "q": "What is an A/B test for?",
+      "options": [
+        "Catching crashes in a new build",
+        "Avoiding downtime",
+        "Measuring which variant wins",
+        "Moving traffic between regions"
+      ],
+      "answer": 2,
+      "explain": "A/B testing splits users between variants to measure a product metric like conversion. A canary checks a build is healthy."
+    },
+    {
+      "id": "r11-10",
+      "topic": "Canary",
+      "area": "Canary & Shadow",
+      "q": "What is a canary release?",
+      "options": [
+        "All traffic switches at once",
+        "New version runs with no traffic",
+        "Testing only in staging",
+        "Small share of traffic first"
+      ],
+      "answer": 3,
+      "explain": "The new version gets e.g. 1-5% of real traffic; if its metrics look healthy, the share grows step by step.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-11",
+      "topic": "Canary",
+      "area": "Canary & Shadow",
+      "q": "What decides whether a canary keeps going?",
+      "options": [
+        "The number of commits",
+        "The time of day",
+        "Its metrics vs the baseline",
+        "Manual QA sign-off on staging"
+      ],
+      "answer": 2,
+      "explain": "Compare error rate, latency and business metrics of the canary against the baseline. Worse means stop and roll back."
+    },
+    {
+      "id": "r11-12",
+      "topic": "Canary",
+      "area": "Canary & Shadow",
+      "q": "What is the main trade-off of a canary?",
+      "options": [
+        "Some real users hit the bugs",
+        "Needs a full second environment",
+        "Causes downtime",
+        "Cannot be rolled back"
+      ],
+      "answer": 0,
+      "explain": "It limits the blast radius but does not remove it: the small slice of users on the canary sees any bug."
+    },
+    {
+      "id": "r11-13",
+      "topic": "Canary",
+      "area": "Canary & Shadow",
+      "q": "A 5% canary shows triple the error rate. What next?",
+      "options": [
+        "Raise it to 50% for more data",
+        "Roll the canary back",
+        "Ignore it, it is only 5%",
+        "Restart the old version"
+      ],
+      "answer": 1,
+      "explain": "That is exactly what a canary is for: stop the rollout while only a few users are affected."
+    },
+    {
+      "id": "r11-14",
+      "topic": "Shadow",
+      "area": "Canary & Shadow",
+      "q": "What is a shadow (dark) launch?",
+      "options": [
+        "Release to 1% of users",
+        "Switch all traffic to a new copy",
+        "Deploy behind a VPN",
+        "Mirror traffic; discard replies"
+      ],
+      "answer": 3,
+      "explain": "The new version gets a copy of real requests, but users only ever get responses from the old version."
+    },
+    {
+      "id": "r11-15",
+      "topic": "Shadow",
+      "area": "Canary & Shadow",
+      "q": "In shadow testing, users never see responses from the new version.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Shadow traffic is a copy; its responses are compared or logged, then thrown away."
+    },
+    {
+      "id": "r11-16",
+      "topic": "Shadow",
+      "area": "Canary & Shadow",
+      "q": "Why is shadowing a payments service risky?",
+      "options": [
+        "Side effects may run twice",
+        "Users get the wrong reply",
+        "It needs a canary first",
+        "It doubles user latency"
+      ],
+      "answer": 0,
+      "explain": "A shadow copy that really charges a card or sends an email does it a second time. Stub or sandbox side effects."
+    },
+    {
+      "id": "r11-17",
+      "topic": "Feature Flags",
+      "area": "Feature Flags",
+      "q": "What is the main benefit of feature flags?",
+      "options": [
+        "Separate deploy from release",
+        "Faster builds",
+        "Fewer database tables",
+        "No need for tests"
+      ],
+      "answer": 0,
+      "explain": "Code ships to production switched off; turning it on (the release) is a separate, quick, reversible step.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-18",
+      "topic": "Feature Flags",
+      "area": "Feature Flags",
+      "q": "What is a kill switch?",
+      "options": [
+        "A script that stops all servers",
+        "Flag to disable a feature fast",
+        "A full rollback of the deploy",
+        "A firewall rule"
+      ],
+      "answer": 1,
+      "explain": "If a feature misbehaves in production, flip the flag off in seconds, with no redeploy."
+    },
+    {
+      "id": "r11-19",
+      "topic": "Feature Flags",
+      "area": "Feature Flags",
+      "q": "A new card-limit rule should go to 1% of users first, then grow. Best tool?",
+      "options": [
+        "A percentage feature flag",
+        "A recreate deployment",
+        "A database migration",
+        "A new microservice"
+      ],
+      "answer": 0,
+      "explain": "A flag can target a percentage or segment of users and be widened or switched off without a deploy."
+    },
+    {
+      "id": "r11-20",
+      "topic": "Feature Flags",
+      "area": "Feature Flags",
+      "q": "What is flag debt?",
+      "options": [
+        "The cost of a flag service",
+        "Users stuck on old versions",
+        "Flags that slow deploys",
+        "Stale flags left in code"
+      ],
+      "answer": 3,
+      "explain": "Old flags pile up dead branches and untested combinations. Remove a flag once its feature is fully rolled out."
+    },
+    {
+      "id": "r11-21",
+      "topic": "Feature Flags",
+      "area": "Feature Flags",
+      "q": "Feature flags can stay in the code forever at no real cost.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Every flag adds branches and combinations to test. Release flags should be deleted once the feature is fully on."
+    },
+    {
+      "id": "r11-22",
+      "topic": "Feature Flags",
+      "area": "Feature Flags",
+      "q": "Feature flags let unfinished code be merged to main while hidden from users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "This is what makes trunk-based development work: merge small pieces daily, keep them off until ready."
+    },
+    {
+      "id": "r11-23",
+      "topic": "Rollback",
+      "area": "Rollback vs Roll Forward",
+      "q": "What does \"rollback\" mean?",
+      "options": [
+        "Go back to the last good version",
+        "Ship a new fixed version",
+        "Pause all traffic",
+        "Turn off logging"
+      ],
+      "answer": 0,
+      "explain": "Redeploy the previous known-good build. Usually the fastest way to stop the damage.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-24",
+      "topic": "Rollback",
+      "area": "Rollback vs Roll Forward",
+      "q": "What does \"roll forward\" mean?",
+      "options": [
+        "Redeploy the previous version",
+        "Restore last night's backup",
+        "Ship a new version with a fix",
+        "Raise the canary to 100%"
+      ],
+      "answer": 2,
+      "explain": "Instead of going back, you fix the bug and deploy again."
+    },
+    {
+      "id": "r11-25",
+      "topic": "Rollback",
+      "area": "Rollback vs Roll Forward",
+      "q": "When is rolling forward the better choice?",
+      "options": [
+        "The cause is unknown",
+        "Old code can't read the new data",
+        "The fix is days away",
+        "Users are seeing errors"
+      ],
+      "answer": 1,
+      "explain": "If a migration or data change means the old version would break, going back is not safe, so you fix forward."
+    },
+    {
+      "id": "r11-26",
+      "topic": "Rollback",
+      "area": "Rollback vs Roll Forward",
+      "q": "After a bad deploy, the usual first move is to roll back and find the root cause later.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Mitigate first: a rollback is quick and well tested. Debugging can happen once users are safe."
+    },
+    {
+      "id": "r11-27",
+      "topic": "Rollback",
+      "area": "Rollback vs Roll Forward",
+      "q": "What keeps rollback safe after a deploy that changed the schema?",
+      "options": [
+        "Deploying at night",
+        "Bigger database servers",
+        "Skipping integration tests",
+        "Backward-compatible schema"
+      ],
+      "answer": 3,
+      "explain": "If the old code still works with the new schema, you can roll the app back without touching the database."
+    },
+    {
+      "id": "r11-28",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "What is the expand/contract (parallel change) pattern?",
+      "options": [
+        "Drop and recreate the table",
+        "Lock the table during change",
+        "Add new, migrate, drop old",
+        "Rename the column in place"
+      ],
+      "answer": 2,
+      "explain": "Expand: add the new shape next to the old. Migrate code and data. Contract: remove the old shape once nothing uses it.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-29",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "Why not rename a column in one step during a rolling deploy?",
+      "options": [
+        "Renames are slow in Postgres",
+        "Renames lose the data",
+        "Postgres can't rename columns",
+        "Old code expects the old name"
+      ],
+      "answer": 3,
+      "explain": "Old and new code run at the same time. Whichever name you pick, one version breaks."
+    },
+    {
+      "id": "r11-30",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "You want to rename `name` to `full_name` with no downtime. First step?",
+      "options": [
+        "Add a `full_name` column",
+        "Rename the column directly",
+        "Drop `name`",
+        "Stop all writes"
+      ],
+      "answer": 0,
+      "explain": "Expand first: add the new column, then dual-write, backfill, switch reads, and only later drop `name`."
+    },
+    {
+      "id": "r11-31",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "The new column exists and the app writes to both. What comes next?",
+      "options": [
+        "Backfill old rows",
+        "Drop the old column",
+        "Stop the dual writes",
+        "Rename the table"
+      ],
+      "answer": 0,
+      "explain": "Old rows only have the old column. Copy them over before moving reads to the new column."
+    },
+    {
+      "id": "r11-32",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "When is it safe to drop the old column?",
+      "options": [
+        "Right after adding the new one",
+        "As soon as backfill starts",
+        "When no running code uses it",
+        "In the same deploy as the add"
+      ],
+      "answer": 2,
+      "explain": "Contract last: only after every running version reads and writes the new column (and rollback no longer needs the old one)."
+    },
+    {
+      "id": "r11-33",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "Adding a nullable column is usually a backward-compatible change.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Old code ignores the column and inserts still work, since it may be NULL."
+    },
+    {
+      "id": "r11-34",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "Which schema change can break the old app version?",
+      "options": [
+        "A NOT NULL column, no default",
+        "A new nullable column",
+        "A brand-new table",
+        "An extra index"
+      ],
+      "answer": 0,
+      "explain": "Old code inserts rows without that column, so the NOT NULL check rejects them. (On a non-empty table, the ALTER itself fails.)"
+    },
+    {
+      "id": "r11-35",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "Why use `CREATE INDEX CONCURRENTLY` in Postgres?",
+      "options": [
+        "It builds faster",
+        "It uses less disk",
+        "It doesn't block writes",
+        "It runs inside a transaction"
+      ],
+      "answer": 2,
+      "explain": "A plain CREATE INDEX blocks writes to the table for the whole build. CONCURRENTLY lets writes continue.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-36",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "`CREATE INDEX CONCURRENTLY` can run inside a transaction block.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Postgres refuses it inside a transaction, so migration tools must run it outside one."
+    },
+    {
+      "id": "r11-37",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "What is the trade-off of `CREATE INDEX CONCURRENTLY`?",
+      "options": [
+        "It blocks all reads",
+        "Slower; a failure leaves an invalid index",
+        "It locks the table for writes",
+        "It only works on small tables"
+      ],
+      "answer": 1,
+      "explain": "It scans the table more than once and waits for open transactions. If it fails, drop the INVALID index and retry."
+    },
+    {
+      "id": "r11-38",
+      "topic": "Migrations",
+      "area": "Zero-Downtime Migrations",
+      "q": "How should you backfill a new column on 500M rows?",
+      "options": [
+        "One big UPDATE",
+        "In small batches",
+        "Drop and reload the table",
+        "Inside the deploy transaction"
+      ],
+      "answer": 1,
+      "explain": "Small batches keep locks short, avoid one huge transaction and let replicas keep up. One giant UPDATE does the opposite."
+    },
+    {
+      "id": "r11-39",
+      "topic": "CI/CD",
+      "area": "CI/CD & Trunk-Based Dev",
+      "q": "What is the usual order of pipeline stages?",
+      "options": [
+        "Deploy, build, test, package",
+        "Test, deploy, build, package",
+        "Build, test, package, deploy",
+        "Package, deploy, test, build"
+      ],
+      "answer": 2,
+      "explain": "Compile, run tests, produce an artifact (e.g. a container image), then deploy it to each environment.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-40",
+      "topic": "CI/CD",
+      "area": "CI/CD & Trunk-Based Dev",
+      "q": "What does continuous deployment add over continuous delivery?",
+      "options": [
+        "No manual approval to release",
+        "Running unit tests",
+        "Building artifacts",
+        "Using version control"
+      ],
+      "answer": 0,
+      "explain": "Continuous delivery keeps every change releasable but a person presses the button. Continuous deployment releases automatically."
+    },
+    {
+      "id": "r11-41",
+      "topic": "CI/CD",
+      "area": "CI/CD & Trunk-Based Dev",
+      "q": "Build the artifact once and promote that same artifact through every environment.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Rebuilding per environment risks testing one thing and shipping another. Only config should change."
+    },
+    {
+      "id": "r11-42",
+      "topic": "Trunk-Based Dev",
+      "area": "CI/CD & Trunk-Based Dev",
+      "q": "What is trunk-based development?",
+      "options": [
+        "Frequent merges to main",
+        "Long-lived feature branches",
+        "A branch per developer",
+        "Merging only at release time"
+      ],
+      "answer": 0,
+      "explain": "Everyone integrates into main at least daily, keeping changes small and main always releasable."
+    },
+    {
+      "id": "r11-43",
+      "topic": "Trunk-Based Dev",
+      "area": "CI/CD & Trunk-Based Dev",
+      "q": "Why do long-lived feature branches hurt?",
+      "options": [
+        "Slower CPUs",
+        "Big, risky merges",
+        "More test coverage",
+        "Fewer commits"
+      ],
+      "answer": 1,
+      "explain": "The longer a branch lives, the further it drifts from main, so integration bugs show up late and all at once."
+    },
+    {
+      "id": "r11-44",
+      "topic": "Trunk-Based Dev",
+      "area": "CI/CD & Trunk-Based Dev",
+      "q": "In trunk-based development, unfinished features must wait on a branch until done.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They are merged to main early and hidden behind feature flags until ready."
+    },
+    {
+      "id": "r11-45",
+      "topic": "Testing",
+      "area": "Testing Pyramid",
+      "q": "What is the shape of the testing pyramid?",
+      "options": [
+        "Many E2E, fewer unit tests",
+        "Equal numbers of each type",
+        "Only end-to-end tests",
+        "Mostly unit, few E2E"
+      ],
+      "answer": 3,
+      "explain": "Cheap, fast tests at the base; slow, broad ones at the top.",
+      "level": "easy"
+    },
+    {
+      "id": "r11-46",
+      "topic": "Testing",
+      "area": "Testing Pyramid",
+      "q": "Why keep end-to-end tests few?",
+      "options": [
+        "They catch no bugs",
+        "Slow and flaky",
+        "They can't run in CI",
+        "They cover too little"
+      ],
+      "answer": 1,
+      "explain": "They are valuable for key journeys, but slow, brittle and hard to debug, so keep only the critical paths."
+    },
+    {
+      "id": "r11-47",
+      "topic": "Testing",
+      "area": "Testing Pyramid",
+      "q": "What does an integration test check?",
+      "options": [
+        "One function in isolation",
+        "A full journey in the browser",
+        "Load capacity",
+        "Code plus a real database"
+      ],
+      "answer": 3,
+      "explain": "It wires your code to real parts (database, queue) to catch problems mocks hide, like bad SQL."
+    },
+    {
+      "id": "r11-48",
+      "topic": "Testing",
+      "area": "Testing Pyramid",
+      "q": "What does a contract test check?",
+      "options": [
+        "One function's logic",
+        "Two services agree on an API",
+        "The whole UI journey",
+        "Peak load handling"
+      ],
+      "answer": 1,
+      "explain": "It checks the request and response shapes between a consumer and a provider, without running both together."
+    },
+    {
+      "id": "r11-49",
+      "topic": "Testing",
+      "area": "Testing Pyramid",
+      "q": "What is a consumer-driven contract test?",
+      "options": [
+        "Provider docs that consumers read",
+        "Both teams test in staging",
+        "QA writes every test",
+        "Consumers set it; provider checks"
+      ],
+      "answer": 3,
+      "explain": "Each consumer records what it expects from the API; the provider runs those checks in its build, so it can't break them."
+    },
+    {
+      "id": "r11-50",
+      "topic": "Testing",
+      "area": "Testing Pyramid",
+      "q": "Unit tests that mock the database prove the SQL queries are correct.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "With the database mocked, the SQL never runs. Integration tests against a real database catch query bugs."
+    }
+  ]
+}

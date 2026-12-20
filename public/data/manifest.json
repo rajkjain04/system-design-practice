@@ -379,6 +379,163 @@
           "hash": "17c58fac"
         }
       ]
+    },
+    {
+      "key": "rev",
+      "title": "Revolut Interview: Technical Conversation",
+      "author": "Fundamentals for the Revolut technical conversation",
+      "short": "Revolut Interview",
+      "idPrefix": "r",
+      "chapters": [
+        {
+          "chapter": 1,
+          "title": "Concurrency in Code",
+          "file": "rev-ch01.json",
+          "count": 60,
+          "hash": "4768e856"
+        },
+        {
+          "chapter": 2,
+          "title": "Transactions & Isolation",
+          "file": "rev-ch02.json",
+          "count": 50,
+          "hash": "70728dbc"
+        },
+        {
+          "chapter": 3,
+          "title": "Locking in the Database",
+          "file": "rev-ch03.json",
+          "count": 50,
+          "hash": "bedab62c"
+        },
+        {
+          "chapter": 4,
+          "title": "Database Design",
+          "file": "rev-ch04.json",
+          "count": 50,
+          "hash": "d0b0cfd6"
+        },
+        {
+          "chapter": 5,
+          "title": "Architecture & DDD",
+          "file": "rev-ch05.json",
+          "count": 60,
+          "hash": "4bfd2265"
+        },
+        {
+          "chapter": 6,
+          "title": "Events, Messaging & Sagas",
+          "file": "rev-ch06.json",
+          "count": 70,
+          "hash": "82c24f7a"
+        },
+        {
+          "chapter": 7,
+          "title": "Scaling, Load Balancing & Caching",
+          "file": "rev-ch07.json",
+          "count": 50,
+          "hash": "e56a3839"
+        },
+        {
+          "chapter": 8,
+          "title": "Replication, Sharding & Consistency",
+          "file": "rev-ch08.json",
+          "count": 60,
+          "hash": "cb1a9f9a"
+        },
+        {
+          "chapter": 9,
+          "title": "Queues, Kafka & Rate Limiting",
+          "file": "rev-ch09.json",
+          "count": 50,
+          "hash": "4b2e8211"
+        },
+        {
+          "chapter": 10,
+          "title": "Reliability",
+          "file": "rev-ch10.json",
+          "count": 60,
+          "hash": "82a4d048"
+        },
+        {
+          "chapter": 11,
+          "title": "Deployment & Migrations",
+          "file": "rev-ch11.json",
+          "count": 50,
+          "hash": "2a0c9ef5"
+        },
+        {
+          "chapter": 12,
+          "title": "Observability & Operations",
+          "file": "rev-ch12.json",
+          "count": 50,
+          "hash": "41c660e9"
+        }
+      ],
+      "sections": [
+        {
+          "title": "Concurrency, Consistency & Databases",
+          "groups": [
+            {
+              "title": "",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Architecture",
+          "groups": [
+            {
+              "title": "",
+              "chapters": [
+                5,
+                6
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Scalability & Distributed Systems",
+          "groups": [
+            {
+              "title": "",
+              "chapters": [
+                7,
+                8,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Reliability",
+          "groups": [
+            {
+              "title": "",
+              "chapters": [
+                10
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Delivery",
+          "groups": [
+            {
+              "title": "",
+              "chapters": [
+                11,
+                12
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

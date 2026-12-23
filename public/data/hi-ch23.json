@@ -1,0 +1,1397 @@
+{
+  "book": "hi",
+  "chapter": 23,
+  "title": "PostgreSQL",
+  "areas": [
+    "Motivating Example",
+    "Basic Indexing",
+    "Specialized Indexes",
+    "Query Optimization",
+    "Read Performance Limits",
+    "Write Path",
+    "Write Throughput Limits",
+    "Write Optimizations",
+    "Replication",
+    "Transactions & Isolation",
+    "When to Use PostgreSQL",
+    "When to Consider Alternatives",
+    "Appendix: SQL Basics",
+    "Appendix: ACID"
+  ],
+  "questions": [
+    {
+      "id": "h23-01",
+      "topic": "Choosing PostgreSQL",
+      "area": "Motivating Example",
+      "q": "When PostgreSQL comes up in a design interview, what matters most?",
+      "options": [
+        "Sound trade-offs",
+        "Deep MVCC internals",
+        "Exact config settings",
+        "Perfect SQL syntax"
+      ],
+      "answer": 0,
+      "explain": "They want informed choices (when to use it, when not), not a database administrator.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-02",
+      "topic": "Transactions",
+      "area": "Motivating Example",
+      "q": "Creating a DM thread, adding its members and storing the first message should be...",
+      "options": [
+        "Eventually consistent",
+        "Atomic",
+        "Split across shards",
+        "Done by a cron job"
+      ],
+      "answer": 1,
+      "explain": "All three steps must happen together or not at all, which is a transaction."
+    },
+    {
+      "id": "h23-03",
+      "topic": "Transactions",
+      "area": "Motivating Example",
+      "q": "Like counts on a social feed can be eventually consistent.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A few seconds of delay on a like count is fine for users.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-04",
+      "topic": "Transactions",
+      "area": "Motivating Example",
+      "q": "What stops a comment from pointing at a post that doesn't exist?",
+      "options": [
+        "Eventual consistency",
+        "Read replicas",
+        "Table partitioning",
+        "Referential integrity"
+      ],
+      "answer": 3,
+      "explain": "Foreign keys make the database reject rows that reference missing parents."
+    },
+    {
+      "id": "h23-05",
+      "topic": "Choosing PostgreSQL",
+      "area": "Motivating Example",
+      "q": "Saying \"NoSQL scales better than PostgreSQL\" is a strong interview point.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is an overly broad claim. Explain the specific trade-offs instead."
+    },
+    {
+      "id": "h23-06",
+      "topic": "Indexes",
+      "area": "Basic Indexing",
+      "q": "What index type does PostgreSQL use by default?",
+      "options": [
+        "GIN",
+        "GiST",
+        "B-tree",
+        "Hash"
+      ],
+      "answer": 2,
+      "explain": "B-trees handle exact matches, ranges and sorting.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-07",
+      "topic": "Indexes",
+      "area": "Basic Indexing",
+      "q": "With no index on posts.user_id, how does PostgreSQL find one user's posts?",
+      "options": [
+        "Asks a replica",
+        "Uses the WAL",
+        "Scans every row",
+        "Uses the primary key"
+      ],
+      "answer": 2,
+      "explain": "A full scan, which gets slower as the table grows."
+    },
+    {
+      "id": "h23-08",
+      "topic": "Indexes",
+      "area": "Basic Indexing",
+      "q": "Which lookup is a B-tree a poor fit for?",
+      "options": [
+        "Exact email match",
+        "Word search in text",
+        "Date range filter",
+        "Sorting by username"
+      ],
+      "answer": 1,
+      "explain": "B-trees suit equality, ranges and ordering. Word search needs a GIN full-text index."
+    },
+    {
+      "id": "h23-09",
+      "topic": "Indexes",
+      "area": "Basic Indexing",
+      "q": "You often load one user's posts, newest first. Which index fits?",
+      "options": [
+        "(user_id, created_at)",
+        "(created_at) alone",
+        "(content)",
+        "None needed"
+      ],
+      "answer": 0,
+      "explain": "A multi-column index matches the filter on user_id and the sort on created_at."
+    },
+    {
+      "id": "h23-10",
+      "topic": "Indexes",
+      "area": "Basic Indexing",
+      "q": "Why not add an index on every column?",
+      "options": [
+        "Each one slows writes",
+        "Indexes slow reads",
+        "Tables allow only three",
+        "They break transactions"
+      ],
+      "answer": 0,
+      "explain": "Every write must update every index, and each index uses disk space.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-11",
+      "topic": "Indexes",
+      "area": "Basic Indexing",
+      "q": "The query planner always uses an index when one exists.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It may pick a sequential scan if it thinks that is faster, so the index can go unused."
+    },
+    {
+      "id": "h23-12",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "Which index powers PostgreSQL full-text search?",
+      "options": [
+        "B-tree",
+        "GIN",
+        "Hash",
+        "The primary key"
+      ],
+      "answer": 1,
+      "explain": "GIN (Generalized Inverted Index) maps each word to where it appears.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-13",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "A search for \"find\" also matches \"finding\". Which feature is this?",
+      "options": [
+        "Fuzzy matching",
+        "Stemming",
+        "Faceting",
+        "Sharding"
+      ],
+      "answer": 1,
+      "explain": "Stemming reduces words to a root form, and PostgreSQL search supports it."
+    },
+    {
+      "id": "h23-14",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "You need basic keyword search on posts. What should you start with?",
+      "options": [
+        "An Elasticsearch cluster",
+        "LIKE '%word%' scans",
+        "PostgreSQL search",
+        "A Redis cache"
+      ],
+      "answer": 2,
+      "explain": "Start with built-in search; add Elasticsearch only when a real need appears.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-15",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "Which need is a good reason to add Elasticsearch?",
+      "options": [
+        "Word stemming",
+        "AND/OR queries",
+        "Multiple languages",
+        "Search-as-you-type"
+      ],
+      "answer": 3,
+      "explain": "PostgreSQL handles the others. Fuzzy and type-ahead search, facets and huge scale favor Elasticsearch."
+    },
+    {
+      "id": "h23-16",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "Faceted search is a reason to prefer PostgreSQL search over Elasticsearch.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Facets are one of the reasons to bring in Elasticsearch."
+    },
+    {
+      "id": "h23-17",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "Posts carry varied metadata like hashtags, media and location. What fits?",
+      "options": [
+        "A column per attribute",
+        "A separate MongoDB",
+        "A JSONB column",
+        "One text blob"
+      ],
+      "answer": 2,
+      "explain": "JSONB gives NoSQL-style flexible fields inside PostgreSQL.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-18",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "Which makes JSONB containment queries (@>) fast?",
+      "options": [
+        "A GIN index",
+        "A B-tree index",
+        "A hash index",
+        "Nothing, JSONB can't be indexed"
+      ],
+      "answer": 0,
+      "explain": "GIN indexes the keys and values inside the JSON documents."
+    },
+    {
+      "id": "h23-19",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "Which extension adds geospatial queries to PostgreSQL?",
+      "options": [
+        "Citus",
+        "PgBouncer",
+        "tsvector",
+        "PostGIS"
+      ],
+      "answer": 3,
+      "explain": "PostGIS adds spatial types, functions and indexes.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-20",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "Which index type does PostGIS use for spatial lookups?",
+      "options": [
+        "GIN",
+        "B-tree",
+        "GiST",
+        "Hash"
+      ],
+      "answer": 2,
+      "explain": "GiST supports bounding-box searches, so nearby queries skip most rows."
+    },
+    {
+      "id": "h23-21",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "PostGIS is built into the PostgreSQL core.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is an extension you enable with CREATE EXTENSION postgis."
+    },
+    {
+      "id": "h23-22",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "You need \"posts within 5 km of me\". What should you try first?",
+      "options": [
+        "A dedicated geo database",
+        "Filtering in app code",
+        "A Redis cache",
+        "PostGIS"
+      ],
+      "answer": 3,
+      "explain": "Consider PostGIS before adding a specialized geospatial system."
+    },
+    {
+      "id": "h23-23",
+      "topic": "Specialized Indexes",
+      "area": "Specialized Indexes",
+      "q": "One PostgreSQL query can combine full-text, JSONB and location filters.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "E.g. video posts near San Francisco that mention food and carry a tag."
+    },
+    {
+      "id": "h23-24",
+      "topic": "Indexes",
+      "area": "Query Optimization",
+      "q": "What does a covering index let a query skip?",
+      "options": [
+        "Writing to the WAL",
+        "Query planning",
+        "Locking the row",
+        "Fetching the table row"
+      ],
+      "answer": 3,
+      "explain": "All needed columns are in the index, so the table is never touched."
+    },
+    {
+      "id": "h23-25",
+      "topic": "Indexes",
+      "area": "Query Optimization",
+      "q": "Which clause adds extra columns to a covering index?",
+      "options": [
+        "WHERE",
+        "INCLUDE",
+        "PARTITION BY",
+        "FOR UPDATE"
+      ],
+      "answer": 1,
+      "explain": "E.g. ON posts(user_id) INCLUDE (title, created_at)."
+    },
+    {
+      "id": "h23-26",
+      "topic": "Indexes",
+      "area": "Query Optimization",
+      "q": "What's the cost of a covering index?",
+      "options": [
+        "Stale reads",
+        "No range queries",
+        "Slower writes",
+        "Weaker durability"
+      ],
+      "answer": 2,
+      "explain": "The index stores more columns, so it takes more space and each write does more work."
+    },
+    {
+      "id": "h23-27",
+      "topic": "Indexes",
+      "area": "Query Optimization",
+      "q": "Most queries only look up active users. Which index fits?",
+      "options": [
+        "Covering index",
+        "Partial index",
+        "GIN index",
+        "Index on every column"
+      ],
+      "answer": 1,
+      "explain": "Index only rows WHERE status = 'active': smaller and faster.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-28",
+      "topic": "Indexes",
+      "area": "Query Optimization",
+      "q": "A partial index is smaller because it skips rows that fail its condition.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Deleted or inactive rows are left out of the index."
+    },
+    {
+      "id": "h23-29",
+      "topic": "Performance Numbers",
+      "area": "Read Performance Limits",
+      "q": "Roughly how many simple indexed lookups can one core serve per second?",
+      "options": [
+        "Hundreds",
+        "Tens of millions",
+        "Tens of thousands",
+        "About ten"
+      ],
+      "answer": 2,
+      "explain": "Often 50k+ per core, far more than writes (about 5k inserts per core)."
+    },
+    {
+      "id": "h23-30",
+      "topic": "Performance Numbers",
+      "area": "Read Performance Limits",
+      "q": "Complex analytical queries with aggregations run at roughly how many per second?",
+      "options": [
+        "Hundreds to low thousands",
+        "Tens to hundreds of thousands",
+        "Low millions",
+        "Single digits"
+      ],
+      "answer": 0,
+      "explain": "Hundreds to low thousands per second per core: far slower than simple indexed lookups (often 50k+)."
+    },
+    {
+      "id": "h23-31",
+      "topic": "Performance Numbers",
+      "area": "Read Performance Limits",
+      "q": "Around what size do tables start getting unwieldy?",
+      "options": [
+        "100M rows",
+        "1M rows",
+        "10B rows",
+        "10K rows"
+      ],
+      "answer": 0,
+      "explain": "A rule of thumb for when to think about partitioning or sharding."
+    },
+    {
+      "id": "h23-32",
+      "topic": "Performance Numbers",
+      "area": "Read Performance Limits",
+      "q": "When does PostgreSQL performance drop sharply?",
+      "options": [
+        "CPU passes 50%",
+        "A table gets a third index",
+        "A replica is added",
+        "Working set exceeds RAM"
+      ],
+      "answer": 3,
+      "explain": "Memory is king: reads from RAM are far faster than from disk.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-33",
+      "topic": "Performance Numbers",
+      "area": "Read Performance Limits",
+      "q": "Reads are usually faster than writes because they need no WAL entries or index updates.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Writes do extra durable work that reads skip."
+    },
+    {
+      "id": "h23-34",
+      "topic": "Write Path",
+      "area": "Write Path",
+      "q": "When does a PostgreSQL commit become durable?",
+      "options": [
+        "When data pages are written",
+        "When a replica confirms",
+        "At the next checkpoint",
+        "When its WAL is on disk"
+      ],
+      "answer": 3,
+      "explain": "After a crash, the WAL is replayed to recover committed changes."
+    },
+    {
+      "id": "h23-35",
+      "topic": "Write Path",
+      "area": "Write Path",
+      "q": "What mainly sets commit latency?",
+      "options": [
+        "Query planning",
+        "WAL flush to disk",
+        "The background writer",
+        "Index scans"
+      ],
+      "answer": 1,
+      "explain": "The WAL flush is the synchronous step every commit waits for."
+    },
+    {
+      "id": "h23-36",
+      "topic": "Write Path",
+      "area": "Write Path",
+      "q": "Changed data pages must reach the data files before a commit returns.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Only the WAL must be flushed. Data pages are written later in batches."
+    },
+    {
+      "id": "h23-37",
+      "topic": "Write Path",
+      "area": "Write Path",
+      "q": "After a crash, how does PostgreSQL recover committed changes?",
+      "options": [
+        "Replays the WAL",
+        "Copies from a replica",
+        "Asks clients to resend",
+        "Restores last night's backup"
+      ],
+      "answer": 0,
+      "explain": "The WAL holds every committed change, even ones not yet in data files."
+    },
+    {
+      "id": "h23-38",
+      "topic": "Performance Numbers",
+      "area": "Write Throughput Limits",
+      "q": "Roughly how many simple inserts per second can one core handle?",
+      "options": [
+        "~50",
+        "~500,000",
+        "~5,000",
+        "~5 million"
+      ],
+      "answer": 2,
+      "explain": "About 5k per core on good, well-tuned hardware. Past that on one node, think sharding.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-39",
+      "topic": "Performance Numbers",
+      "area": "Write Throughput Limits",
+      "q": "Roughly how many updates that modify indexes per second per core?",
+      "options": [
+        "~50,000",
+        "~1,500",
+        "~100",
+        "~1 million"
+      ],
+      "answer": 1,
+      "explain": "About 1,000-2,000 per core. Index changes add work, so they trail plain inserts (~5k)."
+    },
+    {
+      "id": "h23-40",
+      "topic": "Scaling Writes",
+      "area": "Write Throughput Limits",
+      "q": "Which hardware limit most often caps write throughput?",
+      "options": [
+        "Disk I/O for the WAL",
+        "Network card speed",
+        "CPU cache size",
+        "GPU memory"
+      ],
+      "answer": 0,
+      "explain": "Every commit waits on the WAL flush to disk."
+    },
+    {
+      "id": "h23-41",
+      "topic": "Scaling Writes",
+      "area": "Write Throughput Limits",
+      "q": "Why put PgBouncer in front of PostgreSQL?",
+      "options": [
+        "To shard data",
+        "To pool connections",
+        "To cache results",
+        "To replicate writes"
+      ],
+      "answer": 1,
+      "explain": "It multiplexes many app connections onto fewer database connections."
+    },
+    {
+      "id": "h23-42",
+      "topic": "Scaling Writes",
+      "area": "Write Throughput Limits",
+      "q": "PostgreSQL forks a new OS process for each connection.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Hundreds of connections cost a lot of memory and context switching."
+    },
+    {
+      "id": "h23-43",
+      "topic": "Scaling Writes",
+      "area": "Write Throughput Limits",
+      "q": "You need 20k writes per second. What does that mean for PostgreSQL?",
+      "options": [
+        "Rule it out",
+        "Add read replicas",
+        "Raise the isolation level",
+        "Shard across nodes"
+      ],
+      "answer": 3,
+      "explain": "~5k/sec is a single-node figure. More writes means sharding, not a new database."
+    },
+    {
+      "id": "h23-44",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "What's the most common write-scaling answer in an interview?",
+      "options": [
+        "Vertical scaling",
+        "Batching",
+        "Read replicas",
+        "Sharding"
+      ],
+      "answer": 3,
+      "explain": "Spread writes over multiple PostgreSQL instances.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-45",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "What does vertical scaling mean for PostgreSQL writes?",
+      "options": [
+        "Faster disks, RAM, CPUs",
+        "Adding shards",
+        "Adding replicas",
+        "Queueing writes"
+      ],
+      "answer": 0,
+      "explain": "E.g. NVMe for the WAL and more RAM for the buffer cache. A fine start, rarely the headline."
+    },
+    {
+      "id": "h23-46",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "What's the risk of batching writes in server memory?",
+      "options": [
+        "Reads get slower",
+        "Lost batch on crash",
+        "Indexes break",
+        "Writes need more locks"
+      ],
+      "answer": 1,
+      "explain": "Buffered writes that aren't committed yet disappear on a crash."
+    },
+    {
+      "id": "h23-47",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "Which writes suit offloading to a queue?",
+      "options": [
+        "Payments",
+        "Analytics events",
+        "Account signups",
+        "Password changes"
+      ],
+      "answer": 1,
+      "explain": "Logs, metrics and \"last seen\" updates don't need to land right away."
+    },
+    {
+      "id": "h23-48",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "What's the most common way to partition a large table?",
+      "options": [
+        "By time range",
+        "At random",
+        "By row size",
+        "By column"
+      ],
+      "answer": 0,
+      "explain": "E.g. one posts partition per month, since new posts are written and read most."
+    },
+    {
+      "id": "h23-49",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "How does partitioning help writes?",
+      "options": [
+        "Per-partition indexes",
+        "It skips the WAL",
+        "It drops all indexes",
+        "It turns off constraints"
+      ],
+      "answer": 0,
+      "explain": "Sessions can also write to different partitions at the same time."
+    },
+    {
+      "id": "h23-50",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "Partitioning also helps reads of recent data, since only recent partitions are scanned.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "No need to wade through years of old rows."
+    },
+    {
+      "id": "h23-51",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "Old partitions are rarely read. What's a common move?",
+      "options": [
+        "Faster NVMe",
+        "Cheaper storage",
+        "More replicas",
+        "Extra indexes"
+      ],
+      "answer": 1,
+      "explain": "Keep recent partitions on fast disks and move old ones to cheap storage."
+    },
+    {
+      "id": "h23-52",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "Posts are almost always read by author. What's the shard key?",
+      "options": [
+        "created_at",
+        "user_id",
+        "like_count",
+        "content"
+      ],
+      "answer": 1,
+      "explain": "Shard on the column you query by most, so a user's posts live on one shard."
+    },
+    {
+      "id": "h23-53",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "Why keep all of a user's data on one shard?",
+      "options": [
+        "Balance by time",
+        "Speed up full-text",
+        "Single-shard reads",
+        "Cut WAL size"
+      ],
+      "answer": 2,
+      "explain": "Reads then hit one shard instead of a scatter-gather."
+    },
+    {
+      "id": "h23-54",
+      "topic": "Scaling Writes",
+      "area": "Write Optimizations",
+      "q": "PostgreSQL has built-in automatic sharding, like DynamoDB.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "You shard it yourself or use a service like Citus."
+    },
+    {
+      "id": "h23-55",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "What are the two main reasons to replicate PostgreSQL?",
+      "options": [
+        "Reads and availability",
+        "Write scaling and search",
+        "Backups and logging",
+        "Sharding and indexing"
+      ],
+      "answer": 0,
+      "explain": "Replicas serve reads and can take over if the primary fails.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-56",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "What is PostgreSQL's default replication mode?",
+      "options": [
+        "Synchronous",
+        "Multi-primary",
+        "None",
+        "Asynchronous"
+      ],
+      "answer": 3,
+      "explain": "The primary confirms right away and ships changes in the background."
+    },
+    {
+      "id": "h23-57",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "With async replication, what's the risk if the primary dies?",
+      "options": [
+        "Slower writes",
+        "Losing recent writes",
+        "Blocked reads",
+        "Broken indexes"
+      ],
+      "answer": 1,
+      "explain": "Writes not yet copied to a replica are lost on failover.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-58",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "With synchronous replication, the primary waits for...",
+      "options": [
+        "A replica's ack",
+        "Every client",
+        "The background writer",
+        "A checkpoint"
+      ],
+      "answer": 0,
+      "explain": "At least one replica must confirm before the commit returns."
+    },
+    {
+      "id": "h23-59",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Synchronous replication adds latency to every write.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The primary must wait for a replica's confirmation.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-60",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "What's a common hybrid setup?",
+      "options": [
+        "Only sync replicas",
+        "Two write primaries",
+        "Mix sync and async",
+        "No replicas, more shards"
+      ],
+      "answer": 2,
+      "explain": "A few sync replicas for durability, plus more async ones for read scaling."
+    },
+    {
+      "id": "h23-61",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "A user edits a profile, reloads, and sees the old version. Likely cause?",
+      "options": [
+        "A deadlock",
+        "Replication lag",
+        "A missing index",
+        "A full WAL"
+      ],
+      "answer": 1,
+      "explain": "The read hit a replica that hadn't caught up: a read-your-writes problem.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-62",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Read replicas also spread out write load.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "All writes still go to the single primary."
+    },
+    {
+      "id": "h23-63",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "When the primary fails, what does failover do?",
+      "options": [
+        "Sends writes to all replicas",
+        "Restores from backup",
+        "Promotes a replica",
+        "Waits for a repair"
+      ],
+      "answer": 2,
+      "explain": "Then apps are repointed to the new primary."
+    },
+    {
+      "id": "h23-64",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "In an interview you should explain how to configure failover by hand.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Managed services like RDS handle it. Knowing it exists and roughly how it works is enough."
+    },
+    {
+      "id": "h23-65",
+      "topic": "Transactions",
+      "area": "Transactions & Isolation",
+      "q": "What does a transaction guarantee?",
+      "options": [
+        "Fastest execution",
+        "Replicated writes",
+        "All or nothing",
+        "No locking"
+      ],
+      "answer": 2,
+      "explain": "Its operations all succeed or all fail together.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-66",
+      "topic": "Transactions",
+      "area": "Transactions & Isolation",
+      "q": "Saying \"PostgreSQL is ACID compliant\" is enough to cover consistency.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "You must explain how you'll use transactions, locks or isolation for your case."
+    },
+    {
+      "id": "h23-67",
+      "topic": "Transactions",
+      "area": "Transactions & Isolation",
+      "q": "Two bidders both read a $90 max under Read Committed. Why can a bad bid slip in?",
+      "options": [
+        "Check isn't atomic",
+        "The WAL was lost",
+        "An index was stale",
+        "A replica lagged"
+      ],
+      "answer": 0,
+      "explain": "Another transaction can commit between the read and the insert."
+    },
+    {
+      "id": "h23-68",
+      "topic": "Locking",
+      "area": "Transactions & Isolation",
+      "q": "Which clause locks the rows a SELECT reads?",
+      "options": [
+        "INCLUDE",
+        "FOR UPDATE",
+        "GROUP BY",
+        "ORDER BY"
+      ],
+      "answer": 1,
+      "explain": "Others trying to lock the same rows wait until you commit."
+    },
+    {
+      "id": "h23-69",
+      "topic": "Locking",
+      "area": "Transactions & Isolation",
+      "q": "You know exactly which row needs protecting. Which fix is preferred?",
+      "options": [
+        "Serializable isolation",
+        "Row-level locking",
+        "Read Committed",
+        "Async replication"
+      ],
+      "answer": 1,
+      "explain": "Lock just that row, e.g. the auction row, with FOR UPDATE."
+    },
+    {
+      "id": "h23-70",
+      "topic": "Isolation Levels",
+      "area": "Transactions & Isolation",
+      "q": "Under Serializable, what happens when two transactions conflict?",
+      "options": [
+        "Both commit",
+        "Both wait forever",
+        "They get merged",
+        "One rolls back"
+      ],
+      "answer": 3,
+      "explain": "The app must catch the failure and retry."
+    },
+    {
+      "id": "h23-71",
+      "topic": "Isolation Levels",
+      "area": "Transactions & Isolation",
+      "q": "When is Serializable the better choice over row locks?",
+      "options": [
+        "Unclear what to lock",
+        "Single-row updates",
+        "Read-only queries",
+        "Maximum throughput"
+      ],
+      "answer": 0,
+      "explain": "E.g. complex financial logic across many tables."
+    },
+    {
+      "id": "h23-72",
+      "topic": "Locking",
+      "area": "Transactions & Isolation",
+      "q": "Which error must row-level locking code be ready for?",
+      "options": [
+        "Dirty reads",
+        "Phantom reads",
+        "WAL corruption",
+        "Deadlocks"
+      ],
+      "answer": 3,
+      "explain": "Two transactions can each wait on a lock the other holds."
+    },
+    {
+      "id": "h23-73",
+      "topic": "Isolation Levels",
+      "area": "Transactions & Isolation",
+      "q": "What is PostgreSQL's default isolation level?",
+      "options": [
+        "Read Uncommitted",
+        "Repeatable Read",
+        "Serializable",
+        "Read Committed"
+      ],
+      "answer": 3,
+      "explain": "Each query sees data committed before that query began.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-74",
+      "topic": "Isolation Levels",
+      "area": "Transactions & Isolation",
+      "q": "Which anomaly can happen under Read Committed?",
+      "options": [
+        "Dirty reads",
+        "Non-repeatable reads",
+        "Lost commits",
+        "Half-applied transactions"
+      ],
+      "answer": 1,
+      "explain": "The same query can return different results within one transaction."
+    },
+    {
+      "id": "h23-75",
+      "topic": "Isolation Levels",
+      "area": "Transactions & Isolation",
+      "q": "PostgreSQL's Repeatable Read also prevents phantom reads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Stronger than the SQL standard requires, so you may not need Serializable."
+    },
+    {
+      "id": "h23-76",
+      "topic": "Isolation Levels",
+      "area": "Transactions & Isolation",
+      "q": "What does Repeatable Read give a transaction?",
+      "options": [
+        "A fresh view per query",
+        "One fixed snapshot",
+        "Whole-table locks",
+        "Uncommitted data"
+      ],
+      "answer": 1,
+      "explain": "Every query sees the snapshot taken when the transaction started."
+    },
+    {
+      "id": "h23-77",
+      "topic": "Isolation Levels",
+      "area": "Transactions & Isolation",
+      "q": "PostgreSQL's Read Uncommitted lets you see dirty reads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It behaves exactly like Read Committed, so no level in PostgreSQL shows dirty reads."
+    },
+    {
+      "id": "h23-78",
+      "topic": "Isolation Levels",
+      "area": "Transactions & Isolation",
+      "q": "What prevents dirty reads at every level in PostgreSQL?",
+      "options": [
+        "The WAL",
+        "GIN indexes",
+        "MVCC",
+        "PgBouncer"
+      ],
+      "answer": 2,
+      "explain": "Multiversion concurrency control only shows committed versions."
+    },
+    {
+      "id": "h23-79",
+      "topic": "Locking",
+      "area": "Transactions & Isolation",
+      "q": "How does optimistic concurrency control detect a conflict?",
+      "options": [
+        "A lock times out",
+        "The WAL flush fails",
+        "A replica disagrees",
+        "Version changed"
+      ],
+      "answer": 3,
+      "explain": "UPDATE ... WHERE version = old value; 0 rows means someone won first."
+    },
+    {
+      "id": "h23-80",
+      "topic": "Locking",
+      "area": "Transactions & Isolation",
+      "q": "Optimistic concurrency control suits workloads with frequent conflicts.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Frequent conflicts mean many retries and wasted work. OCC fits rare conflicts."
+    },
+    {
+      "id": "h23-81",
+      "topic": "Choosing PostgreSQL",
+      "area": "When to Use PostgreSQL",
+      "q": "What should be your default database in a design interview?",
+      "options": [
+        "Cassandra",
+        "MongoDB",
+        "Redis",
+        "PostgreSQL"
+      ],
+      "answer": 3,
+      "explain": "Start with it, then justify any deviation.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-82",
+      "topic": "Choosing PostgreSQL",
+      "area": "When to Use PostgreSQL",
+      "q": "Which system is a natural PostgreSQL fit?",
+      "options": [
+        "Huge telemetry ingest",
+        "Banking accounts",
+        "Active-active global writes",
+        "A pure key-value cache"
+      ],
+      "answer": 1,
+      "explain": "Strong consistency and relationships favor it. The others are reasons to look elsewhere."
+    },
+    {
+      "id": "h23-83",
+      "topic": "Choosing PostgreSQL",
+      "area": "When to Use PostgreSQL",
+      "q": "Starting with PostgreSQL and justifying a change beats starting with a niche database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Defaulting to PostgreSQL and naming a concrete reason to deviate is the stronger argument."
+    },
+    {
+      "id": "h23-84",
+      "topic": "Choosing PostgreSQL",
+      "area": "When to Use PostgreSQL",
+      "q": "Which PostgreSQL feature can often replace MongoDB?",
+      "options": [
+        "PostGIS",
+        "PgBouncer",
+        "JSONB",
+        "The WAL"
+      ],
+      "answer": 2,
+      "explain": "JSONB stores flexible, schemaless documents."
+    },
+    {
+      "id": "h23-85",
+      "topic": "Choosing PostgreSQL",
+      "area": "When to Use PostgreSQL",
+      "q": "Which reason, on its own, is weak for leaving PostgreSQL?",
+      "options": [
+        "Active-active regions",
+        "Scalability",
+        "Millions of writes/sec",
+        "Pure key-value access"
+      ],
+      "answer": 1,
+      "explain": "PostgreSQL handles significant scale with good design."
+    },
+    {
+      "id": "h23-86",
+      "topic": "Alternatives",
+      "area": "When to Consider Alternatives",
+      "q": "You need millions of event writes per second. What fits better?",
+      "options": [
+        "Cassandra",
+        "PostgreSQL with more indexes",
+        "Serializable PostgreSQL",
+        "More read replicas"
+      ],
+      "answer": 0,
+      "explain": "WAL and index work per write become an I/O bottleneck at that rate."
+    },
+    {
+      "id": "h23-87",
+      "topic": "Alternatives",
+      "area": "When to Consider Alternatives",
+      "q": "Why does PostgreSQL struggle with active-active multi-region writes?",
+      "options": [
+        "Single-primary design",
+        "No replication",
+        "No transactions",
+        "No JSON support"
+      ],
+      "answer": 0,
+      "explain": "One region must be the writer; multiple primaries create conflicts."
+    },
+    {
+      "id": "h23-88",
+      "topic": "Alternatives",
+      "area": "When to Consider Alternatives",
+      "q": "You need global writes with ACID across regions. Which database?",
+      "options": [
+        "Redis",
+        "CockroachDB",
+        "Elasticsearch",
+        "Memcached"
+      ],
+      "answer": 1,
+      "explain": "It's built for global ACID transactions."
+    },
+    {
+      "id": "h23-89",
+      "topic": "Alternatives",
+      "area": "When to Consider Alternatives",
+      "q": "Strictly key-value access that needs in-memory speed. What fits?",
+      "options": [
+        "PostgreSQL",
+        "Elasticsearch",
+        "PostGIS",
+        "Redis"
+      ],
+      "answer": 3,
+      "explain": "No joins or complex queries means PostgreSQL is overkill."
+    },
+    {
+      "id": "h23-90",
+      "topic": "Alternatives",
+      "area": "When to Consider Alternatives",
+      "q": "For pure key-value access, PostgreSQL's MVCC, WAL and query planner are overhead you don't need.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That's why Redis, DynamoDB or Cassandra fit those workloads."
+    },
+    {
+      "id": "h23-91",
+      "topic": "ACID & SQL",
+      "area": "Appendix: SQL Basics",
+      "q": "What does REFERENCES users(id) on posts.user_id create?",
+      "options": [
+        "A primary key",
+        "A GIN index",
+        "A foreign key",
+        "A partition"
+      ],
+      "answer": 2,
+      "explain": "PostgreSQL then rejects posts for users that don't exist."
+    },
+    {
+      "id": "h23-92",
+      "topic": "ACID & SQL",
+      "area": "Appendix: SQL Basics",
+      "q": "How do you model users liking posts?",
+      "options": [
+        "A column per post",
+        "A separate database",
+        "A partial index",
+        "A join table"
+      ],
+      "answer": 3,
+      "explain": "A likes table with (user_id, post_id) handles many-to-many."
+    },
+    {
+      "id": "h23-93",
+      "topic": "ACID & SQL",
+      "area": "Appendix: SQL Basics",
+      "q": "Storing a like count on the posts table is a form of denormalization.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It could be computed from the likes table but is kept for faster reads."
+    },
+    {
+      "id": "h23-94",
+      "topic": "ACID & SQL",
+      "area": "Appendix: SQL Basics",
+      "q": "GRANT and REVOKE belong to which SQL category?",
+      "options": [
+        "DDL",
+        "DML",
+        "DCL",
+        "TCL"
+      ],
+      "answer": 2,
+      "explain": "Data Control Language manages permissions."
+    },
+    {
+      "id": "h23-95",
+      "topic": "ACID & SQL",
+      "area": "Appendix: ACID",
+      "q": "Money leaves savings, then the server crashes before checking is credited. Which property protects you?",
+      "options": [
+        "Atomicity",
+        "Isolation",
+        "Durability",
+        "Replication"
+      ],
+      "answer": 0,
+      "explain": "The half-done transaction is rolled back.",
+      "level": "easy"
+    },
+    {
+      "id": "h23-96",
+      "topic": "ACID & SQL",
+      "area": "Appendix: ACID",
+      "q": "A CHECK (balance >= 0) rejects a transaction. Which property is this?",
+      "options": [
+        "Consistency",
+        "Atomicity",
+        "Isolation",
+        "Durability"
+      ],
+      "answer": 0,
+      "explain": "Transactions only move the database between valid states."
+    },
+    {
+      "id": "h23-97",
+      "topic": "ACID & SQL",
+      "area": "Appendix: ACID",
+      "q": "Consistency in ACID means the same as consistency in CAP.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "ACID: data follows its rules. CAP: every read sees the latest write."
+    },
+    {
+      "id": "h23-98",
+      "topic": "ACID & SQL",
+      "area": "Appendix: ACID",
+      "q": "What makes committed data survive a power cut?",
+      "options": [
+        "Row-level locks",
+        "GIN indexes",
+        "Write-ahead logging",
+        "Connection pooling"
+      ],
+      "answer": 2,
+      "explain": "The WAL is flushed to disk before the commit is confirmed."
+    },
+    {
+      "id": "h23-99",
+      "topic": "ACID & SQL",
+      "area": "Appendix: ACID",
+      "q": "What does setting synchronous_commit = off trade away?",
+      "options": [
+        "Isolation",
+        "Index space",
+        "Replication",
+        "Some durability"
+      ],
+      "answer": 3,
+      "explain": "Faster commits, but recent writes may be lost in a crash."
+    },
+    {
+      "id": "h23-100",
+      "topic": "ACID & SQL",
+      "area": "Appendix: ACID",
+      "q": "Which feature most clearly needs ACID?",
+      "options": [
+        "Bank transfers",
+        "Social media likes",
+        "Analytics events",
+        "Page view counts"
+      ],
+      "answer": 0,
+      "explain": "Money must never be lost or double-spent."
+    }
+  ]
+}

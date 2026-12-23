@@ -1,0 +1,1393 @@
+{
+  "book": "hi",
+  "chapter": 25,
+  "title": "Kafka",
+  "areas": [
+    "A Motivating Example",
+    "Terminology and Architecture",
+    "Messages and Partitioning",
+    "Append-Only Log and Offsets",
+    "Replication",
+    "Consuming Messages",
+    "When to Use Kafka",
+    "Scalability",
+    "Hot Partitions",
+    "Fault Tolerance and Durability",
+    "Producer Retries",
+    "Consumer Retries",
+    "Performance Optimizations",
+    "Retention Policies"
+  ],
+  "questions": [
+    {
+      "id": "h25-01",
+      "topic": "Basics",
+      "area": "A Motivating Example",
+      "q": "What do we call the process that writes events into Kafka?",
+      "options": [
+        "Producer",
+        "Consumer",
+        "Broker",
+        "Controller"
+      ],
+      "answer": 0,
+      "explain": "Producers write events; consumers read them downstream.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-02",
+      "topic": "Partitions",
+      "area": "A Motivating Example",
+      "q": "Events for each game must stay in order across many queue servers. How should you spread them?",
+      "options": [
+        "Randomly",
+        "By event time",
+        "Evenly by size",
+        "By game ID"
+      ],
+      "answer": 3,
+      "explain": "All events for one game land on the same partition, so they stay in order.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-03",
+      "topic": "Partitions",
+      "area": "A Motivating Example",
+      "q": "Spreading events randomly across queue servers keeps each game's events in order.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Random spreading mixes up order, e.g. a goal could show up before kickoff."
+    },
+    {
+      "id": "h25-04",
+      "topic": "Consumer Groups",
+      "area": "A Motivating Example",
+      "q": "What lets several consumers share the load so each event goes to just one of them?",
+      "options": [
+        "A topic",
+        "A replica",
+        "A consumer group",
+        "A bigger broker"
+      ],
+      "answer": 2,
+      "explain": "In a consumer group, each partition is read by one member, so work is split without overlap.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-05",
+      "topic": "Consumer Groups",
+      "area": "A Motivating Example",
+      "q": "Within one consumer group, how many members read a given partition?",
+      "options": [
+        "All of them",
+        "Two, for backup",
+        "None by default",
+        "Exactly one"
+      ],
+      "answer": 3,
+      "explain": "Each partition is assigned to exactly one consumer in the group."
+    },
+    {
+      "id": "h25-06",
+      "topic": "Consumer Groups",
+      "area": "A Motivating Example",
+      "q": "After a failure, Kafka's default delivery can make a consumer process the same message twice.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The default is at-least-once, so a crash can cause a message to be reprocessed."
+    },
+    {
+      "id": "h25-07",
+      "topic": "Basics",
+      "area": "A Motivating Example",
+      "q": "A soccer site and a basketball site should each see only their own events. What separates them?",
+      "options": [
+        "Separate topics",
+        "Separate offsets",
+        "Separate headers",
+        "Separate replicas"
+      ],
+      "answer": 0,
+      "explain": "Consumers subscribe to topics, so each site subscribes only to its sport's topic.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-08",
+      "topic": "Consumer Groups",
+      "area": "A Motivating Example",
+      "q": "A consumer group can split one message across several of its consumers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A message is never split; its partition belongs to one consumer in the group."
+    },
+    {
+      "id": "h25-09",
+      "topic": "Basics",
+      "area": "Terminology and Architecture",
+      "q": "What is a Kafka broker?",
+      "options": [
+        "A message format",
+        "A consumer library",
+        "A group of topics",
+        "A server"
+      ],
+      "answer": 3,
+      "explain": "Brokers are physical or virtual servers that store data and serve clients.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-10",
+      "topic": "Partitions",
+      "area": "Terminology and Architecture",
+      "q": "What is a Kafka partition?",
+      "options": [
+        "A copy of a topic",
+        "An ordered, append-only log",
+        "A group of brokers",
+        "A consumer's position"
+      ],
+      "answer": 1,
+      "explain": "A partition is an ordered, immutable sequence of messages that only grows at the end."
+    },
+    {
+      "id": "h25-11",
+      "topic": "Partitions",
+      "area": "Terminology and Architecture",
+      "q": "In Kafka, which is logical and which is physical: topic or partition?",
+      "options": [
+        "Topic logical, partition physical",
+        "Partition logical, topic physical",
+        "Both are logical",
+        "Both are physical"
+      ],
+      "answer": 0,
+      "explain": "A topic organizes data; partitions are where data actually lives and scales.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-12",
+      "topic": "Partitions",
+      "area": "Terminology and Architecture",
+      "q": "Why do partitions help Kafka scale?",
+      "options": [
+        "Parallel consumption",
+        "They compress messages",
+        "They replace replicas",
+        "They sort by time"
+      ],
+      "answer": 0,
+      "explain": "Different consumers can read different partitions at the same time."
+    },
+    {
+      "id": "h25-13",
+      "topic": "Basics",
+      "area": "Terminology and Architecture",
+      "q": "A Kafka topic can have only one producer.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Topics are multi-producer: zero, one or many producers can write to the same topic."
+    },
+    {
+      "id": "h25-14",
+      "topic": "Partitions",
+      "area": "Terminology and Architecture",
+      "q": "Different partitions of the same topic can live on different brokers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Spreading a topic's partitions over brokers is how a topic scales past one server."
+    },
+    {
+      "id": "h25-15",
+      "topic": "Basics",
+      "area": "Terminology and Architecture",
+      "q": "Who decides what data goes inside a Kafka message?",
+      "options": [
+        "The broker",
+        "The controller",
+        "A fixed Kafka format",
+        "The developer"
+      ],
+      "answer": 3,
+      "explain": "Kafka does not care what the bytes are; it just stores and serves them."
+    },
+    {
+      "id": "h25-16",
+      "topic": "Basics",
+      "area": "Terminology and Architecture",
+      "q": "What do you mainly gain by adding brokers to a cluster?",
+      "options": [
+        "Stronger ordering",
+        "Fewer partitions",
+        "Exactly-once delivery",
+        "More capacity"
+      ],
+      "answer": 3,
+      "explain": "More brokers means more storage and more clients served."
+    },
+    {
+      "id": "h25-17",
+      "topic": "Use Cases",
+      "area": "Terminology and Architecture",
+      "q": "What mainly differs between using Kafka as a queue and as a stream?",
+      "options": [
+        "The storage format",
+        "The broker software",
+        "Consumption pattern",
+        "Whether offsets exist"
+      ],
+      "answer": 2,
+      "explain": "Both use offsets; the difference is the consumption pattern (one worker per message vs. replayable, shared reads)."
+    },
+    {
+      "id": "h25-18",
+      "topic": "Use Cases",
+      "area": "Terminology and Architecture",
+      "q": "When Kafka is used as a stream, several consumer groups can read the same data independently.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each group tracks its own offsets, so all of them see every message."
+    },
+    {
+      "id": "h25-19",
+      "topic": "Partitions",
+      "area": "Messages and Partitioning",
+      "q": "Which field of a Kafka message decides its partition?",
+      "options": [
+        "Value",
+        "Key",
+        "Headers",
+        "Timestamp"
+      ],
+      "answer": 1,
+      "explain": "The key is hashed to pick the partition.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-20",
+      "topic": "Offsets",
+      "area": "Messages and Partitioning",
+      "q": "Within a partition, what defines message order?",
+      "options": [
+        "Timestamps",
+        "Key order",
+        "Offsets",
+        "Header values"
+      ],
+      "answer": 2,
+      "explain": "Order inside a partition comes from offsets, not from timestamps."
+    },
+    {
+      "id": "h25-21",
+      "topic": "Basics",
+      "area": "Messages and Partitioning",
+      "q": "All four fields of a Kafka message (key, value, timestamp, headers) are technically optional.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Even the key and value can be left out, though you almost always send a value."
+    },
+    {
+      "id": "h25-22",
+      "topic": "Basics",
+      "area": "Messages and Partitioning",
+      "q": "What are Kafka message headers used for?",
+      "options": [
+        "Choosing the partition",
+        "Holding the payload",
+        "Metadata",
+        "Setting the offset"
+      ],
+      "answer": 2,
+      "explain": "Headers are key-value pairs for metadata, much like HTTP headers."
+    },
+    {
+      "id": "h25-23",
+      "topic": "Partitions",
+      "area": "Messages and Partitioning",
+      "q": "A modern producer sends messages with no key. How are they spread?",
+      "options": [
+        "They are rejected",
+        "All go to partition 0",
+        "By hashing the value",
+        "Sticky: batch, then rotate"
+      ],
+      "answer": 3,
+      "explain": "The sticky partitioner fills a batch for one partition, then moves to the next."
+    },
+    {
+      "id": "h25-24",
+      "topic": "Partitions",
+      "area": "Messages and Partitioning",
+      "q": "Two messages both have the key order-42. What is guaranteed?",
+      "options": [
+        "Same timestamp",
+        "Different brokers",
+        "Same offset",
+        "Same partition"
+      ],
+      "answer": 3,
+      "explain": "The same key always hashes to the same partition, so the two stay in order."
+    },
+    {
+      "id": "h25-25",
+      "topic": "Partitions",
+      "area": "Messages and Partitioning",
+      "q": "How does a producer know which broker to send a message to?",
+      "options": [
+        "It asks every broker",
+        "Cluster metadata",
+        "DNS round-robin",
+        "A random pick"
+      ],
+      "answer": 1,
+      "explain": "Metadata maps each partition to its broker, so the producer sends straight to the right one."
+    },
+    {
+      "id": "h25-26",
+      "topic": "Replication",
+      "area": "Messages and Partitioning",
+      "q": "Which role maintains the partition-to-broker mapping?",
+      "options": [
+        "The producer",
+        "The controller",
+        "The consumer group",
+        "Follower replicas"
+      ],
+      "answer": 1,
+      "explain": "The controller is a role within the brokers that manages cluster metadata."
+    },
+    {
+      "id": "h25-27",
+      "topic": "Partitions",
+      "area": "Messages and Partitioning",
+      "q": "Kafka guarantees message order across all partitions of a topic.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Order is only guaranteed within a single partition."
+    },
+    {
+      "id": "h25-28",
+      "topic": "Offsets",
+      "area": "Append-Only Log and Offsets",
+      "q": "What does each Kafka partition behave like?",
+      "options": [
+        "A hash table",
+        "A B-tree",
+        "An in-memory cache",
+        "An append-only log"
+      ],
+      "answer": 3,
+      "explain": "Messages are only added at the end, which is why Kafka is called a distributed commit log.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-29",
+      "topic": "Offsets",
+      "area": "Append-Only Log and Offsets",
+      "q": "Kafka lets you edit a message in place after it is written.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Messages are immutable; they are removed later by retention or compaction, never changed."
+    },
+    {
+      "id": "h25-30",
+      "topic": "Retention",
+      "area": "Append-Only Log and Offsets",
+      "q": "How are old messages eventually removed from a partition?",
+      "options": [
+        "Consumers delete them",
+        "Retention or compaction",
+        "In-place updates",
+        "Producers overwrite them"
+      ],
+      "answer": 1,
+      "explain": "Retention policies and log compaction remove data; nothing is edited in place."
+    },
+    {
+      "id": "h25-31",
+      "topic": "Performance",
+      "area": "Append-Only Log and Offsets",
+      "q": "Why does writing only at the end of the log help speed?",
+      "options": [
+        "Smaller messages",
+        "Fewer disk seeks",
+        "No replication needed",
+        "Faster key hashing"
+      ],
+      "answer": 1,
+      "explain": "Sequential appends avoid seeks, a major storage bottleneck."
+    },
+    {
+      "id": "h25-32",
+      "topic": "Offsets",
+      "area": "Append-Only Log and Offsets",
+      "q": "What is an offset in Kafka?",
+      "options": [
+        "A log position",
+        "A broker ID",
+        "A message size",
+        "A retry delay"
+      ],
+      "answer": 0,
+      "explain": "Each message gets a sequential offset showing where it sits in its partition.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-33",
+      "topic": "Offsets",
+      "area": "Append-Only Log and Offsets",
+      "q": "Why do consumers commit offsets back to Kafka?",
+      "options": [
+        "To delete messages",
+        "To pick a partition",
+        "To resume later",
+        "To compress batches"
+      ],
+      "answer": 2,
+      "explain": "The committed offset tells a restarted consumer where to pick up."
+    },
+    {
+      "id": "h25-34",
+      "topic": "Durability",
+      "area": "Append-Only Log and Offsets",
+      "q": "What is Kafka's default delivery guarantee?",
+      "options": [
+        "At-most-once",
+        "Exactly-once",
+        "Best-effort only",
+        "At-least-once"
+      ],
+      "answer": 3,
+      "explain": "If a consumer crashes before committing, the message is read again after restart."
+    },
+    {
+      "id": "h25-35",
+      "topic": "Durability",
+      "area": "Append-Only Log and Offsets",
+      "q": "What does exactly-once delivery in Kafka require?",
+      "options": [
+        "A single partition",
+        "Idempotence + transactions",
+        "Setting acks=0",
+        "Auto-committing offsets"
+      ],
+      "answer": 1,
+      "explain": "It needs idempotent producers plus the transactional APIs; it is not on by default."
+    },
+    {
+      "id": "h25-36",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Which replica handles writes for a partition?",
+      "options": [
+        "The leader",
+        "Any follower",
+        "The controller",
+        "The nearest replica"
+      ],
+      "answer": 0,
+      "explain": "All writes go to the partition's leader replica.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-37",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "What do follower replicas normally do?",
+      "options": [
+        "Serve all writes",
+        "Assign partitions",
+        "Track consumer offsets",
+        "Copy the leader's data"
+      ],
+      "answer": 3,
+      "explain": "Followers passively replicate the leader so they can take over if it fails."
+    },
+    {
+      "id": "h25-38",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "By default, consumers read from a partition's leader replica.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Leaders serve reads by default; newer Kafka (2.4+) can also let consumers read from followers."
+    },
+    {
+      "id": "h25-39",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "The broker holding a partition's leader dies. What happens?",
+      "options": [
+        "An in-sync follower takes over",
+        "The partition is deleted",
+        "Producers elect a leader",
+        "Writes wait for that broker"
+      ],
+      "answer": 0,
+      "explain": "A fully synced follower is promoted, keeping downtime and data loss small."
+    },
+    {
+      "id": "h25-40",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Who picks the new leader after a broker fails?",
+      "options": [
+        "The producer",
+        "The controller",
+        "The consumer group",
+        "The oldest follower"
+      ],
+      "answer": 1,
+      "explain": "The controller watches broker health and reassigns leadership."
+    },
+    {
+      "id": "h25-41",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Replicas of the same partition should sit on different brokers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Followers live on other brokers; copies on one broker would all die together."
+    },
+    {
+      "id": "h25-42",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Why does Kafka spread partition leaders across brokers?",
+      "options": [
+        "To keep global order",
+        "To balance load",
+        "To need fewer partitions",
+        "To avoid offsets"
+      ],
+      "answer": 1,
+      "explain": "Leaders do the work, so spreading them keeps any single broker from being overloaded."
+    },
+    {
+      "id": "h25-43",
+      "topic": "Consumer Groups",
+      "area": "Consuming Messages",
+      "q": "How do Kafka consumers get new messages?",
+      "options": [
+        "They poll the broker",
+        "The broker pushes them",
+        "Producers send directly",
+        "The controller forwards them"
+      ],
+      "answer": 0,
+      "explain": "Kafka is pull-based: consumers ask for messages at a pace they control.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-44",
+      "topic": "Consumer Groups",
+      "area": "Consuming Messages",
+      "q": "Kafka's pull model makes consumer failure handling harder.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Kafka chose pull on purpose: it simplifies failure handling and lets slow consumers set their own pace."
+    },
+    {
+      "id": "h25-45",
+      "topic": "Consumer Groups",
+      "area": "Consuming Messages",
+      "q": "Which is a benefit of Kafka's pull model?",
+      "options": [
+        "Slow consumers aren't flooded",
+        "Lower storage use",
+        "Order across partitions",
+        "No offsets needed"
+      ],
+      "answer": 0,
+      "explain": "Pull lets each consumer read at its own rate, and it also makes batching and failure handling simpler."
+    },
+    {
+      "id": "h25-46",
+      "topic": "Consumer Groups",
+      "area": "Consuming Messages",
+      "q": "With pull-based consumption, each consumer controls its own read rate.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A consumer only gets more messages when it asks, so it cannot be overwhelmed."
+    },
+    {
+      "id": "h25-47",
+      "topic": "Use Cases",
+      "area": "When to Use Kafka",
+      "q": "Video transcoding after upload can happen later. Which fits best?",
+      "options": [
+        "A synchronous call",
+        "A read replica",
+        "A message queue",
+        "A CDN cache"
+      ],
+      "answer": 2,
+      "explain": "Put a link to the video on a topic and let workers transcode when they have capacity.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-48",
+      "topic": "Use Cases",
+      "area": "When to Use Kafka",
+      "q": "A virtual waiting room must admit users in arrival order. What does Kafka provide here?",
+      "options": [
+        "Blob storage",
+        "Full-text search",
+        "SQL joins",
+        "Ordered processing"
+      ],
+      "answer": 3,
+      "explain": "Messages in one partition are processed in the order they arrived."
+    },
+    {
+      "id": "h25-49",
+      "topic": "Use Cases",
+      "area": "When to Use Kafka",
+      "q": "Producers outpace consumers, and one service must not take down another. What does Kafka give you?",
+      "options": [
+        "Decoupling",
+        "Lower per-call latency",
+        "Strong consistency",
+        "Schema validation"
+      ],
+      "answer": 0,
+      "explain": "The topic buffers the gap so producer and consumer scale independently."
+    },
+    {
+      "id": "h25-50",
+      "topic": "Use Cases",
+      "area": "When to Use Kafka",
+      "q": "Ad clicks must be aggregated in real time. How should Kafka be used?",
+      "options": [
+        "As a nightly batch store",
+        "As a relational join",
+        "As a stream",
+        "As a cache"
+      ],
+      "answer": 2,
+      "explain": "Continuous, immediate processing of incoming events is the stream use case."
+    },
+    {
+      "id": "h25-51",
+      "topic": "Use Cases",
+      "area": "When to Use Kafka",
+      "q": "Live comments must reach many consumers at once. Which Kafka use fits?",
+      "options": [
+        "Single-consumer queue",
+        "Dead letter queue",
+        "Log compaction",
+        "Pub/sub stream"
+      ],
+      "answer": 3,
+      "explain": "With pub/sub, many consumer groups each receive every comment."
+    },
+    {
+      "id": "h25-52",
+      "topic": "Use Cases",
+      "area": "When to Use Kafka",
+      "q": "In queue mode, Kafka deletes a message as soon as a consumer reads it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is \"consumed\" for that group, but Kafka keeps it until the retention policy removes it."
+    },
+    {
+      "id": "h25-53",
+      "topic": "Use Cases",
+      "area": "When to Use Kafka",
+      "q": "Kafka can replay a stream from an earlier point in the log.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The log is retained, so a consumer can rewind its offset and read again."
+    },
+    {
+      "id": "h25-54",
+      "topic": "Scaling",
+      "area": "Scalability",
+      "q": "What is the recommended maximum size for a Kafka message?",
+      "options": [
+        "Under 1 KB",
+        "Under 1 MB",
+        "Under 100 MB",
+        "Under 1 GB"
+      ],
+      "answer": 1,
+      "explain": "There is no hard limit (message.max.bytes), but under 1 MB keeps memory and network use healthy.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-55",
+      "topic": "Scaling",
+      "area": "Scalability",
+      "q": "Uploaded videos need async processing. What should go into Kafka?",
+      "options": [
+        "The full video file",
+        "Every video chunk",
+        "An S3 link to the video",
+        "The transcoded output"
+      ],
+      "answer": 2,
+      "explain": "Store the video in S3 and send a small message that points to it."
+    },
+    {
+      "id": "h25-56",
+      "topic": "Scaling",
+      "area": "Scalability",
+      "q": "Kafka is a good place to store large files like videos.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Kafka is not a database or file store; keep messages small and put blobs in S3."
+    },
+    {
+      "id": "h25-57",
+      "topic": "Scaling",
+      "area": "Scalability",
+      "q": "Roughly how many messages per second can one good Kafka broker handle?",
+      "options": [
+        "About 1,000",
+        "About 1 million",
+        "About 10,000",
+        "About 1 billion"
+      ],
+      "answer": 1,
+      "explain": "A rough estimate is up to 1M messages/sec per broker, depending on size and hardware."
+    },
+    {
+      "id": "h25-58",
+      "topic": "Scaling",
+      "area": "Scalability",
+      "q": "Roughly how much data can one good Kafka broker store?",
+      "options": [
+        "About 1 GB",
+        "About 1 TB",
+        "About 10 GB",
+        "About 1 PB"
+      ],
+      "answer": 1,
+      "explain": "A rough estimate is around 1 TB per broker on good hardware."
+    },
+    {
+      "id": "h25-59",
+      "topic": "Scaling",
+      "area": "Scalability",
+      "q": "You need 200K small messages per second and 100 GB of storage. Do you need to discuss scaling Kafka?",
+      "options": [
+        "Yes, many brokers",
+        "Yes, more topics",
+        "Likely not",
+        "Switch to a database"
+      ],
+      "answer": 2,
+      "explain": "That fits within one broker's rough limits (about 1M msgs/sec, 1 TB), so scaling is not the main topic."
+    },
+    {
+      "id": "h25-60",
+      "topic": "Scaling",
+      "area": "Scalability",
+      "q": "You add brokers, but load does not spread to them. What is the likely cause?",
+      "options": [
+        "Too many consumers",
+        "Messages too small",
+        "Too few partitions",
+        "Retention too long"
+      ],
+      "answer": 2,
+      "explain": "New brokers only help if topics have enough partitions to place on them."
+    },
+    {
+      "id": "h25-61",
+      "topic": "Partitions",
+      "area": "Scalability",
+      "q": "How does Kafka pick a partition for a keyed message?",
+      "options": [
+        "key % brokers",
+        "hash(key) % partitions",
+        "timestamp % partitions",
+        "A random partition"
+      ],
+      "answer": 1,
+      "explain": "The key is hashed and taken modulo the number of partitions."
+    },
+    {
+      "id": "h25-101",
+      "topic": "Partitions",
+      "area": "Scalability",
+      "q": "To scale one busy topic, you increase its number of partitions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "You usually scale topics, not the whole cluster. More partitions let a topic spread over more brokers."
+    },
+    {
+      "id": "h25-63",
+      "topic": "Scaling",
+      "area": "Scalability",
+      "q": "What should be the main focus when scaling Kafka in an interview?",
+      "options": [
+        "Partitioning strategy",
+        "Broker hardware",
+        "Message format",
+        "Retention length"
+      ],
+      "answer": 0,
+      "explain": "Choosing the key decides how evenly load spreads; managed services handle much of the rest."
+    },
+    {
+      "id": "h25-64",
+      "topic": "Hot Partitions",
+      "area": "Hot Partitions",
+      "q": "What is a hot partition?",
+      "options": [
+        "A partition with no leader",
+        "An empty partition",
+        "A partition being compacted",
+        "An overloaded partition"
+      ],
+      "answer": 3,
+      "explain": "One partition gets far more traffic than the rest, usually because of a popular key.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-65",
+      "topic": "Hot Partitions",
+      "area": "Hot Partitions",
+      "q": "Clicks are keyed by ad ID, and one ad goes viral. What happens?",
+      "options": [
+        "All partitions slow evenly",
+        "Messages are dropped",
+        "One partition overloads",
+        "Replication stops"
+      ],
+      "answer": 2,
+      "explain": "Every click for that ad hashes to the same partition, so it becomes hot."
+    },
+    {
+      "id": "h25-66",
+      "topic": "Hot Partitions",
+      "area": "Hot Partitions",
+      "q": "Order does not matter and one key is hot. What is the simplest fix?",
+      "options": [
+        "Add more replicas",
+        "Send without a key",
+        "Raise retention",
+        "Use acks=all"
+      ],
+      "answer": 1,
+      "explain": "Without a key, the default partitioner spreads messages roughly evenly."
+    },
+    {
+      "id": "h25-67",
+      "topic": "Hot Partitions",
+      "area": "Hot Partitions",
+      "q": "What is the main downside of salting a hot key with a random suffix?",
+      "options": [
+        "More disk seeks",
+        "Lost messages",
+        "No replication",
+        "Harder aggregation"
+      ],
+      "answer": 3,
+      "explain": "One ad's events now sit in several partitions, so consumers must combine them."
+    },
+    {
+      "id": "h25-68",
+      "topic": "Hot Partitions",
+      "area": "Hot Partitions",
+      "q": "Which key best spreads a viral ad's clicks?",
+      "options": [
+        "ad_id alone",
+        "ad_id + region",
+        "advertiser_id",
+        "campaign_id"
+      ],
+      "answer": 1,
+      "explain": "A compound key splits one ad across partitions; the others group even more traffic together."
+    },
+    {
+      "id": "h25-69",
+      "topic": "Hot Partitions",
+      "area": "Hot Partitions",
+      "q": "Sending messages without a key keeps related messages in order.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Without a key, related messages can land on different partitions, so their order is lost."
+    },
+    {
+      "id": "h25-70",
+      "topic": "Hot Partitions",
+      "area": "Hot Partitions",
+      "q": "The producer slows down when partition lag gets too high. What is this?",
+      "options": [
+        "Back pressure",
+        "Salting",
+        "Compaction",
+        "Rebalancing"
+      ],
+      "answer": 0,
+      "explain": "Back pressure slows the source so the hot partition can catch up."
+    },
+    {
+      "id": "h25-71",
+      "topic": "Hot Partitions",
+      "area": "Hot Partitions",
+      "q": "A good partition key spreads messages evenly across partitions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Even spread avoids hot partitions and maximizes parallelism.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-72",
+      "topic": "Durability",
+      "area": "Fault Tolerance and Durability",
+      "q": "Which producer setting gives the strongest durability?",
+      "options": [
+        "acks=1",
+        "acks=all",
+        "acks=0",
+        "retries=0"
+      ],
+      "answer": 1,
+      "explain": "acks=all waits until every in-sync replica has the message.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-73",
+      "topic": "Durability",
+      "area": "Fault Tolerance and Durability",
+      "q": "With acks=all, when is a write acknowledged?",
+      "options": [
+        "The leader has it",
+        "A consumer has read it",
+        "The producer has buffered it",
+        "All in-sync replicas have it"
+      ],
+      "answer": 3,
+      "explain": "Waiting for all ISR members means a single broker loss cannot lose the write."
+    },
+    {
+      "id": "h25-74",
+      "topic": "Replication",
+      "area": "Fault Tolerance and Durability",
+      "q": "What does a replication factor of 3 mean?",
+      "options": [
+        "3 leaders per partition",
+        "3 partitions per topic",
+        "1 leader + 2 followers",
+        "3 consumers per group"
+      ],
+      "answer": 2,
+      "explain": "It is the total number of copies of each partition."
+    },
+    {
+      "id": "h25-75",
+      "topic": "Replication",
+      "area": "Fault Tolerance and Durability",
+      "q": "Replication factor is 3 and one broker fails. How many copies of its partitions remain?",
+      "options": [
+        "1",
+        "2",
+        "0",
+        "3"
+      ],
+      "answer": 1,
+      "explain": "3 copies minus the lost one leaves 2, and a follower can be promoted to leader."
+    },
+    {
+      "id": "h25-76",
+      "topic": "Durability",
+      "area": "Fault Tolerance and Durability",
+      "q": "A whole-Kafka outage is a more realistic interview concern than a consumer failure.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Kafka is usually treated as always available; a consumer going down is far more likely."
+    },
+    {
+      "id": "h25-77",
+      "topic": "Offsets",
+      "area": "Fault Tolerance and Durability",
+      "q": "A consumer restarts after a crash. Where does it resume reading?",
+      "options": [
+        "Its last committed offset",
+        "The newest message",
+        "The start of the log",
+        "A random offset"
+      ],
+      "answer": 0,
+      "explain": "It reads its committed offset from Kafka and continues from there."
+    },
+    {
+      "id": "h25-78",
+      "topic": "Consumer Groups",
+      "area": "Fault Tolerance and Durability",
+      "q": "A consumer in a group dies. What does Kafka do?",
+      "options": [
+        "Pauses the topic",
+        "Rebalances its partitions",
+        "Deletes its messages",
+        "Waits for it to return"
+      ],
+      "answer": 1,
+      "explain": "Its partitions are reassigned to the remaining consumers."
+    },
+    {
+      "id": "h25-79",
+      "topic": "Offsets",
+      "area": "Fault Tolerance and Durability",
+      "q": "A crawler commits the offset, then crashes before saving the HTML. What happens to that URL?",
+      "options": [
+        "It is skipped",
+        "It is processed twice",
+        "Kafka retries it",
+        "It moves to a DLQ"
+      ],
+      "answer": 0,
+      "explain": "The offset says \"done\", so after restart the consumer moves past it and the page is never saved."
+    },
+    {
+      "id": "h25-80",
+      "topic": "Offsets",
+      "area": "Fault Tolerance and Durability",
+      "q": "When should a crawler consumer commit its offset?",
+      "options": [
+        "After the HTML is stored",
+        "Before downloading",
+        "As soon as it reads",
+        "On a fixed hourly timer"
+      ],
+      "answer": 0,
+      "explain": "Commit only once the work is safely saved, so a crash causes a redo, not a loss."
+    },
+    {
+      "id": "h25-81",
+      "topic": "Offsets",
+      "area": "Fault Tolerance and Durability",
+      "q": "Why keep each consumer's work small?",
+      "options": [
+        "Smaller offsets",
+        "Fewer partitions",
+        "Less rework",
+        "Stronger ordering"
+      ],
+      "answer": 2,
+      "explain": "The more work per message, the more is repeated when a consumer fails before committing."
+    },
+    {
+      "id": "h25-82",
+      "topic": "Offsets",
+      "area": "Fault Tolerance and Durability",
+      "q": "Committing offsets after processing can cause some messages to be processed twice.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A crash between processing and committing means the message is read again (at-least-once)."
+    },
+    {
+      "id": "h25-83",
+      "topic": "Retries",
+      "area": "Producer Retries",
+      "q": "A producer's send fails from a brief network blip. What helps?",
+      "options": [
+        "Bigger messages",
+        "Setting acks=0",
+        "Fewer partitions",
+        "Automatic retries"
+      ],
+      "answer": 3,
+      "explain": "Producers can retry on transient errors like network issues or an unavailable broker.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-84",
+      "topic": "Retries",
+      "area": "Producer Retries",
+      "q": "Why enable the idempotent producer when retries are on?",
+      "options": [
+        "To avoid duplicates",
+        "To batch faster",
+        "To shrink messages",
+        "To order consumers"
+      ],
+      "answer": 0,
+      "explain": "If a send worked but the ack was lost, a retry would otherwise write the message twice."
+    },
+    {
+      "id": "h25-85",
+      "topic": "Retries",
+      "area": "Producer Retries",
+      "q": "Producer retries without idempotence can write the same message twice.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The producer may wrongly think a send failed and resend it; idempotence prevents the duplicate."
+    },
+    {
+      "id": "h25-86",
+      "topic": "Retries",
+      "area": "Producer Retries",
+      "q": "Which failures are producer retries meant for?",
+      "options": [
+        "Malformed payloads",
+        "Consumer bugs",
+        "Transient failures",
+        "Wrong topic names"
+      ],
+      "answer": 2,
+      "explain": "Retries help with temporary issues like network blips or a broker briefly down."
+    },
+    {
+      "id": "h25-87",
+      "topic": "Retries",
+      "area": "Consumer Retries",
+      "q": "Kafka has built-in consumer retries out of the box.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Kafka does not; you build retry logic yourself (AWS SQS has it built in)."
+    },
+    {
+      "id": "h25-88",
+      "topic": "Retries",
+      "area": "Consumer Retries",
+      "q": "A message keeps failing in a consumer. What is a common Kafka pattern?",
+      "options": [
+        "Block the partition",
+        "Delete the topic",
+        "Move it to a retry topic",
+        "Raise retention"
+      ],
+      "answer": 2,
+      "explain": "A separate retry topic and consumer let you retry without stalling the main consumer."
+    },
+    {
+      "id": "h25-89",
+      "topic": "Retries",
+      "area": "Consumer Retries",
+      "q": "Where do messages go after too many failed retries?",
+      "options": [
+        "Back to the producer",
+        "The leader replica",
+        "A compacted topic",
+        "A dead letter queue"
+      ],
+      "answer": 3,
+      "explain": "A DLQ stores failed messages so you can investigate them later.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-90",
+      "topic": "Retries",
+      "area": "Consumer Retries",
+      "q": "Why might a web crawler use SQS instead of Kafka?",
+      "options": [
+        "Higher throughput",
+        "Built-in retries and DLQ",
+        "Ordered partitions",
+        "Replayable logs"
+      ],
+      "answer": 1,
+      "explain": "SQS provides retries and dead letter queues without custom code."
+    },
+    {
+      "id": "h25-91",
+      "topic": "Retries",
+      "area": "Consumer Retries",
+      "q": "Why handle retries with a separate consumer?",
+      "options": [
+        "Fewer partitions",
+        "Main consumer keeps moving",
+        "Stronger ordering",
+        "Smaller messages"
+      ],
+      "answer": 1,
+      "explain": "Failed messages are retried elsewhere, so they do not hold up the main flow."
+    },
+    {
+      "id": "h25-92",
+      "topic": "Performance",
+      "area": "Performance Optimizations",
+      "q": "Sending many messages in one send() call is called what?",
+      "options": [
+        "Salting",
+        "Compaction",
+        "Batching",
+        "Rebalancing"
+      ],
+      "answer": 2,
+      "explain": "Batching cuts per-message network overhead.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-93",
+      "topic": "Performance",
+      "area": "Performance Optimizations",
+      "q": "Which is a compression option Kafka supports?",
+      "options": [
+        "SHA-256",
+        "Base64",
+        "AES",
+        "Snappy"
+      ],
+      "answer": 3,
+      "explain": "Kafka supports GZIP, Snappy and LZ4 compression. The others are hashing, encoding and encryption."
+    },
+    {
+      "id": "h25-94",
+      "topic": "Performance",
+      "area": "Performance Optimizations",
+      "q": "How does compression raise Kafka throughput?",
+      "options": [
+        "Fewer partitions",
+        "Better ordering",
+        "Less data to send",
+        "It skips replication"
+      ],
+      "answer": 2,
+      "explain": "Compressed messages take less network and disk, so more fit per second."
+    },
+    {
+      "id": "h25-95",
+      "topic": "Performance",
+      "area": "Performance Optimizations",
+      "q": "What usually has the biggest impact on Kafka performance?",
+      "options": [
+        "Compression type",
+        "Partition key choice",
+        "Header size",
+        "Client language"
+      ],
+      "answer": 1,
+      "explain": "An even key spread maximizes parallelism; start any performance talk there."
+    },
+    {
+      "id": "h25-96",
+      "topic": "Performance",
+      "area": "Performance Optimizations",
+      "q": "Kafka producers batch messages before sending them over the network.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Producers naturally group messages to reduce network overhead."
+    },
+    {
+      "id": "h25-97",
+      "topic": "Retention",
+      "area": "Retention Policies",
+      "q": "What is Kafka's default message retention?",
+      "options": [
+        "1 day",
+        "30 days",
+        "Forever",
+        "7 days"
+      ],
+      "answer": 3,
+      "explain": "By default, topics keep messages for 7 days.",
+      "level": "easy"
+    },
+    {
+      "id": "h25-98",
+      "topic": "Retention",
+      "area": "Retention Policies",
+      "q": "Which settings control how long Kafka keeps messages?",
+      "options": [
+        "acks and retries",
+        "message.max.bytes",
+        "compression.type",
+        "retention.ms and retention.bytes"
+      ],
+      "answer": 3,
+      "explain": "Retention can be limited by time (retention.ms) or by size (retention.bytes)."
+    },
+    {
+      "id": "h25-99",
+      "topic": "Retention",
+      "area": "Retention Policies",
+      "q": "What is the main cost of raising Kafka retention a lot?",
+      "options": [
+        "Weaker ordering",
+        "More storage",
+        "Fewer partitions",
+        "Lost messages"
+      ],
+      "answer": 1,
+      "explain": "Keeping data longer uses more disk and can affect performance."
+    },
+    {
+      "id": "h25-100",
+      "topic": "Retention",
+      "area": "Retention Policies",
+      "q": "You can raise a topic's retention to keep messages longer than the default.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Retention is configurable, so a system can keep messages for longer when needed."
+    }
+  ]
+}

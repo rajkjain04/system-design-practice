@@ -1,0 +1,1397 @@
+{
+  "book": "hi",
+  "chapter": 24,
+  "title": "Redis",
+  "areas": [
+    "Redis Basics",
+    "Commands",
+    "Infrastructure Configurations",
+    "Performance",
+    "Redis as a Cache",
+    "Distributed Lock",
+    "Leaderboards",
+    "Rate Limiting",
+    "Proximity Search",
+    "Event Sourcing (Streams)",
+    "Pub/Sub",
+    "Roll Your Own Pub/Sub",
+    "Hot Key Issues",
+    "When Not to Use Redis"
+  ],
+  "questions": [
+    {
+      "id": "h24-01",
+      "topic": "Basics",
+      "area": "Redis Basics",
+      "q": "How does Redis execute the commands it receives?",
+      "options": [
+        "In parallel across all CPU cores",
+        "Through a query planner and optimizer",
+        "One at a time on a single thread",
+        "In batches flushed to disk"
+      ],
+      "answer": 2,
+      "explain": "Redis runs commands one by one on one thread. That keeps it fast and easy to reason about.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-02",
+      "topic": "Basics",
+      "area": "Redis Basics",
+      "q": "Why doesn't Redis need locks while executing commands?",
+      "options": [
+        "Every key has its own mutex",
+        "Writes go to disk before memory",
+        "Clients lock keys before writing",
+        "Only one command runs at a time"
+      ],
+      "answer": 3,
+      "explain": "With a single thread running commands in order, no two commands ever touch data at the same moment."
+    },
+    {
+      "id": "h24-03",
+      "topic": "Basics",
+      "area": "Redis Basics",
+      "q": "Newer Redis versions use extra threads for I/O, but commands still execute one at a time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Background work and I/O can use other threads; the model to keep is one command at a time, in order."
+    },
+    {
+      "id": "h24-04",
+      "topic": "Basics",
+      "area": "Redis Basics",
+      "q": "Where does Redis keep its data while serving requests?",
+      "options": [
+        "On SSD with an index in memory",
+        "In memory",
+        "In B-trees on disk",
+        "In an external object store"
+      ],
+      "answer": 1,
+      "explain": "Redis is an in-memory store, which is where its speed comes from.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-05",
+      "topic": "Persistence",
+      "area": "Redis Basics",
+      "q": "Redis uses only RDB snapshots. What does a crash lose?",
+      "options": [
+        "Nothing at all",
+        "Writes since the last snapshot",
+        "About one second of writes",
+        "Only writes not yet acknowledged"
+      ],
+      "answer": 1,
+      "explain": "RDB saves periodic snapshots, so anything written after the latest one is gone.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-06",
+      "topic": "Persistence",
+      "area": "Redis Basics",
+      "q": "With default AOF settings, how much acknowledged data can a crash lose?",
+      "options": [
+        "Nothing at all",
+        "Everything since the last snapshot",
+        "Only writes still on replicas",
+        "Up to about one second of writes"
+      ],
+      "answer": 3,
+      "explain": "AOF logs every write but fsyncs once per second by default, so up to a second of acknowledged writes can vanish."
+    },
+    {
+      "id": "h24-07",
+      "topic": "Persistence",
+      "area": "Redis Basics",
+      "q": "Most Redis deployments set AOF to fsync on every write.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Few do: fsync on every write gives up the speed people choose Redis for."
+    },
+    {
+      "id": "h24-08",
+      "topic": "Persistence",
+      "area": "Redis Basics",
+      "q": "You want Redis-style data structures but need writes to be durable on disk. What fits?",
+      "options": [
+        "Redis with hourly RDB snapshots",
+        "Redis with extra async replicas",
+        "A store like AWS MemoryDB",
+        "Redis with eviction turned off"
+      ],
+      "answer": 2,
+      "explain": "Alternatives like AWS MemoryDB trade a little speed for real disk durability. Snapshots and async replicas can still lose writes."
+    },
+    {
+      "id": "h24-09",
+      "topic": "Basics",
+      "area": "Redis Basics",
+      "q": "Which best describes Redis's data model?",
+      "options": [
+        "Tables of rows and columns",
+        "Documents queryable by any field",
+        "A graph of nodes and edges",
+        "String keys to data structures"
+      ],
+      "answer": 3,
+      "explain": "Redis is a key-value store: keys are strings and values can be hashes, lists, sorted sets and so on.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-10",
+      "topic": "Basics",
+      "area": "Redis Basics",
+      "q": "Which Redis data structure works like a priority queue?",
+      "options": [
+        "List",
+        "Sorted set",
+        "Hash",
+        "HyperLogLog"
+      ],
+      "answer": 1,
+      "explain": "A sorted set keeps members ordered by score, so it behaves like a priority queue.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-11",
+      "topic": "Basics",
+      "area": "Commands",
+      "q": "Which command adds an element to a Redis set?",
+      "options": [
+        "SADD",
+        "SCARD",
+        "SMEMBERS",
+        "SISMEMBER"
+      ],
+      "answer": 0,
+      "explain": "SADD adds; SCARD counts, SMEMBERS lists and SISMEMBER checks membership.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-12",
+      "topic": "Basics",
+      "area": "Commands",
+      "q": "What does SCARD return for a Redis set?",
+      "options": [
+        "All of its members",
+        "How many elements it has",
+        "Whether a member exists",
+        "The most recent member"
+      ],
+      "answer": 1,
+      "explain": "SCARD gives the set's cardinality, its number of elements."
+    },
+    {
+      "id": "h24-13",
+      "topic": "Basics",
+      "area": "Commands",
+      "q": "Redis commands travel over the wire close to how you would type them.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Its simple protocol, RESP, sends commands and arguments almost as typed, which is why the CLI feels so direct."
+    },
+    {
+      "id": "h24-14",
+      "topic": "Basics",
+      "area": "Commands",
+      "q": "After SET foo 1, running INCR foo returns 2.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "INCR adds one to the integer stored at the key and returns the new value.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-15",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "How many hash slots does a Redis cluster split keys into?",
+      "options": [
+        "16,384",
+        "1,024",
+        "65,536",
+        "256"
+      ],
+      "answer": 0,
+      "explain": "Every key hashes to one of 16,384 slots, and each slot is owned by one node.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-16",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "In a Redis cluster, what decides which node stores a key?",
+      "options": [
+        "Which node has the most free memory",
+        "A central query router",
+        "The order keys were written",
+        "The hash slot the key maps to"
+      ],
+      "answer": 3,
+      "explain": "The key hashes to a slot and the slot is assigned to a node. That is how Redis shards."
+    },
+    {
+      "id": "h24-17",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "How does a Redis cluster client usually reach the right node on the first try?",
+      "options": [
+        "It asks a coordinator every time",
+        "It broadcasts to every node",
+        "It caches the slot-to-node map",
+        "Any node forwards it along"
+      ],
+      "answer": 2,
+      "explain": "Clients keep a local slot map, compute the key's slot and connect straight to the owner."
+    },
+    {
+      "id": "h24-18",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "A client sends a command to the wrong cluster node. What happens?",
+      "options": [
+        "The node forwards it silently",
+        "It fails with no hint",
+        "The node copies the key over",
+        "A MOVED reply"
+      ],
+      "answer": 3,
+      "explain": "The node replies MOVED with the correct node, and the client refreshes its map."
+    },
+    {
+      "id": "h24-19",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "After a MOVED reply, a Redis cluster client refreshes its slot-to-node map.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "MOVED means a slot changed owner, so the client updates its cached map (e.g. via CLUSTER SHARDS)."
+    },
+    {
+      "id": "h24-20",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "How does every Redis cluster node know the full slot map?",
+      "options": [
+        "Nodes gossip cluster state",
+        "A ZooKeeper ensemble tells them",
+        "Clients push it to them",
+        "A config file loaded nightly"
+      ],
+      "answer": 0,
+      "explain": "Nodes share cluster state with each other over a gossip protocol."
+    },
+    {
+      "id": "h24-21",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "What happens when you add a node to a Redis cluster?",
+      "options": [
+        "Every key is rehashed with a new modulus",
+        "It stays empty until a restart",
+        "It joins only as a read replica",
+        "Some slots and their keys move to it"
+      ],
+      "answer": 3,
+      "explain": "Slots migrate to the new node, taking their keys with them. The rest stay put."
+    },
+    {
+      "id": "h24-22",
+      "topic": "Replication",
+      "area": "Infrastructure Configurations",
+      "q": "Why can a newly promoted replica be missing writes the old primary acknowledged?",
+      "options": [
+        "Replicas drop writes under load",
+        "Replicas copy snapshots only daily",
+        "Clients write only to replicas",
+        "Replication is asynchronous"
+      ],
+      "answer": 3,
+      "explain": "The primary acks before the replica has the write, so a failover can lose the last moments of writes."
+    },
+    {
+      "id": "h24-23",
+      "topic": "Replication",
+      "area": "Infrastructure Configurations",
+      "q": "Asynchronous replication is a key reason Redis should not be your system of record.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Acknowledged writes can vanish on failover because the replica may never have received them."
+    },
+    {
+      "id": "h24-24",
+      "topic": "Replication",
+      "area": "Infrastructure Configurations",
+      "q": "In cluster mode, what lets a client read from replicas?",
+      "options": [
+        "Writing with the NX flag",
+        "Putting keys in hash tags",
+        "Sending READONLY on its connection",
+        "Calling CLUSTER SHARDS per read"
+      ],
+      "answer": 2,
+      "explain": "A client issues READONLY to allow replica reads; most libraries expose it as a flag."
+    },
+    {
+      "id": "h24-25",
+      "topic": "Replication",
+      "area": "Infrastructure Configurations",
+      "q": "What do you accept when you read from Redis replicas?",
+      "options": [
+        "Data that may lag the primary",
+        "Writes that may be rejected",
+        "Losing the slot map",
+        "Slower writes on the primary"
+      ],
+      "answer": 0,
+      "explain": "Replica reads trail the primary by the replication lag."
+    },
+    {
+      "id": "h24-26",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "One Redis command needs two keys stored on different cluster nodes. What happens?",
+      "options": [
+        "Redis returns an error",
+        "Redis merges results from both",
+        "It runs, just more slowly",
+        "Redis moves one key over"
+      ],
+      "answer": 0,
+      "explain": "There's no query router. Redis expects a command's data on one node and errors otherwise."
+    },
+    {
+      "id": "h24-27",
+      "topic": "Cluster",
+      "area": "Infrastructure Configurations",
+      "q": "Why can {user:7}:cart and {user:7}:orders share a MULTI transaction in a cluster?",
+      "options": [
+        "MULTI works across any nodes",
+        "Keys with colons share a node",
+        "Only the part in braces is hashed",
+        "Transactions lock the whole cluster"
+      ],
+      "answer": 2,
+      "explain": "With hash tags only the braced part is hashed, so both keys land in the same slot."
+    },
+    {
+      "id": "h24-28",
+      "topic": "Basics",
+      "area": "Performance",
+      "q": "Roughly how many writes per second can a single Redis node handle?",
+      "options": [
+        "About 100,000",
+        "About 1,000",
+        "About 10 million",
+        "About 100"
+      ],
+      "answer": 0,
+      "explain": "A single node handles on the order of 100k writes per second, with sub-millisecond reads.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-29",
+      "topic": "Basics",
+      "area": "Performance",
+      "q": "Redis is fast mainly because it keeps its data in memory.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Its speed comes from being in-memory; that's also why it isn't a fit for every use case."
+    },
+    {
+      "id": "h24-30",
+      "topic": "Basics",
+      "area": "Performance",
+      "q": "Why is the N+1 query pattern survivable with Redis?",
+      "options": [
+        "Redis merges the queries itself",
+        "Redis caches query plans",
+        "Cheap commands plus pipelining",
+        "Redis runs each query on its own thread"
+      ],
+      "answer": 2,
+      "explain": "Each command costs microseconds on the server, and pipelining or MGET collapses the round trips."
+    },
+    {
+      "id": "h24-31",
+      "topic": "Basics",
+      "area": "Performance",
+      "q": "You need 100 keys from Redis. How do you avoid 100 network round trips?",
+      "options": [
+        "Wrap the reads in a lock",
+        "Add a read replica",
+        "Raise the keys' TTL",
+        "Use MGET or pipelining"
+      ],
+      "answer": 3,
+      "explain": "MGET or a pipeline sends many commands and pays for one round trip."
+    },
+    {
+      "id": "h24-32",
+      "topic": "Basics",
+      "area": "Performance",
+      "q": "A single Redis command typically takes milliseconds to execute on the server.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It takes microseconds. Over the network you still see sub-millisecond reads."
+    },
+    {
+      "id": "h24-33",
+      "topic": "Caching",
+      "area": "Redis as a Cache",
+      "q": "What is the most common way Redis is deployed?",
+      "options": [
+        "As the primary database",
+        "As a blob store",
+        "As a cache",
+        "As a search engine"
+      ],
+      "answer": 2,
+      "explain": "Caching is the top use: cache keys map directly to Redis keys and values.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-34",
+      "topic": "Caching",
+      "area": "Redis as a Cache",
+      "q": "You cache product details in Redis. Which value format fits?",
+      "options": [
+        "A sorted set of fields",
+        "A JSON blob or a Redis hash",
+        "A stream of fields",
+        "A geospatial index"
+      ],
+      "answer": 1,
+      "explain": "A product can be stored as one JSON blob or a hash with fields like name and price."
+    },
+    {
+      "id": "h24-35",
+      "topic": "Caching",
+      "area": "Redis as a Cache",
+      "q": "What problem does a TTL on a cache key solve?",
+      "options": [
+        "Memory running out",
+        "Hot keys",
+        "Stale data",
+        "Replica lag"
+      ],
+      "answer": 2,
+      "explain": "Expiration handles staleness. Memory pressure needs an eviction policy.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-36",
+      "topic": "Caching",
+      "area": "Redis as a Cache",
+      "q": "Out of the box, Redis rejects writes once its memory is full.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "By default Redis doesn't evict; you must set an eviction policy for cache use."
+    },
+    {
+      "id": "h24-37",
+      "topic": "Caching",
+      "area": "Redis as a Cache",
+      "q": "You want Redis to make room for new cache entries when memory fills. What do you configure?",
+      "options": [
+        "An eviction policy",
+        "Longer TTLs on every key",
+        "AOF persistence",
+        "Hash tags on every key"
+      ],
+      "answer": 0,
+      "explain": "An eviction policy such as allkeys-lru lets Redis drop least-recently-used keys to make room."
+    },
+    {
+      "id": "h24-38",
+      "topic": "Caching",
+      "area": "Redis as a Cache",
+      "q": "Redis tracks the exact least-recently-used order of every key.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Redis approximates LRU by sampling keys, which is good enough for a cache."
+    },
+    {
+      "id": "h24-39",
+      "topic": "Caching",
+      "area": "Redis as a Cache",
+      "q": "Redis guarantees you never read a key's value after its TTL has expired.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Once the TTL passes, the value is never returned."
+    },
+    {
+      "id": "h24-40",
+      "topic": "Caching",
+      "area": "Redis as a Cache",
+      "q": "Your Redis cache cluster needs more capacity. What is the usual fix?",
+      "options": [
+        "Turn on AOF persistence",
+        "Add nodes to the cluster",
+        "Lengthen every TTL",
+        "Switch to Pub/Sub"
+      ],
+      "answer": 1,
+      "explain": "Redis spreads cache keys across the cluster's nodes, so adding nodes adds capacity."
+    },
+    {
+      "id": "h24-41",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "Which command safely acquires a Redis lock?",
+      "options": [
+        "SET lock:x token NX EX 30",
+        "GET lock:x, then SET lock:x",
+        "INCR lock:x",
+        "SADD lock:x token"
+      ],
+      "answer": 0,
+      "explain": "One SET with NX and an expiry creates the key only if it's absent, atomically.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-42",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "What does the NX flag do on a Redis SET?",
+      "options": [
+        "Sets only if the key exists",
+        "Sets only if the key doesn't exist",
+        "Stops the key from expiring",
+        "Writes to every replica"
+      ],
+      "answer": 1,
+      "explain": "NX makes SET succeed only when the key is absent. Success means you hold the lock.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-43",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "Why give a Redis lock key an expiry?",
+      "options": [
+        "To make acquiring it faster",
+        "To replicate it synchronously",
+        "To let two clients share it",
+        "So a crashed holder frees it"
+      ],
+      "answer": 3,
+      "explain": "If the holder dies, the key expires and the lock frees itself."
+    },
+    {
+      "id": "h24-44",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "Why store a random unique token as the lock key's value?",
+      "options": [
+        "To release only your own lock",
+        "So the key lands on a random node",
+        "So the lock expires sooner",
+        "So other clients can't read it"
+      ],
+      "answer": 0,
+      "explain": "On release you check the token matches yours before deleting."
+    },
+    {
+      "id": "h24-45",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "Why shouldn't you just DEL a Redis lock key when you're done?",
+      "options": [
+        "DEL is slow on string keys",
+        "DEL isn't replicated",
+        "DEL leaves the key's TTL behind",
+        "It may now be someone else's"
+      ],
+      "answer": 3,
+      "explain": "A blind delete could remove someone else's lock. Check the token, then delete."
+    },
+    {
+      "id": "h24-46",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "Why is the lock's check-then-delete written as a Lua script?",
+      "options": [
+        "Lua runs faster than C",
+        "It runs atomically",
+        "Scripts are always saved to disk",
+        "Scripts spread across nodes"
+      ],
+      "answer": 1,
+      "explain": "Redis executes a script as one command on its single thread, so nothing runs in between."
+    },
+    {
+      "id": "h24-47",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "Taking a Redis lock before doing the work is optimistic locking.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Grabbing a lock first is pessimistic locking."
+    },
+    {
+      "id": "h24-48",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "Which Redis feature gives optimistic concurrency control?",
+      "options": [
+        "SET with NX",
+        "Sharded Pub/Sub",
+        "WATCH with MULTI/EXEC",
+        "ZADD with a score"
+      ],
+      "answer": 2,
+      "explain": "WATCH a key, then MULTI/EXEC; the transaction aborts if the key changed meanwhile."
+    },
+    {
+      "id": "h24-49",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "A primary grants a lock, then dies before replicating it. What can happen?",
+      "options": [
+        "The lock is stuck forever",
+        "Two clients hold it",
+        "The cluster refuses all locks",
+        "The client gets a MOVED reply"
+      ],
+      "answer": 1,
+      "explain": "With async replication the promoted replica never saw the lock and hands it out again."
+    },
+    {
+      "id": "h24-50",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "What does the Redlock algorithm do?",
+      "options": [
+        "Adds fencing tokens to each lock",
+        "Replicates lock keys synchronously",
+        "Locks every key in a slot",
+        "Locks a majority of nodes"
+      ],
+      "answer": 3,
+      "explain": "Redlock acquires the lock on most of several independent Redis nodes to survive one failing."
+    },
+    {
+      "id": "h24-51",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "What protects data from a paused client that acts after its lock expired?",
+      "options": [
+        "A longer lock TTL",
+        "Fencing tokens",
+        "Running Redlock on five nodes",
+        "Faster Redis hardware"
+      ],
+      "answer": 1,
+      "explain": "Each grant carries an increasing number and storage rejects older ones. Redis has nothing built in for this."
+    },
+    {
+      "id": "h24-52",
+      "topic": "Locks",
+      "area": "Distributed Lock",
+      "q": "A stale lock holder could corrupt your data. What is the safer design?",
+      "options": [
+        "Switch to Redlock",
+        "Enforce it in the DB",
+        "Use a longer lock TTL",
+        "Add more Redis replicas"
+      ],
+      "answer": 1,
+      "explain": "Treat Redis locks as an efficiency tool. Use row locks or version checks where the data lives, or ZooKeeper/etcd."
+    },
+    {
+      "id": "h24-53",
+      "topic": "Leaderboards",
+      "area": "Leaderboards",
+      "q": "Which Redis data structure fits a game leaderboard?",
+      "options": [
+        "Sorted set",
+        "List",
+        "Stream",
+        "Pub/Sub channel"
+      ],
+      "answer": 0,
+      "explain": "Sorted sets keep members ordered by score and query in log time.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-54",
+      "topic": "Leaderboards",
+      "area": "Leaderboards",
+      "q": "What does ZADD do when the member is already in the sorted set?",
+      "options": [
+        "Adds a duplicate entry",
+        "Returns an error",
+        "Replaces its score",
+        "Adds to its old score"
+      ],
+      "answer": 2,
+      "explain": "ZADD sets the score, so re-adding a post with a new like count just moves its rank."
+    },
+    {
+      "id": "h24-55",
+      "topic": "Leaderboards",
+      "area": "Leaderboards",
+      "q": "A sorted set of top posts per keyword keeps growing. How do you keep it small?",
+      "options": [
+        "Put a TTL on each member",
+        "Pop random members with SPOP",
+        "Trim with ZREMRANGEBYRANK",
+        "Move it into a stream"
+      ],
+      "answer": 2,
+      "explain": "Periodically removing low-ranked members keeps only the top entries."
+    },
+    {
+      "id": "h24-56",
+      "topic": "Leaderboards",
+      "area": "Leaderboards",
+      "q": "What does ZREMRANGEBYRANK key 0 -6 leave in the sorted set?",
+      "options": [
+        "The bottom 5 members",
+        "The top 5 members",
+        "The top 6 members",
+        "The first 6 added"
+      ],
+      "answer": 1,
+      "explain": "Negative ranks count from the top, so removing 0 through -6 keeps exactly the top five."
+    },
+    {
+      "id": "h24-57",
+      "topic": "Leaderboards",
+      "area": "Leaderboards",
+      "q": "Sorted set lookups run in logarithmic time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Sorted sets keep ordered data that can be queried in log time."
+    },
+    {
+      "id": "h24-58",
+      "topic": "Leaderboards",
+      "area": "Leaderboards",
+      "q": "Sorted sets suit leaderboards with heavy write traffic where a SQL database would struggle.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "High write throughput and low read latency make Redis strong for scaled leaderboards."
+    },
+    {
+      "id": "h24-59",
+      "topic": "Rate Limiting",
+      "area": "Rate Limiting",
+      "q": "Which command drives a fixed-window rate limiter in Redis?",
+      "options": [
+        "INCR",
+        "ZADD",
+        "PUBLISH",
+        "GEOADD"
+      ],
+      "answer": 0,
+      "explain": "Each request increments the window's counter; over N means reject.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-60",
+      "topic": "Rate Limiting",
+      "area": "Rate Limiting",
+      "q": "A user's counter for the current window passes the limit. What should the API return?",
+      "options": [
+        "429 with Retry-After",
+        "500 Server Error",
+        "404 Not Found",
+        "200 OK, empty body"
+      ],
+      "answer": 0,
+      "explain": "A 429 Too Many Requests with a Retry-After header is the usual response."
+    },
+    {
+      "id": "h24-61",
+      "topic": "Rate Limiting",
+      "area": "Rate Limiting",
+      "q": "When should a fixed-window limiter set the counter key's expiry?",
+      "options": [
+        "On every request",
+        "Never set one",
+        "Only when INCR returns 1",
+        "When the count passes N"
+      ],
+      "answer": 2,
+      "explain": "Set the expiry on the window's first request so the window resets on time."
+    },
+    {
+      "id": "h24-62",
+      "topic": "Rate Limiting",
+      "area": "Rate Limiting",
+      "q": "What goes wrong if a fixed-window limiter calls EXPIRE on every request?",
+      "options": [
+        "The counter resets too early",
+        "Redis rejects the INCR",
+        "The key moves to another slot",
+        "The window never resets"
+      ],
+      "answer": 3,
+      "explain": "Each EXPIRE pushes the reset later, so busy users stay locked out."
+    },
+    {
+      "id": "h24-63",
+      "topic": "Rate Limiting",
+      "area": "Rate Limiting",
+      "q": "Why run the limiter's INCR and EXPIRE as one Lua script?",
+      "options": [
+        "Lua makes INCR faster",
+        "A crash could skip the EXPIRE",
+        "EXPIRE only works in Lua",
+        "Scripts replicate synchronously"
+      ],
+      "answer": 1,
+      "explain": "Running both atomically means you never get a counter without an expiry."
+    },
+    {
+      "id": "h24-64",
+      "topic": "Rate Limiting",
+      "area": "Rate Limiting",
+      "q": "Which Redis structure supports a sliding-window rate limiter?",
+      "options": [
+        "A single counter with a TTL",
+        "A Pub/Sub channel",
+        "A geospatial index",
+        "Sorted set of timestamps"
+      ],
+      "answer": 3,
+      "explain": "One sorted set per user, scored by timestamp, holds the requests inside the window."
+    },
+    {
+      "id": "h24-65",
+      "topic": "Rate Limiting",
+      "area": "Rate Limiting",
+      "q": "In a sliding-window limiter, what is ZREMRANGEBYSCORE used for?",
+      "options": [
+        "Counting requests left",
+        "Adding the new request",
+        "Resetting the user's limit",
+        "Drop old requests"
+      ],
+      "answer": 3,
+      "explain": "It removes old timestamps; ZCARD then counts, and ZADD adds the new request if under N."
+    },
+    {
+      "id": "h24-66",
+      "topic": "Rate Limiting",
+      "area": "Rate Limiting",
+      "q": "The sliding-window limiter's steps should run as one Lua script so they are atomic.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Remove, count and add must happen together, or concurrent requests can slip past the limit."
+    },
+    {
+      "id": "h24-67",
+      "topic": "Geo Search",
+      "area": "Proximity Search",
+      "q": "Which command adds a location to a Redis geospatial index?",
+      "options": [
+        "GEOSEARCH",
+        "GEOADD",
+        "XADD",
+        "HSET"
+      ],
+      "answer": 1,
+      "explain": "GEOADD stores a member at a longitude and latitude; GEOSEARCH queries by radius.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-68",
+      "topic": "Geo Search",
+      "area": "Proximity Search",
+      "q": "How does Redis store geospatial data under the hood?",
+      "options": [
+        "An R-tree on disk",
+        "A quadtree in a hash",
+        "A list per city",
+        "Geohashes in a sorted set"
+      ],
+      "answer": 3,
+      "explain": "Latitude and longitude are encoded into one sortable geohash kept in a sorted set."
+    },
+    {
+      "id": "h24-69",
+      "topic": "Geo Search",
+      "area": "Proximity Search",
+      "q": "Why does a Redis radius search filter results in a second pass?",
+      "options": [
+        "Geohash boxes are imprecise",
+        "The first pass reads from replicas",
+        "Results must be sorted by name",
+        "To remove duplicate members"
+      ],
+      "answer": 0,
+      "explain": "The grid-aligned boxes catch extra candidates; a second pass keeps only those inside the radius."
+    },
+    {
+      "id": "h24-70",
+      "topic": "Geo Search",
+      "area": "Proximity Search",
+      "q": "Where does the log term in GEOSEARCH's cost come from?",
+      "options": [
+        "Seeking into the sorted set",
+        "Filtering by exact radius",
+        "Network round trips",
+        "Hashing the key to a slot"
+      ],
+      "answer": 0,
+      "explain": "Finding the geohash range in the sorted set is logarithmic."
+    },
+    {
+      "id": "h24-71",
+      "topic": "Geo Search",
+      "area": "Proximity Search",
+      "q": "Redis needs an add-on module to support geospatial search.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Geospatial indexes are native: GEOADD and GEOSEARCH are built-in commands."
+    },
+    {
+      "id": "h24-72",
+      "topic": "Streams",
+      "area": "Event Sourcing (Streams)",
+      "q": "What is a Redis stream?",
+      "options": [
+        "A fixed-size cache",
+        "A priority queue",
+        "A fire-and-forget channel",
+        "An append-only log"
+      ],
+      "answer": 3,
+      "explain": "Streams are append-only logs, similar to Kafka topics.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-73",
+      "topic": "Streams",
+      "area": "Event Sourcing (Streams)",
+      "q": "Which command reads stream items as part of a consumer group?",
+      "options": [
+        "XADD",
+        "SUBSCRIBE",
+        "XREADGROUP",
+        "ZRANGE"
+      ],
+      "answer": 2,
+      "explain": "XADD appends; XREADGROUP hands items to consumers in a group."
+    },
+    {
+      "id": "h24-74",
+      "topic": "Streams",
+      "area": "Event Sourcing (Streams)",
+      "q": "A worker dies mid-task on a Redis stream work queue. How does the job still get done?",
+      "options": [
+        "Redis deletes it right away",
+        "Another worker claims it",
+        "The producer must resend it",
+        "It is lost for good"
+      ],
+      "answer": 1,
+      "explain": "The entry stays pending and its idle time grows until another worker claims it."
+    },
+    {
+      "id": "h24-75",
+      "topic": "Streams",
+      "area": "Event Sourcing (Streams)",
+      "q": "Why should Redis stream workers be idempotent?",
+      "options": [
+        "Streams deliver at most once",
+        "XADD writes duplicates",
+        "An item can occasionally run twice",
+        "Groups shuffle item order"
+      ],
+      "answer": 2,
+      "explain": "Redis can't tell slow from dead, so a slow worker's item may be claimed and redone."
+    },
+    {
+      "id": "h24-76",
+      "topic": "Streams",
+      "area": "Event Sourcing (Streams)",
+      "q": "With default persistence settings, Redis streams never lose entries in a crash.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Streams are only as durable as persistence; with defaults recent entries can be lost."
+    },
+    {
+      "id": "h24-77",
+      "topic": "Streams",
+      "area": "Event Sourcing (Streams)",
+      "q": "In a Redis stream work queue, what tracks which items each worker has pending?",
+      "options": [
+        "The producer",
+        "A Pub/Sub channel",
+        "The worker's own memory",
+        "The consumer group"
+      ],
+      "answer": 3,
+      "explain": "The consumer group tracks pending items per worker, with an idle time on each entry."
+    },
+    {
+      "id": "h24-78",
+      "topic": "Streams",
+      "area": "Event Sourcing (Streams)",
+      "q": "You already run Redis and need a modest background job queue. What fits?",
+      "options": [
+        "Redis streams",
+        "A new Kafka cluster",
+        "Redis Pub/Sub",
+        "A sorted set"
+      ],
+      "answer": 0,
+      "explain": "Streams with a consumer group track pending work. Pub/Sub would drop jobs nobody is listening for."
+    },
+    {
+      "id": "h24-79",
+      "topic": "Pub/Sub",
+      "area": "Pub/Sub",
+      "q": "What delivery guarantee does Redis Pub/Sub give?",
+      "options": [
+        "At least once",
+        "At most once",
+        "Exactly once",
+        "Durable and ordered"
+      ],
+      "answer": 1,
+      "explain": "Messages go to whoever is listening now; nothing is stored or retried.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-80",
+      "topic": "Pub/Sub",
+      "area": "Pub/Sub",
+      "q": "A Redis Pub/Sub subscriber is offline when a message is published. What happens?",
+      "options": [
+        "It gets it on reconnect",
+        "Redis keeps it for a day",
+        "It misses the message",
+        "The publish fails"
+      ],
+      "answer": 2,
+      "explain": "Pub/Sub messages aren't persisted, so offline subscribers miss them.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-81",
+      "topic": "Pub/Sub",
+      "area": "Pub/Sub",
+      "q": "You must create a Redis Pub/Sub channel before anyone can publish to it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A channel is just a name; publishing or subscribing brings it into existence."
+    },
+    {
+      "id": "h24-82",
+      "topic": "Pub/Sub",
+      "area": "Pub/Sub",
+      "q": "In classic cluster Pub/Sub, why didn't adding nodes add capacity?",
+      "options": [
+        "Every message went to every node",
+        "Each channel lived on one node",
+        "Subscribers held a connection per channel",
+        "Messages were written to disk"
+      ],
+      "answer": 0,
+      "explain": "Classic Pub/Sub broadcast to all nodes. Sharded Pub/Sub (Redis 7+) fixes this."
+    },
+    {
+      "id": "h24-83",
+      "topic": "Pub/Sub",
+      "area": "Pub/Sub",
+      "q": "Which commands give sharded Pub/Sub in a Redis cluster?",
+      "options": [
+        "SPUBLISH and SSUBSCRIBE",
+        "PUBLISH and SUBSCRIBE",
+        "XADD and XREADGROUP",
+        "MULTI and EXEC"
+      ],
+      "answer": 0,
+      "explain": "The sharded variants hash each channel to a slot, so capacity scales with the cluster."
+    },
+    {
+      "id": "h24-84",
+      "topic": "Pub/Sub",
+      "area": "Pub/Sub",
+      "q": "With sharded Pub/Sub, every subscriber must connect to every node in the cluster.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each channel hashes to a slot like a key, so a subscriber only connects to the nodes owning its channels."
+    },
+    {
+      "id": "h24-85",
+      "topic": "Pub/Sub",
+      "area": "Pub/Sub",
+      "q": "Users must catch up on messages sent while they were offline. What should you add?",
+      "options": [
+        "More Pub/Sub nodes",
+        "Redis Streams",
+        "Sharded Pub/Sub",
+        "A TTL on each channel"
+      ],
+      "answer": 1,
+      "explain": "Streams, a queue like SQS or Kafka, or an outbox let consumers catch up later."
+    },
+    {
+      "id": "h24-86",
+      "topic": "Pub/Sub",
+      "area": "Roll Your Own Pub/Sub",
+      "q": "Why do some candidates wrongly fear Redis Pub/Sub won't scale?",
+      "options": [
+        "They think messages hit disk",
+        "They think it is multi-threaded",
+        "They think channels need setup",
+        "They assume one connection per channel"
+      ],
+      "answer": 3,
+      "explain": "Subscribers use one connection per node, not per channel."
+    },
+    {
+      "id": "h24-87",
+      "topic": "Pub/Sub",
+      "area": "Roll Your Own Pub/Sub",
+      "q": "Publishers look up a key of subscriber addresses, then send to each server. Why is this slower than Pub/Sub?",
+      "options": [
+        "Redis throttles key lookups",
+        "Messages are serialized twice",
+        "Extra hop and new connections",
+        "Keys can't hold addresses"
+      ],
+      "answer": 2,
+      "explain": "Pub/Sub is two hops over held-open connections; the homegrown way is three, often opening new ones."
+    },
+    {
+      "id": "h24-88",
+      "topic": "Pub/Sub",
+      "area": "Roll Your Own Pub/Sub",
+      "q": "What happens to a Redis Pub/Sub channel when its last subscriber disconnects?",
+      "options": [
+        "It keeps buffering messages",
+        "It's freed; publishes drop",
+        "It moves to a replica",
+        "Later publishes return errors"
+      ],
+      "answer": 1,
+      "explain": "Redis tracks only channels with active subscribers, so memory is reclaimed automatically."
+    },
+    {
+      "id": "h24-89",
+      "topic": "Pub/Sub",
+      "area": "Roll Your Own Pub/Sub",
+      "q": "A homegrown map of subscriber servers needs heartbeats or TTLs to clear out dead servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Without them, entries for crashed servers linger, adding complexity and chatter."
+    },
+    {
+      "id": "h24-90",
+      "topic": "Hot Keys",
+      "area": "Hot Key Issues",
+      "q": "What is the hot key problem in Redis?",
+      "options": [
+        "A key's TTL expires too soon",
+        "A value is too big to store",
+        "One key draws most traffic",
+        "Two keys share one slot"
+      ],
+      "answer": 2,
+      "explain": "Uneven load piles onto the one node that owns the busy key.",
+      "level": "easy"
+    },
+    {
+      "id": "h24-91",
+      "topic": "Hot Keys",
+      "area": "Hot Key Issues",
+      "q": "Why doesn't adding more nodes fix a hot key?",
+      "options": [
+        "The key still lives on one node",
+        "New nodes start out empty",
+        "Hot keys can't be read",
+        "Nodes split each key's traffic"
+      ],
+      "answer": 0,
+      "explain": "A key maps to one slot on one node, however many nodes there are."
+    },
+    {
+      "id": "h24-92",
+      "topic": "Hot Keys",
+      "area": "Hot Key Issues",
+      "q": "What is the main cost of client-side caching for a hot key?",
+      "options": [
+        "Every write must hit all nodes",
+        "Clients need more connections",
+        "Stale reads",
+        "Redis must evict the key"
+      ],
+      "answer": 2,
+      "explain": "It's a second cache to keep coherent, so it works best with short TTLs on a few keys."
+    },
+    {
+      "id": "h24-93",
+      "topic": "Hot Keys",
+      "area": "Hot Key Issues",
+      "q": "You store product:9 under product:9:1 through product:9:10. What does that achieve?",
+      "options": [
+        "Copies land on many nodes",
+        "Faster TTL expiry",
+        "Atomic writes to all copies",
+        "Lower memory use"
+      ],
+      "answer": 0,
+      "explain": "The suffixes hash to different slots, and readers pick one at random."
+    },
+    {
+      "id": "h24-94",
+      "topic": "Hot Keys",
+      "area": "Hot Key Issues",
+      "q": "What is the main downside of keeping copies of a hot key?",
+      "options": [
+        "Each read must hit every copy",
+        "Copies land on the same node",
+        "Copies can't have TTLs",
+        "Each write must update every copy"
+      ],
+      "answer": 3,
+      "explain": "Writes fan out to all copies, and clients must know which keys are copied."
+    },
+    {
+      "id": "h24-95",
+      "topic": "Hot Keys",
+      "area": "Hot Key Issues",
+      "q": "Read replicas relieve a key that is hot because of heavy writes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Every write still lands on the one primary that owns the slot."
+    },
+    {
+      "id": "h24-96",
+      "topic": "Hot Keys",
+      "area": "Hot Key Issues",
+      "q": "You add replicas for a read-hot key, but its primary's load doesn't drop. Likely cause?",
+      "options": [
+        "Clients still read from the primary",
+        "The replicas are synchronous",
+        "The key has no TTL",
+        "Replicas only hold snapshots"
+      ],
+      "answer": 0,
+      "explain": "Cluster clients read from primaries by default; they must be set to read from replicas."
+    },
+    {
+      "id": "h24-97",
+      "topic": "Persistence",
+      "area": "When Not to Use Redis",
+      "q": "Which is a good reason not to use Redis?",
+      "options": [
+        "You need sub-millisecond reads",
+        "Data too big to fit in RAM affordably",
+        "You need a simple counter",
+        "You need a leaderboard"
+      ],
+      "answer": 1,
+      "explain": "Memory is the most expensive place to keep data."
+    },
+    {
+      "id": "h24-98",
+      "topic": "Cluster",
+      "area": "When Not to Use Redis",
+      "q": "You need joins and ad hoc queries across many keys. Is Redis a fit?",
+      "options": [
+        "Yes, with its query router",
+        "Yes, with sharded Pub/Sub",
+        "No, it lacks joins",
+        "Yes, if every key uses hash tags"
+      ],
+      "answer": 2,
+      "explain": "Redis lacks query flexibility; in a cluster, multi-key operations work only within one slot."
+    },
+    {
+      "id": "h24-99",
+      "topic": "Persistence",
+      "area": "When Not to Use Redis",
+      "q": "Redis is a good system of record for payment orders.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Async replication and persistence gaps mean acknowledged writes can vanish."
+    },
+    {
+      "id": "h24-100",
+      "topic": "Streams",
+      "area": "When Not to Use Redis",
+      "q": "Durable, replayable streams with long retention for many consumers are a job for Kafka.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Redis streams fit modest queues; long retention and wide replay are Kafka's strength."
+    }
+  ]
+}

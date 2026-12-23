@@ -275,6 +275,34 @@
           "file": "hi-ch22.json",
           "count": 100,
           "hash": "a6817df7"
+        },
+        {
+          "chapter": 23,
+          "title": "PostgreSQL",
+          "file": "hi-ch23.json",
+          "count": 100,
+          "hash": "c718c91a"
+        },
+        {
+          "chapter": 24,
+          "title": "Redis",
+          "file": "hi-ch24.json",
+          "count": 100,
+          "hash": "3dcd314e"
+        },
+        {
+          "chapter": 25,
+          "title": "Kafka",
+          "file": "hi-ch25.json",
+          "count": 100,
+          "hash": "92b46f69"
+        },
+        {
+          "chapter": 26,
+          "title": "Cassandra",
+          "file": "hi-ch26.json",
+          "count": 100,
+          "hash": "b96973b6"
         }
       ],
       "sections": [
@@ -323,6 +351,8 @@
               "title": "Scaling Reads",
               "chapters": [
                 12,
+                23,
+                24,
                 13
               ]
             },
@@ -330,6 +360,8 @@
               "title": "Scaling Writes",
               "chapters": [
                 14,
+                25,
+                26,
                 15
               ]
             },

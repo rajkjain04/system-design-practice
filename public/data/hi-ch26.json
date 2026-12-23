@@ -1,0 +1,1398 @@
+{
+  "book": "hi",
+  "chapter": 26,
+  "title": "Cassandra",
+  "areas": [
+    "Data Model",
+    "Primary Key",
+    "Partitioning",
+    "Replication",
+    "Consistency",
+    "Query Routing",
+    "Storage Model",
+    "Gossip",
+    "Fault Tolerance",
+    "Data Modeling",
+    "Example: Discord Messages",
+    "Example: Ticketmaster",
+    "Advanced Features",
+    "When to Use & Limitations"
+  ],
+  "questions": [
+    {
+      "id": "h26-01",
+      "topic": "Data Model",
+      "area": "Data Model",
+      "q": "What kind of database is Cassandra?",
+      "options": [
+        "Wide-column NoSQL",
+        "Relational SQL",
+        "Graph database",
+        "Document store"
+      ],
+      "answer": 0,
+      "explain": "It is a distributed, partitioned wide-column store with eventual consistency.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-02",
+      "topic": "Data Model",
+      "area": "Data Model",
+      "q": "A Cassandra keyspace is closest to what in Postgres?",
+      "options": [
+        "A table",
+        "A row",
+        "A partition",
+        "A database"
+      ],
+      "answer": 3,
+      "explain": "A keyspace is the top-level container, like a database. Tables live inside it.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-03",
+      "topic": "Data Model",
+      "area": "Data Model",
+      "q": "Which setting is defined on a Cassandra keyspace?",
+      "options": [
+        "Clustering order",
+        "Partition key",
+        "Replication",
+        "Column types"
+      ],
+      "answer": 2,
+      "explain": "The keyspace sets how data is replicated. Keys and clustering order belong to each table."
+    },
+    {
+      "id": "h26-04",
+      "topic": "Data Model",
+      "area": "Data Model",
+      "q": "Every row in a Cassandra table must store a value for every column.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Cassandra is wide-column: each row stores only the columns it uses, unlike a relational row full of NULLs.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-05",
+      "topic": "Data Model",
+      "area": "Data Model",
+      "q": "Two replicas hold different values for the same column. How does Cassandra pick one?",
+      "options": [
+        "Majority vote",
+        "The app decides",
+        "The oldest value wins",
+        "Last write wins"
+      ],
+      "answer": 3,
+      "explain": "Every column carries a write timestamp. The newest timestamp wins."
+    },
+    {
+      "id": "h26-06",
+      "topic": "Data Model",
+      "area": "Data Model",
+      "q": "Cassandra was first built at Facebook for which feature?",
+      "options": [
+        "Inbox search",
+        "News feed ranking",
+        "Photo storage",
+        "Ad billing"
+      ],
+      "answer": 0,
+      "explain": "Facebook built it to scale inbox search, then open-sourced it.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-07",
+      "topic": "Data Model",
+      "area": "Data Model",
+      "q": "Cassandra combines ideas from which two systems?",
+      "options": [
+        "Spanner and Postgres",
+        "MongoDB and Redis",
+        "Kafka and HDFS",
+        "Dynamo and Bigtable"
+      ],
+      "answer": 3,
+      "explain": "Dynamo-style partitioning and replication plus a Bigtable-style wide-column storage model."
+    },
+    {
+      "id": "h26-08",
+      "topic": "Data Model",
+      "area": "Data Model",
+      "q": "Cassandra columns can hold user-defined types, so it can store nested data.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Columns support many types, including user-defined types and JSON, so flat and nested data both fit."
+    },
+    {
+      "id": "h26-09",
+      "topic": "Data Model",
+      "area": "Primary Key",
+      "q": "What makes up a Cassandra primary key?",
+      "options": [
+        "An auto-increment id",
+        "Partition key plus optional clustering keys",
+        "A hash of every column",
+        "Clustering keys only"
+      ],
+      "answer": 1,
+      "explain": "The partition key is required; clustering keys are optional.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-10",
+      "topic": "Data Model",
+      "area": "Primary Key",
+      "q": "What does the partition key decide?",
+      "options": [
+        "Row placement",
+        "Row sort order",
+        "Replication factor",
+        "Column types"
+      ],
+      "answer": 0,
+      "explain": "The partition key is hashed to place the row on a partition, and so on nodes.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-11",
+      "topic": "Data Model",
+      "area": "Primary Key",
+      "q": "What does the clustering key decide?",
+      "options": [
+        "Row order in a partition",
+        "Which node stores the row",
+        "How many replicas exist",
+        "Which data center is used"
+      ],
+      "answer": 0,
+      "explain": "Clustering keys sort the rows within a partition, so you control data order."
+    },
+    {
+      "id": "h26-12",
+      "topic": "Data Model",
+      "area": "Primary Key",
+      "q": "In PRIMARY KEY ((a, b), c), what is the partition key?",
+      "options": [
+        "a only",
+        "c only",
+        "a, b and c",
+        "a and b"
+      ],
+      "answer": 3,
+      "explain": "The inner parentheses make a composite partition key (a, b). c is the clustering key."
+    },
+    {
+      "id": "h26-13",
+      "topic": "Data Model",
+      "area": "Primary Key",
+      "q": "In PRIMARY KEY (a, b, c), which columns are clustering keys?",
+      "options": [
+        "a only",
+        "c only",
+        "None of them",
+        "b and c"
+      ],
+      "answer": 3,
+      "explain": "The first column is the partition key; the rest are clustering keys."
+    },
+    {
+      "id": "h26-14",
+      "topic": "Data Model",
+      "area": "Primary Key",
+      "q": "A Cassandra table can have a primary key with no clustering key at all.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A table needs zero or more clustering keys, e.g. PRIMARY KEY (a)."
+    },
+    {
+      "id": "h26-15",
+      "topic": "Data Model",
+      "area": "Primary Key",
+      "q": "Cassandra's partition key plus clustering key design matches which database almost 1:1?",
+      "options": [
+        "Postgres",
+        "Redis",
+        "DynamoDB",
+        "Elasticsearch"
+      ],
+      "answer": 2,
+      "explain": "DynamoDB has the same idea: a partition key plus an optional sort key."
+    },
+    {
+      "id": "h26-16",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "How does Cassandra spread data across its nodes?",
+      "options": [
+        "Range splits by an admin",
+        "Consistent hashing",
+        "Round-robin writes",
+        "One node per table"
+      ],
+      "answer": 1,
+      "explain": "The partition key is hashed onto a ring, which spreads data and limits moves when nodes change.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-17",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "With hash(key) % num_nodes, what happens when you add a node?",
+      "options": [
+        "No keys move",
+        "Only new keys go to it",
+        "Most keys move",
+        "Writes stop"
+      ],
+      "answer": 2,
+      "explain": "Changing the divisor changes almost every result, so lots of data must move."
+    },
+    {
+      "id": "h26-18",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "Besides heavy data moves, what else can go wrong with plain modulo hashing?",
+      "options": [
+        "Lost writes",
+        "Slow schema changes",
+        "Uneven load",
+        "Stale reads"
+      ],
+      "answer": 2,
+      "explain": "With unlucky hashing, many keys can land on the same node."
+    },
+    {
+      "id": "h26-19",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "In consistent hashing, how is a key's node found?",
+      "options": [
+        "Pick the least busy node",
+        "Ask a master node",
+        "Use key modulo node count",
+        "Walk clockwise from hash"
+      ],
+      "answer": 3,
+      "explain": "The key hashes to a point on the ring; the first node clockwise owns it."
+    },
+    {
+      "id": "h26-20",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "When a node leaves the ring, its keys move to the next node clockwise.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Only that neighbor takes over; the rest of the ring is untouched."
+    },
+    {
+      "id": "h26-21",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "Adding a node to a consistent hashing ring forces most keys to move.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Only keys from one adjacent node move to the new node."
+    },
+    {
+      "id": "h26-22",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "What are vnodes?",
+      "options": [
+        "Backup copies of a node",
+        "Nodes in another region",
+        "Nodes that only serve reads",
+        "Many ring spots per machine"
+      ],
+      "answer": 3,
+      "explain": "Each physical node owns many virtual nodes spread around the ring.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-23",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "Why give a bigger machine more vnodes?",
+      "options": [
+        "It becomes the leader",
+        "It gets more data",
+        "It stores the commit log",
+        "It skips replication"
+      ],
+      "answer": 1,
+      "explain": "More vnodes means more ring ranges, so stronger machines carry more load."
+    },
+    {
+      "id": "h26-24",
+      "topic": "Partitioning",
+      "area": "Partitioning",
+      "q": "Consistent hashing with one ring position per node fully fixes uneven load.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "One position per node can still be lopsided. Vnodes spread load more evenly."
+    },
+    {
+      "id": "h26-25",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "With replication factor 3 and SimpleStrategy, how are replicas chosen?",
+      "options": [
+        "Three random nodes",
+        "Next vnodes clockwise",
+        "The three least busy nodes",
+        "One per data center"
+      ],
+      "answer": 1,
+      "explain": "Start at the key's vnode and scan clockwise for two more replicas."
+    },
+    {
+      "id": "h26-26",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Why does Cassandra skip vnodes on a machine already holding a replica?",
+      "options": [
+        "To save disk space",
+        "To speed up gossip",
+        "To keep keys sorted",
+        "One crash would lose several copies"
+      ],
+      "answer": 3,
+      "explain": "Replicas on distinct machines mean one machine failing takes down at most one copy."
+    },
+    {
+      "id": "h26-27",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Which replication strategy is recommended for production?",
+      "options": [
+        "SimpleStrategy",
+        "NetworkTopologyStrategy",
+        "RandomStrategy",
+        "LeaderFollowerStrategy"
+      ],
+      "answer": 1,
+      "explain": "It is rack and data-center aware. SimpleStrategy is for testing.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-28",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "What does NetworkTopologyStrategy add over SimpleStrategy?",
+      "options": [
+        "Strong consistency",
+        "Rack/DC awareness",
+        "Faster compaction",
+        "Automatic sharding"
+      ],
+      "answer": 1,
+      "explain": "It places replicas on different racks and data centers to survive real outages."
+    },
+    {
+      "id": "h26-29",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "When is SimpleStrategy a good fit?",
+      "options": [
+        "Tests and simple setups",
+        "Multi-region production",
+        "Strict consistency needs",
+        "Very large clusters"
+      ],
+      "answer": 0,
+      "explain": "It just scans clockwise and ignores racks and data centers."
+    },
+    {
+      "id": "h26-30",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "Replication settings in Cassandra are configured per keyspace.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each keyspace sets its own replication strategy and replica counts."
+    },
+    {
+      "id": "h26-31",
+      "topic": "Replication",
+      "area": "Replication",
+      "q": "A keyspace uses NetworkTopologyStrategy with dc1: 3 and dc2: 2. How many copies of each row exist?",
+      "options": [
+        "3",
+        "2",
+        "5",
+        "6"
+      ],
+      "answer": 2,
+      "explain": "3 replicas in dc1 plus 2 in dc2 = 5 copies."
+    },
+    {
+      "id": "h26-32",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "What does a Cassandra consistency level set?",
+      "options": [
+        "Number of replicas stored",
+        "Data centers used",
+        "How often compaction runs",
+        "Replicas that must reply"
+      ],
+      "answer": 3,
+      "explain": "It is how many replicas must answer for a read or write to succeed.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-33",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "Which consistency level waits for every replica?",
+      "options": [
+        "ONE",
+        "ALL",
+        "QUORUM",
+        "LOCAL_ONE"
+      ],
+      "answer": 1,
+      "explain": "Levels range from ONE (one replica) to ALL (every replica).",
+      "level": "easy"
+    },
+    {
+      "id": "h26-34",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "What does QUORUM require?",
+      "options": [
+        "A majority of replicas",
+        "Every replica",
+        "One replica",
+        "Replicas in every region"
+      ],
+      "answer": 0,
+      "explain": "QUORUM is n/2 + 1 replicas (integer division)."
+    },
+    {
+      "id": "h26-35",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "With replication factor 3, how many replicas must answer a QUORUM read?",
+      "options": [
+        "1",
+        "3",
+        "4",
+        "2"
+      ],
+      "answer": 3,
+      "explain": "3/2 + 1 = 1 + 1 = 2, using integer division."
+    },
+    {
+      "id": "h26-36",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "Why do QUORUM writes plus QUORUM reads return the latest write?",
+      "options": [
+        "The two sets overlap",
+        "Reads go to the leader",
+        "Writes lock the row",
+        "Replicas sync instantly"
+      ],
+      "answer": 0,
+      "explain": "Two majorities always share at least one replica, and that replica has the write."
+    },
+    {
+      "id": "h26-37",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "You drop writes from QUORUM to ONE. What changes?",
+      "options": [
+        "Stronger read consistency",
+        "Faster, but staler reads",
+        "Fewer replicas stored",
+        "Writes become ACID"
+      ],
+      "answer": 1,
+      "explain": "Fewer acks makes writes faster and more available, but reads may miss the newest data."
+    },
+    {
+      "id": "h26-38",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "Cassandra supports multi-row ACID transactions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "No ACID transactions. Only writes to a single row in a partition are atomic and isolated.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-39",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "Which writes does Cassandra make atomic and isolated?",
+      "options": [
+        "Any rows in one table",
+        "One row",
+        "Rows across tables",
+        "A whole keyspace"
+      ],
+      "answer": 1,
+      "explain": "That is the full extent of its guarantees; there are no multi-row transactions."
+    },
+    {
+      "id": "h26-40",
+      "topic": "Consistency",
+      "area": "Consistency",
+      "q": "Cassandra aims for eventual consistency at every consistency level.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Given enough time, all replicas converge to the latest data."
+    },
+    {
+      "id": "h26-41",
+      "topic": "Cluster Ops",
+      "area": "Query Routing",
+      "q": "Which Cassandra node can take a query from a client?",
+      "options": [
+        "Any node",
+        "Only the master",
+        "Only seed nodes",
+        "Only the key's owner"
+      ],
+      "answer": 0,
+      "explain": "Any node can act as coordinator for a request.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-42",
+      "topic": "Cluster Ops",
+      "area": "Query Routing",
+      "q": "What does the coordinator node do with a query?",
+      "options": [
+        "Queries the replicas",
+        "Stores it in a hint",
+        "Sends it to a seed node",
+        "Answers from its own cache"
+      ],
+      "answer": 0,
+      "explain": "It works out which replicas hold the data and queries them."
+    },
+    {
+      "id": "h26-43",
+      "topic": "Cluster Ops",
+      "area": "Query Routing",
+      "q": "How does a node know which replicas hold a key?",
+      "options": [
+        "A central lookup table",
+        "Asking every node",
+        "It computes it locally",
+        "A ZooKeeper lookup"
+      ],
+      "answer": 2,
+      "explain": "Every node can compute the token ring position and replica set itself."
+    },
+    {
+      "id": "h26-44",
+      "topic": "Cluster Ops",
+      "area": "Query Routing",
+      "q": "Cassandra uses a single master node to route every query.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "There is no master. Any node can coordinate, which avoids a single point of failure."
+    },
+    {
+      "id": "h26-45",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "Which structure gives Cassandra its fast writes?",
+      "options": [
+        "B-tree",
+        "Hash index",
+        "Skip list on disk",
+        "LSM tree"
+      ],
+      "answer": 3,
+      "explain": "An LSM tree turns writes into appends. Most relational databases use B-trees.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-46",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "How does Cassandra store an update to an existing row?",
+      "options": [
+        "Appends a new entry",
+        "Edits the row in place",
+        "Locks then rewrites the file",
+        "Deletes and reinserts"
+      ],
+      "answer": 0,
+      "explain": "Creates, updates and deletes are new entries; their order gives the row's state."
+    },
+    {
+      "id": "h26-47",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "Deleting a row in Cassandra erases it from disk right away.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A delete writes a tombstone marker. Compaction removes the data later.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-48",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "What is the commit log for?",
+      "options": [
+        "Faster reads",
+        "Sorting rows",
+        "Durability after a crash",
+        "Replicating to other nodes"
+      ],
+      "answer": 2,
+      "explain": "It is a write-ahead log, so writes still only in memory are not lost if a node dies.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-49",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "What is a memtable?",
+      "options": [
+        "An on-disk B-tree index",
+        "A cache of reads",
+        "A log of deletes",
+        "Sorted in-memory table"
+      ],
+      "answer": 3,
+      "explain": "It holds recent writes in memory, sorted by primary key."
+    },
+    {
+      "id": "h26-50",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "What is an SSTable?",
+      "options": [
+        "A table that is edited in place",
+        "Immutable sorted disk file",
+        "An in-memory buffer",
+        "A replica list"
+      ],
+      "answer": 1,
+      "explain": "A flushed memtable becomes an SSTable that is never changed.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-51",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "What happens first when a node receives a write?",
+      "options": [
+        "Write a new SSTable",
+        "Run compaction",
+        "Commit log append",
+        "Check the bloom filter"
+      ],
+      "answer": 2,
+      "explain": "Commit log first, then the memtable. SSTables come later on flush."
+    },
+    {
+      "id": "h26-52",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "When is a memtable flushed to an SSTable?",
+      "options": [
+        "After every write",
+        "At a size or time limit",
+        "Only on shutdown",
+        "When a read misses"
+      ],
+      "answer": 1,
+      "explain": "It flushes once it hits a size threshold or enough time passes."
+    },
+    {
+      "id": "h26-53",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "After a memtable is flushed, what happens to its commit log entries?",
+      "options": [
+        "They become an SSTable",
+        "They are removed",
+        "They go to replicas",
+        "They are kept forever"
+      ],
+      "answer": 1,
+      "explain": "The data is now safe in an immutable SSTable, so those log entries are not needed."
+    },
+    {
+      "id": "h26-54",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "Where does a read for a key look first?",
+      "options": [
+        "The oldest SSTable",
+        "The commit log",
+        "The memtable",
+        "A replica in another DC"
+      ],
+      "answer": 2,
+      "explain": "The memtable holds the newest data, so it is checked before any SSTable."
+    },
+    {
+      "id": "h26-55",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "How does Cassandra avoid reading SSTables that can't have a key?",
+      "options": [
+        "A B-tree over all files",
+        "Reading the commit log",
+        "Bloom filters",
+        "Asking the coordinator"
+      ],
+      "answer": 2,
+      "explain": "A bloom filter says which SSTables might hold the key; the rest are skipped."
+    },
+    {
+      "id": "h26-56",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "Cassandra checks SSTables from newest to oldest when reading a key.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Newer files hold the latest values, so it searches them first."
+    },
+    {
+      "id": "h26-57",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "What does compaction do?",
+      "options": [
+        "Moves data to new nodes",
+        "Merges SSTables and drops deleted data",
+        "Copies data to replicas",
+        "Rebuilds the memtable"
+      ],
+      "answer": 1,
+      "explain": "It folds many SSTables into fewer, keeping the latest state and clearing tombstones. Sorted files make it cheap."
+    },
+    {
+      "id": "h26-58",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "SSTables are updated in place when a row changes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SSTables are immutable. Changes go to new entries and get merged by compaction."
+    },
+    {
+      "id": "h26-59",
+      "topic": "Storage Engine",
+      "area": "Storage Model",
+      "q": "What does an SSTable index store?",
+      "options": [
+        "Byte offsets of keys",
+        "Which node owns each key",
+        "Recent writes in memory",
+        "Tombstone timestamps"
+      ],
+      "answer": 0,
+      "explain": "It maps a key to its offset in the SSTable, so reads jump straight to it."
+    },
+    {
+      "id": "h26-60",
+      "topic": "Cluster Ops",
+      "area": "Gossip",
+      "q": "What is gossip in Cassandra?",
+      "options": [
+        "A leader broadcasting updates",
+        "A client retry protocol",
+        "A data compaction step",
+        "Peer-to-peer state sharing"
+      ],
+      "answer": 3,
+      "explain": "Nodes pass cluster info to each other so every node knows the cluster.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-61",
+      "topic": "Cluster Ops",
+      "area": "Gossip",
+      "q": "In gossip, what is a node's generation number?",
+      "options": [
+        "Its count of vnodes",
+        "Its data size",
+        "Its boot time",
+        "Its replica count"
+      ],
+      "answer": 2,
+      "explain": "The generation is a timestamp of when the node started up."
+    },
+    {
+      "id": "h26-62",
+      "topic": "Cluster Ops",
+      "area": "Gossip",
+      "q": "A node's gossip version number is the wall-clock time it was started.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "That is the generation. The version is a logical clock that ticks about every second."
+    },
+    {
+      "id": "h26-63",
+      "topic": "Cluster Ops",
+      "area": "Gossip",
+      "q": "What do the generation and version numbers let a node do?",
+      "options": [
+        "Order client writes",
+        "Ignore stale info",
+        "Pick a leader",
+        "Size its memtable"
+      ],
+      "answer": 1,
+      "explain": "Together they act as a vector clock, so old gossip is discarded."
+    },
+    {
+      "id": "h26-64",
+      "topic": "Cluster Ops",
+      "area": "Gossip",
+      "q": "Why does gossip favor seed nodes?",
+      "options": [
+        "Seeds store all data",
+        "Seeds coordinate writes",
+        "Seeds run compaction",
+        "So no isolated sub-clusters form"
+      ],
+      "answer": 3,
+      "explain": "Seeds are shared hotspots, so news reaches the whole cluster."
+    },
+    {
+      "id": "h26-65",
+      "topic": "Cluster Ops",
+      "area": "Gossip",
+      "q": "Because every node knows the cluster through gossip, what does Cassandra avoid?",
+      "options": [
+        "Data replication",
+        "A single point of failure",
+        "Disk writes",
+        "Consistent hashing"
+      ],
+      "answer": 1,
+      "explain": "Every node can take part in every operation, which suits highly available designs."
+    },
+    {
+      "id": "h26-66",
+      "topic": "Cluster Ops",
+      "area": "Fault Tolerance",
+      "q": "How does Cassandra detect failed nodes?",
+      "options": [
+        "Phi Accrual Failure Detector",
+        "A central health checker",
+        "Client error reports",
+        "Leader election"
+      ],
+      "answer": 0,
+      "explain": "It runs during gossip, and each node decides on its own."
+    },
+    {
+      "id": "h26-67",
+      "topic": "Cluster Ops",
+      "area": "Fault Tolerance",
+      "q": "One central node decides for the cluster whether another node is down.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each node makes its own decision about whether a peer is available."
+    },
+    {
+      "id": "h26-68",
+      "topic": "Cluster Ops",
+      "area": "Fault Tolerance",
+      "q": "A node is \"convicted\" as down. What happens next?",
+      "options": [
+        "It is removed from the ring",
+        "Writes stop going to it",
+        "Its data is deleted",
+        "The cluster rebalances"
+      ],
+      "answer": 1,
+      "explain": "It is treated as unavailable but stays in the ring, and returns once it heartbeats again."
+    },
+    {
+      "id": "h26-69",
+      "topic": "Cluster Ops",
+      "area": "Fault Tolerance",
+      "q": "Why keep a down node in the ring until an admin removes it?",
+      "options": [
+        "Keep it as a seed",
+        "Save disk space",
+        "Speed up reads",
+        "Avoid rebalancing on brief outages"
+      ],
+      "answer": 3,
+      "explain": "Short network blips or restarts shouldn't trigger costly data moves."
+    },
+    {
+      "id": "h26-70",
+      "topic": "Cluster Ops",
+      "area": "Fault Tolerance",
+      "q": "What is a hinted handoff?",
+      "options": [
+        "Moving a vnode to a new node",
+        "Promoting a new leader",
+        "Buffering a missed write",
+        "Merging two SSTables"
+      ],
+      "answer": 2,
+      "explain": "The coordinator keeps the write as a hint and sends it when the replica is back."
+    },
+    {
+      "id": "h26-71",
+      "topic": "Cluster Ops",
+      "area": "Fault Tolerance",
+      "q": "A replica stays down for a long time. How does it catch up?",
+      "options": [
+        "Hints replay forever",
+        "Rebuild or read repair",
+        "It never catches up",
+        "A full cluster restart"
+      ],
+      "answer": 1,
+      "explain": "Hints are short-lived, so long outages need a rebuild or read repair."
+    },
+    {
+      "id": "h26-72",
+      "topic": "Cluster Ops",
+      "area": "Fault Tolerance",
+      "q": "Hinted handoffs are meant to cover nodes that are down for weeks.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Hints have a short lifespan; they cover brief outages only."
+    },
+    {
+      "id": "h26-73",
+      "topic": "Data Modeling",
+      "area": "Data Modeling",
+      "q": "What drives data modeling in Cassandra?",
+      "options": [
+        "The queries you need",
+        "Entity relationships",
+        "Normalization rules",
+        "Foreign keys"
+      ],
+      "answer": 0,
+      "explain": "Start from access patterns, then design tables to serve them.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-74",
+      "topic": "Data Modeling",
+      "area": "Data Modeling",
+      "q": "Cassandra supports JOINs and foreign keys like a relational database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "No JOINs, no foreign keys; queries hit a single table.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-75",
+      "topic": "Data Modeling",
+      "area": "Data Modeling",
+      "q": "You need the same data looked up two different ways. What is the Cassandra approach?",
+      "options": [
+        "A JOIN at read time",
+        "Two denormalized tables",
+        "A foreign key",
+        "One normalized table"
+      ],
+      "answer": 1,
+      "explain": "Duplicate the data into a table per query pattern."
+    },
+    {
+      "id": "h26-76",
+      "topic": "Data Modeling",
+      "area": "Data Modeling",
+      "q": "Which is NOT a main concern when designing a Cassandra table?",
+      "options": [
+        "Foreign keys",
+        "Partition key",
+        "Partition size",
+        "Clustering key"
+      ],
+      "answer": 0,
+      "explain": "Cassandra has no foreign keys. Partition key, partition size, clustering key and denormalization matter."
+    },
+    {
+      "id": "h26-77",
+      "topic": "Data Modeling",
+      "area": "Data Modeling",
+      "q": "A partition that can grow without limit is a warning sign in a Cassandra schema.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Large partitions hurt performance, so plan for the worst-case size."
+    },
+    {
+      "id": "h26-78",
+      "topic": "Data Modeling",
+      "area": "Data Modeling",
+      "q": "What does denormalizing mean in Cassandra?",
+      "options": [
+        "Duplicating data",
+        "Splitting a table by column",
+        "Removing clustering keys",
+        "Adding foreign keys"
+      ],
+      "answer": 0,
+      "explain": "Copy the data each query needs into its table, rather than joining."
+    },
+    {
+      "id": "h26-79",
+      "topic": "Data Modeling",
+      "area": "Example: Discord Messages",
+      "q": "A chat app stores messages keyed by (channel_id, message_id). Why sort message_id descending?",
+      "options": [
+        "It saves disk space",
+        "It spreads writes evenly",
+        "Newest are read first",
+        "It speeds up deletes"
+      ],
+      "answer": 2,
+      "explain": "Users open a channel and see recent messages, then scroll back a little."
+    },
+    {
+      "id": "h26-80",
+      "topic": "Data Modeling",
+      "area": "Example: Discord Messages",
+      "q": "Why use a Snowflake ID instead of created_at in a message key?",
+      "options": [
+        "Smaller on disk",
+        "Easier to read",
+        "Random, so evenly spread",
+        "Unique and time-sortable"
+      ],
+      "answer": 3,
+      "explain": "Timestamps can collide even at millisecond level; Snowflake IDs are unique and ordered by time."
+    },
+    {
+      "id": "h26-81",
+      "topic": "Data Modeling",
+      "area": "Example: Discord Messages",
+      "q": "Why make channel_id the partition key for messages?",
+      "options": [
+        "One partition serves a channel",
+        "It sorts messages by time",
+        "It spreads a channel over nodes",
+        "It allows JOINs"
+      ],
+      "answer": 0,
+      "explain": "Reading a channel hits one partition, avoiding a slow scatter-gather across nodes."
+    },
+    {
+      "id": "h26-82",
+      "topic": "Data Modeling",
+      "area": "Example: Discord Messages",
+      "q": "What went wrong with partitioning messages by channel_id alone?",
+      "options": [
+        "Reads needed JOINs",
+        "Messages lost order",
+        "Busy channels made huge partitions",
+        "Writes needed transactions"
+      ],
+      "answer": 2,
+      "explain": "Busy channels got very large partitions, and every channel kept growing forever."
+    },
+    {
+      "id": "h26-83",
+      "topic": "Data Modeling",
+      "area": "Example: Discord Messages",
+      "q": "How do you stop a channel's message partition from growing forever?",
+      "options": [
+        "Add more clustering keys",
+        "Raise the replication factor",
+        "Time bucket in partition key",
+        "Use QUORUM writes"
+      ],
+      "answer": 2,
+      "explain": "PRIMARY KEY ((channel_id, bucket), message_id): each fixed time window starts a new partition."
+    },
+    {
+      "id": "h26-84",
+      "topic": "Data Modeling",
+      "area": "Example: Discord Messages",
+      "q": "With time buckets in the key, most recent-message reads still hit just one partition.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Recent messages are usually in the current bucket."
+    },
+    {
+      "id": "h26-85",
+      "topic": "Data Modeling",
+      "area": "Example: Discord Messages",
+      "q": "With bucketed message partitions, when must a read touch more than one partition?",
+      "options": [
+        "Every read",
+        "Only on writes",
+        "When QUORUM is used",
+        "A new bucket just started"
+      ],
+      "answer": 3,
+      "explain": "Right after a bucket rolls over, or for quiet channels, recent messages span buckets."
+    },
+    {
+      "id": "h26-86",
+      "topic": "Data Modeling",
+      "area": "Example: Ticketmaster",
+      "q": "Why does Cassandra fit a ticket browsing page?",
+      "options": [
+        "It needs strict consistency",
+        "Stale counts are fine there",
+        "It needs JOINs",
+        "It needs ACID transactions"
+      ],
+      "answer": 1,
+      "explain": "Browsing can show slightly old data; checkout checks a consistent database. Staying up matters more."
+    },
+    {
+      "id": "h26-87",
+      "topic": "Data Modeling",
+      "area": "Example: Ticketmaster",
+      "q": "In PRIMARY KEY (event_id, seat_id), why is seat_id there?",
+      "options": [
+        "To sort seats by price",
+        "Unique row keys",
+        "To pick the node",
+        "To spread the event"
+      ],
+      "answer": 1,
+      "explain": "Order doesn't matter here; seat_id just keeps each ticket's key unique."
+    },
+    {
+      "id": "h26-88",
+      "topic": "Data Modeling",
+      "area": "Example: Ticketmaster",
+      "q": "Tickets partitioned only by event_id. What is the problem for big events?",
+      "options": [
+        "Seats lose their order",
+        "Writes need locks",
+        "Summing 10k+ rows per view",
+        "Too many partitions"
+      ],
+      "answer": 2,
+      "explain": "Each view aggregates a huge partition, and popular events repeat that work constantly."
+    },
+    {
+      "id": "h26-89",
+      "topic": "Data Modeling",
+      "area": "Example: Ticketmaster",
+      "q": "What does changing the tickets key to ((event_id, section_id), seat_id) achieve?",
+      "options": [
+        "Global seat ordering",
+        "Strong consistency",
+        "Fewer tables",
+        "Smaller partitions"
+      ],
+      "answer": 3,
+      "explain": "One event spreads over many nodes, each partition holds fewer tickets, and it matches the section view."
+    },
+    {
+      "id": "h26-90",
+      "topic": "Data Modeling",
+      "area": "Example: Ticketmaster",
+      "q": "An event_sections table stores ticket count and lowest price per section. What is this?",
+      "options": [
+        "Normalization",
+        "A secondary index",
+        "Denormalization",
+        "A JOIN table"
+      ],
+      "answer": 2,
+      "explain": "Precomputed summaries avoid aggregating tickets on every page view."
+    },
+    {
+      "id": "h26-91",
+      "topic": "Data Modeling",
+      "area": "Example: Ticketmaster",
+      "q": "Section ticket counts on a browsing page must be exact in real time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Rough counts like \"100+\" are fine; eventual consistency is acceptable here."
+    },
+    {
+      "id": "h26-92",
+      "topic": "Data Modeling",
+      "area": "Example: Ticketmaster",
+      "q": "Why is partitioning event_sections by event_id alone fine?",
+      "options": [
+        "Sections never change",
+        "Events have few sections",
+        "It forces strong consistency",
+        "Events have few viewers"
+      ],
+      "answer": 1,
+      "explain": "Usually under 100 sections, so one small partition serves the venue overview."
+    },
+    {
+      "id": "h26-93",
+      "topic": "Advanced Features",
+      "area": "Advanced Features",
+      "q": "When do Storage Attached Indexes (SAI) help most?",
+      "options": [
+        "Every hot query path",
+        "Multi-table JOINs",
+        "Strict transactions",
+        "Rare non-key queries"
+      ],
+      "answer": 3,
+      "explain": "SAI gives global secondary indexes, saving a separate denormalized table for infrequent queries."
+    },
+    {
+      "id": "h26-94",
+      "topic": "Advanced Features",
+      "area": "Advanced Features",
+      "q": "SAI queries are just as fast as queries by partition key.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SAI performance is good but worse than querying by partition key."
+    },
+    {
+      "id": "h26-95",
+      "topic": "Advanced Features",
+      "area": "Advanced Features",
+      "q": "Materialized views let Cassandra keep a denormalized copy of a table updated for you.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The app writes the source table once; Cassandra maintains the view table."
+    },
+    {
+      "id": "h26-96",
+      "topic": "Advanced Features",
+      "area": "Advanced Features",
+      "q": "You need full-text search over Cassandra data. What do you add?",
+      "options": [
+        "More clustering keys",
+        "A bigger memtable",
+        "QUORUM reads",
+        "Elasticsearch"
+      ],
+      "answer": 3,
+      "explain": "Plugins (e.g. Stratio Lucene Index) wire Cassandra to a search engine."
+    },
+    {
+      "id": "h26-97",
+      "topic": "Interview Use",
+      "area": "When to Use & Limitations",
+      "q": "Which workload suits Cassandra best?",
+      "options": [
+        "Banking ledger with transactions",
+        "Huge write volume, availability first",
+        "Ad hoc analytics with JOINs",
+        "Small single-server app"
+      ],
+      "answer": 1,
+      "explain": "Its LSM storage handles heavy writes, and it favors availability and scale.",
+      "level": "easy"
+    },
+    {
+      "id": "h26-98",
+      "topic": "Interview Use",
+      "area": "When to Use & Limitations",
+      "q": "Which requirement is a bad fit for Cassandra?",
+      "options": [
+        "High write throughput",
+        "Sparse columns",
+        "Horizontal scaling",
+        "Strict consistency"
+      ],
+      "answer": 3,
+      "explain": "It leans heavily toward availability, so strong consistency needs another database."
+    },
+    {
+      "id": "h26-99",
+      "topic": "Interview Use",
+      "area": "When to Use & Limitations",
+      "q": "Cassandra's wide-column design suits schemas with many sparse columns.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Rows store only the columns they use, so sparse and flexible schemas fit well."
+    },
+    {
+      "id": "h26-100",
+      "topic": "Interview Use",
+      "area": "When to Use & Limitations",
+      "q": "Cassandra works best when the app has what?",
+      "options": [
+        "Clear access patterns",
+        "Many ad hoc queries",
+        "Lots of multi-table JOINs",
+        "Frequent aggregations"
+      ],
+      "answer": 0,
+      "explain": "Tables are designed around known queries; unplanned queries are hard."
+    }
+  ]
+}

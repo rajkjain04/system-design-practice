@@ -87,6 +87,35 @@
       "explain": "Make the write conditional on the value not having changed."
     },
     {
+      "id": "h16-51",
+      "topic": "Race Condition",
+      "area": "The Race Condition",
+      "q": "Two requests both read \"1 seat left\", then each runs available_seats - 1. What is the final count?",
+      "options": [
+        "0",
+        "-1",
+        "1",
+        "2"
+      ],
+      "answer": 1,
+      "explain": "Both act on the stale read, so the count goes 1 to 0, then 0 to -1: one seat sold twice.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-52",
+      "topic": "Race Condition",
+      "area": "The Race Condition",
+      "q": "As a system grows, what makes the race harder to control?",
+      "options": [
+        "More nodes to sync",
+        "Fewer concurrent users",
+        "Smaller tables",
+        "Faster disks"
+      ],
+      "answer": 0,
+      "explain": "More concurrent users mean more collisions, and spreading across nodes adds coordination."
+    },
+    {
       "id": "h16-06",
       "topic": "Conditional Writes",
       "area": "Conditional Writes",
@@ -196,6 +225,60 @@
       "explain": "Also DynamoDB ConditionExpression, Cassandra LWT and HTTP If-Match."
     },
     {
+      "id": "h16-53",
+      "topic": "Conditional Writes",
+      "area": "Conditional Writes",
+      "q": "At stricter isolation levels, how does the losing conditional UPDATE fail?",
+      "options": [
+        "It sells the seat anyway",
+        "It deadlocks forever",
+        "It aborts; app retries",
+        "It updates every row"
+      ],
+      "answer": 2,
+      "explain": "At common defaults it re-checks and matches zero rows; stricter levels abort it instead. Either way: one seat, one sale."
+    },
+    {
+      "id": "h16-54",
+      "topic": "Conditional Writes",
+      "area": "Conditional Writes",
+      "q": "Once each seat has its own guarded row, the seat count becomes derived data.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Count the available rows, or keep the count as a cache updated in the same transaction."
+    },
+    {
+      "id": "h16-55",
+      "topic": "Conditional Writes",
+      "area": "Conditional Writes",
+      "q": "Which rule fits in a single conditional UPDATE?",
+      "options": [
+        "Find 4 adjacent free seats",
+        "Ship only if not cancelled",
+        "Choose the best-view seats",
+        "Claim a multi-item bundle"
+      ],
+      "answer": 1,
+      "explain": "It is a simple \"if\" on the row being written, so the database checks it as it writes."
+    },
+    {
+      "id": "h16-56",
+      "topic": "Conditional Writes",
+      "area": "Conditional Writes",
+      "q": "In DynamoDB, what plays the role of SQL's WHERE guard on a write?",
+      "options": [
+        "A global secondary index",
+        "A TTL attribute",
+        "DynamoDB Streams",
+        "ConditionExpression"
+      ],
+      "answer": 3,
+      "explain": "A ConditionExpression makes the write succeed only if the item still matches."
+    },
+    {
       "id": "h16-14",
       "topic": "Pessimistic Locking",
       "area": "Pessimistic Locking",
@@ -278,6 +361,61 @@
       ],
       "answer": 1,
       "explain": "Even the many that would never conflict."
+    },
+    {
+      "id": "h16-57",
+      "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
+      "q": "Group A ran SELECT ... FOR UPDATE on the open floor seats. What does group B's same query do?",
+      "options": [
+        "Waits until A commits",
+        "Gets the same seats",
+        "Reads and proceeds",
+        "Moves to another table"
+      ],
+      "answer": 0,
+      "explain": "B blocks; once A commits, A's seats are sold and drop out of B's results.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-58",
+      "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
+      "q": "Which check needs a row lock rather than a conditional UPDATE?",
+      "options": [
+        "Decrementing a stock count",
+        "Flipping available to sold",
+        "Claiming an unassigned row",
+        "Claiming a multi-item bundle"
+      ],
+      "answer": 3,
+      "explain": "The decision runs in app code between the read and the write, so lock the rows you read."
+    },
+    {
+      "id": "h16-59",
+      "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
+      "q": "If your rule later fits in one WHERE clause, keep the FOR UPDATE lock anyway for safety.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Drop the lock and go back to the conditional UPDATE. Don't pay for a lock you don't need."
+    },
+    {
+      "id": "h16-60",
+      "topic": "Pessimistic Locking",
+      "area": "Pessimistic Locking",
+      "q": "What is the downside of locking every open seat in a section just to pick four?",
+      "options": [
+        "Seats sell twice",
+        "Locks never release",
+        "Reads return bad data",
+        "Bookings serialize"
+      ],
+      "answer": 3,
+      "explain": "Under heavy traffic everyone queues behind that lock, one reason to consider optimistic concurrency."
     },
     {
       "id": "h16-20",
@@ -364,6 +502,61 @@
       "explain": "And the clock must be fine-grained enough that two quick writes differ."
     },
     {
+      "id": "h16-61",
+      "topic": "OCC",
+      "area": "Optimistic Concurrency",
+      "q": "When can a last-updated timestamp fail as an OCC version?",
+      "options": [
+        "Clock too coarse",
+        "Too many reads",
+        "Rows are very wide",
+        "Column is indexed"
+      ],
+      "answer": 0,
+      "explain": "If two quick writes land on the same timestamp, the check can't tell them apart. Every write must touch it, with fine clock resolution."
+    },
+    {
+      "id": "h16-62",
+      "topic": "OCC",
+      "area": "Optimistic Concurrency",
+      "q": "When conflicts are rare, what does OCC save you?",
+      "options": [
+        "The version check",
+        "Locking overhead",
+        "The final write",
+        "The transaction"
+      ],
+      "answer": 1,
+      "explain": "Nobody blocks; you only pay a retry on the rare collision.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-63",
+      "topic": "OCC",
+      "area": "Optimistic Concurrency",
+      "q": "An OCC version must be an integer counter.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Any value that changes on every write works: a counter, a timestamp, or a business value that only moves one way."
+    },
+    {
+      "id": "h16-64",
+      "topic": "OCC",
+      "area": "Optimistic Concurrency",
+      "q": "Which system offers a revision number for optimistic checks?",
+      "options": [
+        "Nginx",
+        "A CDN",
+        "DNS",
+        "etcd"
+      ],
+      "answer": 3,
+      "explain": "etcd writes can be made conditional on a key's revision, like a version column."
+    },
+    {
       "id": "h16-29",
       "topic": "Isolation Levels",
       "area": "Isolation Levels",
@@ -444,6 +637,266 @@
       ],
       "answer": 1,
       "explain": "E.g. a count on the team row that you lock or guard."
+    },
+    {
+      "id": "h16-65",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Two admins each demote themselves at once, leaving an account with no admin. What problem is this?",
+      "options": [
+        "Lost update",
+        "Write skew",
+        "Deadlock",
+        "ABA problem"
+      ],
+      "answer": 1,
+      "explain": "Each write is fine alone and touches its own row; together they break the cross-row rule.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-66",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Why do row locks and version checks miss write skew?",
+      "options": [
+        "Locks expire too fast",
+        "Row locks are slow",
+        "Locks only cover reads",
+        "No shared row"
+      ],
+      "answer": 3,
+      "explain": "Each transaction writes its own row, so there is no shared row to lock, version or guard."
+    },
+    {
+      "id": "h16-67",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "In write skew, where does the conflict actually live?",
+      "options": [
+        "In the reads",
+        "In one shared row",
+        "In the network",
+        "In an index"
+      ],
+      "answer": 0,
+      "explain": "Each decision leaned on data the other one changed."
+    },
+    {
+      "id": "h16-68",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Which of these is write skew?",
+      "options": [
+        "Two writes to one counter",
+        "A value goes A, B, then A",
+        "Two locks in opposite order",
+        "Two overlapping room bookings"
+      ],
+      "answer": 3,
+      "explain": "Each booking checks for overlaps and inserts its own row, so no row collides, yet together they break the rule. The others are a lost update, ABA and a deadlock."
+    },
+    {
+      "id": "h16-69",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "To stop the on-call write skew without SERIALIZABLE, which row do you lock?",
+      "options": [
+        "Your own engineer row",
+        "Every row in the table",
+        "The team row",
+        "None; use a version"
+      ],
+      "answer": 2,
+      "explain": "A FOR UPDATE on the team row, or a count kept there, gives both transactions one row to fight over."
+    },
+    {
+      "id": "h16-70",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Isolation levels control how much of other transactions' in-flight work one transaction can see.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "And at the strict end, the database tracks read-write dependencies for you.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-71",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "In the SQL standard, what may a READ UNCOMMITTED transaction see?",
+      "options": [
+        "Others' uncommitted changes",
+        "Only committed data",
+        "A frozen snapshot",
+        "Nothing others wrote"
+      ],
+      "answer": 0,
+      "explain": "Others' uncommitted changes (dirty reads). It is rarely used, and PostgreSQL never allows dirty reads: it treats it as Read Committed.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-72",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "What does READ COMMITTED guarantee?",
+      "options": [
+        "Re-reads always match",
+        "Write skew is caught",
+        "Only committed data",
+        "Transactions run serially"
+      ],
+      "answer": 2,
+      "explain": "No dirty reads, but a later read can show a newer committed value."
+    },
+    {
+      "id": "h16-73",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "What does REPEATABLE READ add over READ COMMITTED?",
+      "options": [
+        "It sees uncommitted data",
+        "It catches write skew",
+        "Stable re-reads",
+        "It locks the whole table"
+      ],
+      "answer": 2,
+      "explain": "Data read twice in one transaction stays consistent. Write skew still slips through."
+    },
+    {
+      "id": "h16-74",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "What is MySQL's (InnoDB) default isolation level?",
+      "options": [
+        "Read Committed",
+        "Repeatable Read",
+        "Serializable",
+        "Read Uncommitted"
+      ],
+      "answer": 1,
+      "explain": "MySQL (InnoDB) defaults to Repeatable Read; PostgreSQL defaults to Read Committed."
+    },
+    {
+      "id": "h16-75",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Under READ COMMITTED, reading the same row twice in one transaction can return different values.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Another transaction can commit in between. This is a non-repeatable read, which REPEATABLE READ prevents."
+    },
+    {
+      "id": "h16-76",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "The four isolation levels are a ladder to climb one step at a time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They are options, not a ladder. Pick the level the problem actually needs."
+    },
+    {
+      "id": "h16-77",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "What does SERIALIZABLE guarantee?",
+      "options": [
+        "No transaction ever aborts",
+        "Reads skip committed data",
+        "Acts like one at a time",
+        "All writes go to one node"
+      ],
+      "answer": 2,
+      "explain": "The outcome matches some order of running the transactions one after another.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-78",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Why does SERIALIZABLE reject the on-call double step-down?",
+      "options": [
+        "Both wrote the same row",
+        "The table was locked",
+        "No serial order gives it",
+        "A version number changed"
+      ],
+      "answer": 2,
+      "explain": "Run one after the other, the second would see it is last. Both stepping down matches no such order."
+    },
+    {
+      "id": "h16-79",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Under SERIALIZABLE, Bob's step-down is aborted and retried. What happens on the retry?",
+      "options": [
+        "It re-commits his old decision",
+        "He sees he's last and stays",
+        "It fails forever",
+        "It overwrites Alice's row"
+      ],
+      "answer": 1,
+      "explain": "The retry re-reads fresh data, sees he is the last one on call, and backs off."
+    },
+    {
+      "id": "h16-80",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Why is SERIALIZABLE the most expensive isolation level?",
+      "options": [
+        "Tracking and aborts",
+        "It copies every table",
+        "It disables indexes",
+        "It needs a second database"
+      ],
+      "answer": 0,
+      "explain": "The database tracks reads and writes to find conflicts, and every abort must be redone."
+    },
+    {
+      "id": "h16-81",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "What should you save SERIALIZABLE for?",
+      "options": [
+        "Conflicts spanning rows",
+        "Every counter decrement",
+        "Read-only reports",
+        "Single-user data"
+      ],
+      "answer": 0,
+      "explain": "Same-row gaps are cheaper to close with locks or OCC."
+    },
+    {
+      "id": "h16-82",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "Most NoSQL and distributed stores offer true SERIALIZABLE isolation.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Most don't. On those, fold the invariant onto a single item you can guard directly."
+    },
+    {
+      "id": "h16-83",
+      "topic": "Isolation Levels",
+      "area": "Isolation Levels",
+      "q": "SERIALIZABLE can also prevent a plain lost update on one row.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It handles those gaps too, but pessimistic locking or OCC do it more cheaply."
     },
     {
       "id": "h16-35",
@@ -555,6 +1008,60 @@
       "explain": "No one fills in payment only to lose the seat."
     },
     {
+      "id": "h16-84",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "What is a downside of using database columns as a lock?",
+      "options": [
+        "Needs a new cluster",
+        "Weaker consistency",
+        "Needs a cleanup job",
+        "Slower than a cache"
+      ],
+      "answer": 3,
+      "explain": "Database writes are slower than Redis, and the lock row can become a hot spot."
+    },
+    {
+      "id": "h16-85",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "When is a plain Redis TTL lock a poor choice?",
+      "options": [
+        "Short seat holds",
+        "A double grant corrupts data",
+        "Shopping cart holds",
+        "Ride request holds"
+      ],
+      "answer": 1,
+      "explain": "A stalled holder can overlap with the next one. Fine for soft holds, not for critical exclusivity."
+    },
+    {
+      "id": "h16-86",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "How does ZooKeeper free locks held by crashed clients?",
+      "options": [
+        "A nightly cleanup job",
+        "Manual deletes",
+        "Longer TTLs",
+        "Ephemeral nodes"
+      ],
+      "answer": 3,
+      "explain": "Ephemeral nodes vanish when the client session ends."
+    },
+    {
+      "id": "h16-87",
+      "topic": "Distributed Locks",
+      "area": "Distributed Locks",
+      "q": "etcd stays consistent using Raft, and ZooKeeper using ZAB.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Both run consensus across nodes, which is why they handle failures well."
+    },
+    {
       "id": "h16-43",
       "topic": "Choosing",
       "area": "Choosing an Approach",
@@ -597,6 +1104,47 @@
       "level": "easy"
     },
     {
+      "id": "h16-88",
+      "topic": "Choosing",
+      "area": "Choosing an Approach",
+      "q": "Which tool should you reach for first?",
+      "options": [
+        "A distributed lock",
+        "SERIALIZABLE isolation",
+        "A single-worker queue",
+        "A conditional UPDATE"
+      ],
+      "answer": 3,
+      "explain": "It is the simplest thing that works when the check is a predicate on the row.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-89",
+      "topic": "Choosing",
+      "area": "Choosing an Approach",
+      "q": "The same record can be written in two regions at once. What do you need?",
+      "options": [
+        "A FOR UPDATE lock",
+        "Conflict resolution",
+        "A version column",
+        "A Redis lock"
+      ],
+      "answer": 1,
+      "explain": "With no single home, you need last-write-wins, vector clocks or CRDTs. That is a replication topic."
+    },
+    {
+      "id": "h16-90",
+      "topic": "Choosing",
+      "area": "Choosing an Approach",
+      "q": "SERIALIZABLE is a good fit for hot, high-contention paths.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Aborts and retries pile up there. Use it for cross-row invariants, not hot paths."
+    },
+    {
       "id": "h16-46",
       "topic": "Interview Use",
       "area": "When to Use",
@@ -622,6 +1170,61 @@
       "answer": 3,
       "explain": "There is no contention with a single writer.",
       "level": "easy"
+    },
+    {
+      "id": "h16-91",
+      "topic": "Interview Use",
+      "area": "When to Use",
+      "q": "Contention handling usually comes up once your requirements call for what?",
+      "options": [
+        "Low storage cost",
+        "Eventual consistency",
+        "Strong consistency",
+        "Offline mode"
+      ],
+      "answer": 2,
+      "explain": "When non-functional requirements need strong consistency, raise contention yourself.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-92",
+      "topic": "Interview Use",
+      "area": "When to Use",
+      "q": "In ride dispatch, how do you stop many ride requests reaching one driver at once?",
+      "options": [
+        "SERIALIZABLE on all rides",
+        "Mark the driver pending",
+        "Shard drivers by city",
+        "Add read replicas"
+      ],
+      "answer": 1,
+      "explain": "Set a pending_request status with a TTL or expiry, so it frees itself if the driver ignores it."
+    },
+    {
+      "id": "h16-93",
+      "topic": "Interview Use",
+      "area": "When to Use",
+      "q": "Many reviews update one restaurant's average rating at once. What fits?",
+      "options": [
+        "OCC with a version column",
+        "A Redis lock per review",
+        "No coordination",
+        "A single global table lock"
+      ],
+      "answer": 0,
+      "explain": "Update only if the version matches what you read, so concurrent reviews don't corrupt the rating."
+    },
+    {
+      "id": "h16-94",
+      "topic": "Interview Use",
+      "area": "When to Use",
+      "q": "Only admins edit product descriptions, so simple OCC with retries is enough.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Conflicts are rare; elaborate locking would add cost for nothing."
     },
     {
       "id": "h16-48",
@@ -650,6 +1253,33 @@
       ],
       "answer": 2,
       "explain": "Deadlock detection aborts one transaction. Treat the error as retryable."
+    },
+    {
+      "id": "h16-95",
+      "topic": "Deadlocks",
+      "area": "Deep Dive: Deadlocks",
+      "q": "User 456 sends money to user 123. Which account do you lock first?",
+      "options": [
+        "456, the sender",
+        "The larger balance",
+        "A random one",
+        "123, the lower ID"
+      ],
+      "answer": 3,
+      "explain": "Sort by one global key every time, not by who started the transfer.",
+      "level": "easy"
+    },
+    {
+      "id": "h16-96",
+      "topic": "Deadlocks",
+      "area": "Deep Dive: Deadlocks",
+      "q": "A lock-wait timeout is how databases mainly catch deadlock cycles.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Automatic deadlock detection finds cycles and aborts one. Timeouts are a coarser backstop for locks held too long."
     },
     {
       "id": "h16-26",
@@ -694,6 +1324,34 @@
       "explain": "A counter that only increments never repeats a value."
     },
     {
+      "id": "h16-97",
+      "topic": "ABA",
+      "area": "Deep Dive: ABA Problem",
+      "q": "You can't add a version column. What is the fallback for ABA?",
+      "options": [
+        "Use a longer lock",
+        "Check every field read",
+        "Trust the business value",
+        "Skip the check"
+      ],
+      "answer": 1,
+      "explain": "Put all fields you read in the WHERE clause. Clunky, but it catches any change."
+    },
+    {
+      "id": "h16-98",
+      "topic": "ABA",
+      "area": "Deep Dive: ABA Problem",
+      "q": "Which built-in PostgreSQL column can act as a row version?",
+      "options": [
+        "xmin",
+        "oid",
+        "rowid",
+        "lsn"
+      ],
+      "answer": 0,
+      "explain": "xmin changes whenever the row is written, so you don't maintain your own version."
+    },
+    {
       "id": "h16-50",
       "topic": "Hot Resources",
       "area": "Deep Dive: Hot Resources",
@@ -706,6 +1364,34 @@
       ],
       "answer": 2,
       "explain": "Load balancers and read replicas don't help either."
+    },
+    {
+      "id": "h16-99",
+      "topic": "Hot Resources",
+      "area": "Deep Dive: Hot Resources",
+      "q": "Everyone wants one hot item. What should you try first?",
+      "options": [
+        "Add read replicas",
+        "Shard that row",
+        "Change the problem",
+        "Add load balancers"
+      ],
+      "answer": 2,
+      "explain": "E.g. run 10 auctions for 10 identical items, or make follows eventually consistent."
+    },
+    {
+      "id": "h16-100",
+      "topic": "Hot Resources",
+      "area": "Deep Dive: Hot Resources",
+      "q": "What is the main cost of queue-based serialization?",
+      "options": [
+        "Lost updates",
+        "Deadlocks",
+        "Write skew",
+        "Capped throughput"
+      ],
+      "answer": 3,
+      "explain": "One worker sets the speed limit and is a single point of failure to back with a standby."
     }
   ]
 }

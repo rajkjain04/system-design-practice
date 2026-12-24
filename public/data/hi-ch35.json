@@ -1,0 +1,1393 @@
+{
+  "book": "hi",
+  "chapter": 35,
+  "title": "Proximity Search",
+  "areas": [
+    "Why Plain Indexes Fail",
+    "Two Approaches",
+    "Quadtrees",
+    "k-d Trees and BKD Trees",
+    "R-trees",
+    "Encoded Keys",
+    "Geohash",
+    "S2",
+    "H3",
+    "Which Should You Use?"
+  ],
+  "questions": [
+    {
+      "id": "h35-01",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "Why is \"find users aged 20 to 25\" fast on a B-tree?",
+      "options": [
+        "Keys are kept in order",
+        "Ages are hashed",
+        "The table is cached",
+        "Ages are small numbers"
+      ],
+      "answer": 0,
+      "explain": "Nearby ages share pages, so it is one seek and a short sequential read.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-02",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "A B-tree indexes longitude only. What does a 2 km search pull back?",
+      "options": [
+        "A vertical strip",
+        "A horizontal strip",
+        "A circle around you",
+        "Just the nearest row"
+      ],
+      "answer": 0,
+      "explain": "Every point in that longitude band matches, from pole to pole."
+    },
+    {
+      "id": "h35-03",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "Why doesn't a composite index on (lat, lng) fix nearby search?",
+      "options": [
+        "It can't hold decimals",
+        "It doubles write cost",
+        "It ignores lng on reads",
+        "It still sorts on lat first"
+      ],
+      "answer": 3,
+      "explain": "Lng only breaks ties, so the index is still effectively one-dimensional."
+    },
+    {
+      "id": "h35-04",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "Nearby search is slow because SQL can't compute the distance between coordinates.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The math is easy. The problem is that no plain index narrows the rows, so every row gets checked."
+    },
+    {
+      "id": "h35-05",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "With no spatial index, how does the database find drivers within 2 km?",
+      "options": [
+        "Check every row",
+        "Binary search on latitude",
+        "A hash lookup by cell",
+        "One index page read"
+      ],
+      "answer": 0,
+      "explain": "It falls back to brute force: compute each distance and drop the far ones."
+    },
+    {
+      "id": "h35-06",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "What is the root problem with lat/long in a B-tree?",
+      "options": [
+        "Floats can't be indexed",
+        "Coordinates change too often",
+        "B-trees allow only one column",
+        "1D order loses 2D closeness"
+      ],
+      "answer": 3,
+      "explain": "Flattening the map to one sorted axis pushes ground neighbors apart."
+    },
+    {
+      "id": "h35-07",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "Two points next to each other on the ground can sit far apart in a one-dimensional sort order.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is exactly why a plain sorted index can't answer \"what is near me\".",
+      "level": "easy"
+    },
+    {
+      "id": "h35-08",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "Which of these is a proximity search?",
+      "options": [
+        "A user by ID",
+        "Orders by date",
+        "Products under $20",
+        "Drivers within 2 km of a rider"
+      ],
+      "answer": 3,
+      "explain": "It searches by location, not by an ID or a value.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-09",
+      "topic": "Plain Indexes",
+      "area": "Why Plain Indexes Fail",
+      "q": "A latitude index returns a strip of rows. What is still wrong with it?",
+      "options": [
+        "It misses nearby rows",
+        "It is sorted by distance",
+        "Too many rows, not by distance",
+        "It locks the table"
+      ],
+      "answer": 2,
+      "explain": "The strip covers the whole band of the earth and nothing in it is ranked by distance."
+    },
+    {
+      "id": "h35-10",
+      "topic": "Two Approaches",
+      "area": "Two Approaches",
+      "q": "What decides which of the two spatial approaches fits?",
+      "options": [
+        "Your cloud provider",
+        "The shape of your data",
+        "Your team's language",
+        "The number of replicas"
+      ],
+      "answer": 1,
+      "explain": "Shapes point to spatial trees; moving points point to encoded keys.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-11",
+      "topic": "Two Approaches",
+      "area": "Two Approaches",
+      "q": "Which approach turns each location into one sortable key?",
+      "options": [
+        "Spatial trees",
+        "Encoded keys",
+        "Inverted indexes",
+        "Bloom filters"
+      ],
+      "answer": 1,
+      "explain": "The key lives in an ordinary index the database already has."
+    },
+    {
+      "id": "h35-12",
+      "topic": "Two Approaches",
+      "area": "Two Approaches",
+      "q": "Why is it worth knowing which approach a spatial system takes?",
+      "options": [
+        "It sets the cloud bill",
+        "It picks the query language",
+        "It fixes the replica count",
+        "Its trade-offs follow from it"
+      ],
+      "answer": 3,
+      "explain": "Trees understand shapes but write slowly; encoded keys write cheaply but mostly handle points."
+    },
+    {
+      "id": "h35-13",
+      "topic": "Two Approaches",
+      "area": "Two Approaches",
+      "q": "What does a spatial index usually hand back?",
+      "options": [
+        "A small candidate set",
+        "The final ranked answer",
+        "Every row in the table",
+        "One exact match"
+      ],
+      "answer": 0,
+      "explain": "It turns \"check every row\" into \"check a few\", then you finish with exact math.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-14",
+      "topic": "Two Approaches",
+      "area": "Two Approaches",
+      "q": "Both spatial approaches recover some of the 2D closeness that a 1D sort order loses.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Trees and encoded keys are two ways to get enough closeness back to make an index useful."
+    },
+    {
+      "id": "h35-15",
+      "topic": "Two Approaches",
+      "area": "Two Approaches",
+      "q": "After the index narrows results, what finishes a nearby query?",
+      "options": [
+        "A second B-tree scan",
+        "Exact distance math",
+        "A cache lookup",
+        "A random sample"
+      ],
+      "answer": 1,
+      "explain": "You compute real distances (or geometry checks) on the small candidate set."
+    },
+    {
+      "id": "h35-16",
+      "topic": "Two Approaches",
+      "area": "Two Approaches",
+      "q": "A custom spatial tree is the best fit for points that move constantly.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Constantly moving points suit encoded keys with cheap writes; trees fit geometric data."
+    },
+    {
+      "id": "h35-17",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "What lets a spatial tree work well inside a database?",
+      "options": [
+        "Living fully in RAM",
+        "Page-sized nodes",
+        "Hashing each point",
+        "Storing points as text"
+      ],
+      "answer": 1,
+      "explain": "Balanced, page-sized nodes and predictable depth make it disk-friendly."
+    },
+    {
+      "id": "h35-18",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "Quadtrees, k-d trees and R-trees form a chain where each fixes a weakness of the one before.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Quadtrees go deep on clusters, k-d trees fix balance, and R-trees add shapes and disk-friendly pages."
+    },
+    {
+      "id": "h35-19",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "In a quadtree, what is the root node?",
+      "options": [
+        "The densest city",
+        "The first point added",
+        "The query point",
+        "The whole map"
+      ],
+      "answer": 3,
+      "explain": "The map is split into four quadrants, and each becomes a child.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-20",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "Where do the points live in a quadtree?",
+      "options": [
+        "Only in the root",
+        "Only in the leaves",
+        "In every node",
+        "In a side hash table"
+      ],
+      "answer": 1,
+      "explain": "Inner nodes just route the search; leaves hold the points.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-21",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "A quadtree cell holds a few points, under the split limit. What happens to it?",
+      "options": [
+        "It stays a leaf",
+        "It splits into four",
+        "It merges upward",
+        "It is deleted"
+      ],
+      "answer": 0,
+      "explain": "Cells only split while they hold too many points to scan directly."
+    },
+    {
+      "id": "h35-22",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "How does a quadtree search decide which child to enter?",
+      "options": [
+        "Compare to the midpoint",
+        "Compare to the median point",
+        "Hash the coordinates",
+        "Scan every leaf"
+      ],
+      "answer": 0,
+      "explain": "North or south, east or west of the midpoint picks the quadrant."
+    },
+    {
+      "id": "h35-23",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "Why also check neighboring leaves in a quadtree search?",
+      "options": [
+        "To rebalance the tree",
+        "To warm the cache",
+        "Points just across a border",
+        "Leaves hold duplicates"
+      ],
+      "answer": 2,
+      "explain": "A close point can sit just over the cell boundary."
+    },
+    {
+      "id": "h35-24",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "A quadtree covers Manhattan and an empty lake. Which part grows deeper?",
+      "options": [
+        "The lake",
+        "Manhattan",
+        "Both equally",
+        "Whichever came first"
+      ],
+      "answer": 1,
+      "explain": "Dense areas keep splitting; empty areas stay one coarse cell.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-25",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "Where does a quadtree always place its split?",
+      "options": [
+        "The median point",
+        "The densest spot",
+        "A random spot",
+        "The midpoint"
+      ],
+      "answer": 3,
+      "explain": "Splits ignore where the data is, which is why clusters go deep."
+    },
+    {
+      "id": "h35-26",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "Why do quadtree lookups in dense areas get slow?",
+      "options": [
+        "Cells overlap",
+        "Keys collide",
+        "Deeper tree",
+        "Leaves are write-once"
+      ],
+      "answer": 2,
+      "explain": "Midpoint splits keep halving a cluster, so downtown can take ten or more levels."
+    },
+    {
+      "id": "h35-27",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "In a quadtree, the busiest regions tend to have the slowest lookups.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Busy areas are the deepest, so latency depends on where you look."
+    },
+    {
+      "id": "h35-28",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "Why does a quadtree struggle once it outgrows RAM?",
+      "options": [
+        "It can't store floats",
+        "Splits need a global lock",
+        "It loses points on restart",
+        "Random disk reads"
+      ],
+      "answer": 3,
+      "explain": "Each child pointer can mean another random disk page read."
+    },
+    {
+      "id": "h35-29",
+      "topic": "Quadtrees",
+      "area": "Quadtrees",
+      "q": "Quadtrees are obsolete and no longer used anywhere.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They are still common in memory, e.g. map tiles and game collision detection."
+    },
+    {
+      "id": "h35-30",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "How does a k-d tree split space?",
+      "options": [
+        "Into four quadrants",
+        "Alternates x, then y",
+        "Into overlapping boxes",
+        "Into hexagons"
+      ],
+      "answer": 1,
+      "explain": "Each level splits on one dimension, cycling as you go down.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-31",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "Where does a k-d tree place each cut?",
+      "options": [
+        "At the geometric midpoint",
+        "At the median point",
+        "At a cell boundary",
+        "At the newest point"
+      ],
+      "answer": 1,
+      "explain": "The median puts half the points on each side."
+    },
+    {
+      "id": "h35-32",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "Ten drivers on a street, nine bunched at the east end. Where does a k-d tree's first cut land?",
+      "options": [
+        "At the street's midpoint",
+        "West of the straggler",
+        "Past the east end",
+        "Inside the eastern cluster"
+      ],
+      "answer": 3,
+      "explain": "The median is the fifth driver from the west, which sits in the cluster."
+    },
+    {
+      "id": "h35-33",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "Same street: nine drivers east, one west. How does a quadtree's first midpoint cut split them?",
+      "options": [
+        "5 and 5",
+        "1 and 9",
+        "0 and 10",
+        "3 and 7"
+      ],
+      "answer": 1,
+      "explain": "The midpoint isolates the straggler and leaves the cluster crammed together."
+    },
+    {
+      "id": "h35-34",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "A k-d tree cut halves the area, while a quadtree cut halves the points.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is the reverse: k-d trees halve the points (median); quadtrees halve the area (midpoint)."
+    },
+    {
+      "id": "h35-35",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "About how deep is a median-split k-d tree over n points?",
+      "options": [
+        "n",
+        "n / 2",
+        "log n",
+        "Always 4"
+      ],
+      "answer": 2,
+      "explain": "Each cut halves the points, so depth stays around log(n)."
+    },
+    {
+      "id": "h35-36",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "A k-d tree stays balanced on lopsided data as long as you split at the median.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Median cuts give equal point counts on each side, however clustered the data is."
+    },
+    {
+      "id": "h35-37",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "What weakness does a plain k-d tree share with a quadtree?",
+      "options": [
+        "No nearest-neighbor search",
+        "Poor fit for disk pages",
+        "Unbalanced on clusters",
+        "Only stores polygons"
+      ],
+      "answer": 1,
+      "explain": "Both are pointer structures that are fast in RAM and slow on disk."
+    },
+    {
+      "id": "h35-38",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "What was the k-d tree the workhorse for, for decades?",
+      "options": [
+        "Polygon containment",
+        "Full-text search",
+        "Nearest-neighbor search",
+        "Time-series rollups"
+      ],
+      "answer": 2,
+      "explain": "Its balanced binary splits made it the go-to structure for nearest-neighbor search."
+    },
+    {
+      "id": "h35-39",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "What does a BKD tree change from a k-d tree?",
+      "options": [
+        "Hexagonal cells",
+        "Four children per node",
+        "Bounding rectangles",
+        "Page-sized blocks"
+      ],
+      "answer": 3,
+      "explain": "Blocks instead of one point per node make it disk-friendly."
+    },
+    {
+      "id": "h35-40",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "A BKD tree handles constant in-place updates from moving drivers well.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is built once from a batch and is essentially write-once."
+    },
+    {
+      "id": "h35-41",
+      "topic": "KD Trees",
+      "area": "k-d Trees and BKD Trees",
+      "q": "Which system uses BKD trees for its geo fields?",
+      "options": [
+        "Elasticsearch",
+        "Redis GEO",
+        "MongoDB",
+        "PostGIS"
+      ],
+      "answer": 0,
+      "explain": "Redis uses geohash, MongoDB uses S2, and PostGIS uses GiST.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-42",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "What could R-trees index that point-only trees couldn't?",
+      "options": [
+        "Shapes like roads and zones",
+        "Text documents",
+        "Time-series data",
+        "Hashed strings"
+      ],
+      "answer": 0,
+      "explain": "Lines and polygons sprawl across space, so they need more than a point index."
+    },
+    {
+      "id": "h35-43",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "What does an R-tree wrap each object in?",
+      "options": [
+        "A hexagon cell",
+        "A circle of radius r",
+        "A bounding box",
+        "A geohash prefix"
+      ],
+      "answer": 2,
+      "explain": "The smallest axis-aligned rectangle that fully contains the object.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-44",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "How does an R-tree store a single point?",
+      "options": [
+        "A full-cell square",
+        "A zero-size rectangle",
+        "A small circle",
+        "It can't store points"
+      ],
+      "answer": 1,
+      "explain": "A point is a degenerate rectangle with no width or height."
+    },
+    {
+      "id": "h35-45",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "R-tree bounding rectangles are aligned with the latitude and longitude axes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Their sides stay parallel to the lat and lng axes."
+    },
+    {
+      "id": "h35-46",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "How do levels of an R-tree relate to each other?",
+      "options": [
+        "Each level halves the map",
+        "Levels alternate x and y",
+        "Each level adds a character",
+        "Boxes nest in boxes"
+      ],
+      "answer": 3,
+      "explain": "Nearby boxes are grouped into larger boxes, all the way up to the root."
+    },
+    {
+      "id": "h35-47",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "Why can't you drop a county into one quadtree cell?",
+      "options": [
+        "It has no coordinates",
+        "It is too small",
+        "Cells only hold text",
+        "It spans many cells"
+      ],
+      "answer": 3,
+      "explain": "A county is a polygon that sprawls across space, not a single spot."
+    },
+    {
+      "id": "h35-48",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "What keeps R-tree query cost predictable?",
+      "options": [
+        "Balanced depth",
+        "No boxes ever overlap",
+        "It lives in RAM",
+        "Fixed-size grid cells"
+      ],
+      "answer": 0,
+      "explain": "It stays balanced like a B-tree, so each query touches a predictable number of pages."
+    },
+    {
+      "id": "h35-49",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "How does an R-tree stay balanced on inserts and deletes?",
+      "options": [
+        "Rebuilding from a batch",
+        "It never changes",
+        "Rehashing every key",
+        "Page splits and merges"
+      ],
+      "answer": 3,
+      "explain": "It works like a B-tree, with nodes sized to one disk page."
+    },
+    {
+      "id": "h35-50",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "Like quadtree cells, R-tree rectangles never overlap.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "R-tree rectangles can overlap, and that overlap is the main cost to watch."
+    },
+    {
+      "id": "h35-51",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "A query point falls inside two overlapping R-tree boxes. What happens?",
+      "options": [
+        "Pick the smaller box",
+        "Search both branches",
+        "Return nothing",
+        "Pick the first box"
+      ],
+      "answer": 1,
+      "explain": "Either subtree could hold a match, so both must be checked."
+    },
+    {
+      "id": "h35-52",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "What does an R-tree turn a highway into?",
+      "options": [
+        "A zero-size box",
+        "A square grid cell",
+        "A hexagon",
+        "A long thin rectangle"
+      ],
+      "answer": 3,
+      "explain": "Its minimum bounding rectangle hugs the road, so it comes out long and thin."
+    },
+    {
+      "id": "h35-53",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "What does the R*-tree improve?",
+      "options": [
+        "Less overlap",
+        "Hexagon cells",
+        "Write-once builds",
+        "In-memory pointers"
+      ],
+      "answer": 0,
+      "explain": "Smarter insertion heuristics keep boxes tighter; most modern R-trees use them."
+    },
+    {
+      "id": "h35-54",
+      "topic": "R-trees",
+      "area": "R-trees",
+      "q": "What does PostGIS build its spatial indexes on?",
+      "options": [
+        "Postgres GiST",
+        "Geohash in a B-tree",
+        "H3 cells",
+        "BKD trees"
+      ],
+      "answer": 0,
+      "explain": "GiST gives R-tree-style bounding-box behavior inside Postgres."
+    },
+    {
+      "id": "h35-55",
+      "topic": "Encoded Keys",
+      "area": "Encoded Keys",
+      "q": "What does the encoded-key approach turn a lat/long into?",
+      "options": [
+        "A bounding box",
+        "A sortable cell key",
+        "A tree node",
+        "A polygon"
+      ],
+      "answer": 1,
+      "explain": "An ordinary index on that key narrows the search to a small patch of map.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-56",
+      "topic": "Encoded Keys",
+      "area": "Encoded Keys",
+      "q": "Why are encoded keys popular?",
+      "options": [
+        "They reuse ordinary indexes",
+        "They handle polygons best",
+        "They need no post-filter",
+        "They give exact answers"
+      ],
+      "answer": 0,
+      "explain": "No special tree, query code or tooling: any database index works."
+    },
+    {
+      "id": "h35-57",
+      "topic": "Encoded Keys",
+      "area": "Encoded Keys",
+      "q": "Encoded keys need a dedicated spatial extension installed in the database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They work on a plain B-tree or integer index; that is the whole point."
+    },
+    {
+      "id": "h35-58",
+      "topic": "Encoded Keys",
+      "area": "Encoded Keys",
+      "q": "What extra piece do custom spatial trees usually need?",
+      "options": [
+        "A message queue",
+        "A load balancer",
+        "A spatial extension",
+        "A second region"
+      ],
+      "answer": 2,
+      "explain": "Special index code, query code and tooling, often shipped as an extension."
+    },
+    {
+      "id": "h35-59",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "What is a space-filling curve?",
+      "options": [
+        "A tree of bounding boxes",
+        "A grid of hexagons",
+        "A hash that scatters points",
+        "A line that keeps locality"
+      ],
+      "answer": 3,
+      "explain": "It threads a single line through the map so nearby points stay near along it."
+    },
+    {
+      "id": "h35-60",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "Each geohash level splits a cell into how many smaller cells?",
+      "options": [
+        "4",
+        "2",
+        "32",
+        "64"
+      ],
+      "answer": 2,
+      "explain": "Each level picks one of 32 cells, labeled by one character."
+    },
+    {
+      "id": "h35-61",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "How many bits does one geohash character hold?",
+      "options": [
+        "5",
+        "4",
+        "8",
+        "6"
+      ],
+      "answer": 0,
+      "explain": "One of 32 choices needs exactly 5 bits, since 2^5 = 32."
+    },
+    {
+      "id": "h35-62",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "Roughly how wide is a 5-character geohash cell?",
+      "options": [
+        "About 5 m",
+        "About 5 km",
+        "About 500 km",
+        "About 50 m"
+      ],
+      "answer": 1,
+      "explain": "Five characters is about 5 km; nine gets you to about 5 m.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-63",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "Roughly how precise is a 9-character geohash?",
+      "options": [
+        "About 5 km",
+        "About 1 km",
+        "About 5 m",
+        "About 100 km"
+      ],
+      "answer": 2,
+      "explain": "Each extra character zooms in; nine characters is about 5 meters."
+    },
+    {
+      "id": "h35-64",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "Two points sharing a 6-character geohash prefix sit in the same cell about 1 km across.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Five shared characters is about a 5 km box; six shrinks it to about 1 km."
+    },
+    {
+      "id": "h35-65",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "Which SQL finds rows in geohash cell dr5ru using a B-tree?",
+      "options": [
+        "LIKE '%dr5ru'",
+        "ORDER BY RANDOM()",
+        "LIKE 'dr5ru%'",
+        "LIKE '%dr5ru%'"
+      ],
+      "answer": 2,
+      "explain": "A prefix match is a normal B-tree range scan; a leading % can't use the index."
+    },
+    {
+      "id": "h35-66",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "A geohash stored as text or as an integer gives the same index ordering.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Same bits in the same order, so Postgres text and Redis integers sort alike."
+    },
+    {
+      "id": "h35-67",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "How does Redis GEOADD store a location?",
+      "options": [
+        "As an R-tree entry",
+        "As a hash field",
+        "As a list item",
+        "As a sorted-set score"
+      ],
+      "answer": 3,
+      "explain": "It stores a 52-bit geohash integer as the score in a sorted set."
+    },
+    {
+      "id": "h35-68",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "A Redis nearby search is really what operation?",
+      "options": [
+        "A full key scan",
+        "A range over scores",
+        "A hash lookup",
+        "A pub/sub fan-out"
+      ],
+      "answer": 1,
+      "explain": "ZRANGEBYSCORE over geohash scores is the prefix-scan idea in Redis syntax."
+    },
+    {
+      "id": "h35-69",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "How does Redis turn lat and lng into one geohash integer?",
+      "options": [
+        "Adds them together",
+        "Hashes the city name",
+        "Interleaves their bits",
+        "Puts all lat bits first"
+      ],
+      "answer": 2,
+      "explain": "Interleaving bits keeps both dimensions in the key, giving locality."
+    },
+    {
+      "id": "h35-70",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "A rider stands on a cell edge. Why might a prefix scan miss the closest driver?",
+      "options": [
+        "The index is stale",
+        "It's in a neighbor cell",
+        "Prefixes are random",
+        "Redis drops edge points"
+      ],
+      "answer": 1,
+      "explain": "Close points across a boundary can have totally different prefixes."
+    },
+    {
+      "id": "h35-71",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "Two points one meter apart always share a long geohash prefix.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "If they straddle a cell boundary, their prefixes can differ completely."
+    },
+    {
+      "id": "h35-72",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "In the 3x3 trick, how many cells do you query?",
+      "options": [
+        "4",
+        "9",
+        "8",
+        "1"
+      ],
+      "answer": 1,
+      "explain": "Your own cell plus its eight neighbors, queried as one unit."
+    },
+    {
+      "id": "h35-73",
+      "topic": "Geohash",
+      "area": "Geohash",
+      "q": "Why post-filter after querying the 3x3 block?",
+      "options": [
+        "Cells hold duplicates",
+        "To sort by name",
+        "Corners may be too far",
+        "The index may be stale"
+      ],
+      "answer": 2,
+      "explain": "The block is a square window; exact distance drops points outside the radius."
+    },
+    {
+      "id": "h35-74",
+      "topic": "S2",
+      "area": "S2",
+      "q": "Why does geohash struggle at planet scale?",
+      "options": [
+        "It assumes a flat earth",
+        "It stops at 5 characters",
+        "It needs an R-tree",
+        "It can't be indexed"
+      ],
+      "answer": 0,
+      "explain": "Treating lat/lng as a flat rectangle distorts cells away from the equator."
+    },
+    {
+      "id": "h35-75",
+      "topic": "S2",
+      "area": "S2",
+      "q": "About how long is one degree of longitude at the equator?",
+      "options": [
+        "11 km",
+        "1,110 km",
+        "111 km",
+        "1 km"
+      ],
+      "answer": 2,
+      "explain": "About 111 km at the equator, shrinking toward zero at the poles."
+    },
+    {
+      "id": "h35-76",
+      "topic": "S2",
+      "area": "S2",
+      "q": "What happens to a geohash cell near the poles?",
+      "options": [
+        "It becomes a hexagon",
+        "It grows wider",
+        "It becomes a thin sliver",
+        "It stays a square"
+      ],
+      "answer": 2,
+      "explain": "Longitude degrees shrink toward the poles, so cells get narrow."
+    },
+    {
+      "id": "h35-77",
+      "topic": "S2",
+      "area": "S2",
+      "q": "How does S2 lay cells over the earth?",
+      "options": [
+        "Onto a flat rectangle",
+        "Onto a cube's faces",
+        "Onto a hexagon grid",
+        "Onto one big circle"
+      ],
+      "answer": 1,
+      "explain": "Projecting onto six cube faces keeps cells roughly equal in size.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-78",
+      "topic": "S2",
+      "area": "S2",
+      "q": "What do you get by truncating an S2 cell ID?",
+      "options": [
+        "A neighbor cell",
+        "Its parent cell",
+        "A random cell",
+        "Its center point"
+      ],
+      "answer": 1,
+      "explain": "The 64-bit ID is hierarchical, so a shorter ID is a bigger enclosing cell."
+    },
+    {
+      "id": "h35-79",
+      "topic": "S2",
+      "area": "S2",
+      "q": "What does S2's cell ordering respect that geohash's doesn't?",
+      "options": [
+        "Distance on a sphere",
+        "Alphabetical order",
+        "Road distance",
+        "Insert order"
+      ],
+      "answer": 0,
+      "explain": "Geohash treats the earth as a flat rectangle; S2 orders cells by distance on the sphere."
+    },
+    {
+      "id": "h35-80",
+      "topic": "S2",
+      "area": "S2",
+      "q": "S2 handles a polygon that crosses the 180-degree longitude line better than a flat grid.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "S2 models the sphere, so the wrap from +180 to -180 is not a problem."
+    },
+    {
+      "id": "h35-81",
+      "topic": "S2",
+      "area": "S2",
+      "q": "S2 cells at the same level are roughly equal in area anywhere on earth.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is its main advantage over geohash, whose cells shrink toward the poles."
+    },
+    {
+      "id": "h35-82",
+      "topic": "H3",
+      "area": "H3",
+      "q": "What shape are H3 cells?",
+      "options": [
+        "Squares",
+        "Hexagons",
+        "Triangles",
+        "Rectangles"
+      ],
+      "answer": 1,
+      "explain": "Hexagons give every neighbor about the same distance.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-83",
+      "topic": "H3",
+      "area": "H3",
+      "q": "How many neighbors does a hexagon cell have?",
+      "options": [
+        "4",
+        "8",
+        "3",
+        "6"
+      ],
+      "answer": 3,
+      "explain": "All six share an edge and sit at about the same distance.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-84",
+      "topic": "H3",
+      "area": "H3",
+      "q": "Why do square cells make ring queries messy?",
+      "options": [
+        "Corner neighbors are farther",
+        "Squares can't nest",
+        "Squares overlap",
+        "Squares have no IDs"
+      ],
+      "answer": 0,
+      "explain": "Four neighbors touch by edge and four by corner, at different distances."
+    },
+    {
+      "id": "h35-85",
+      "topic": "H3",
+      "area": "H3",
+      "q": "All six neighbors of an H3 cell are roughly the same distance from its center.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That evenness makes ring queries and heat maps clean."
+    },
+    {
+      "id": "h35-86",
+      "topic": "H3",
+      "area": "H3",
+      "q": "How does H3 differ from geohash and S2?",
+      "options": [
+        "No space-filling curve",
+        "No hierarchy",
+        "Needs a spatial extension",
+        "Cells vary wildly in size"
+      ],
+      "answer": 0,
+      "explain": "Its IDs are not laid along a curve, so close IDs aren't reliably close on the map."
+    },
+    {
+      "id": "h35-87",
+      "topic": "H3",
+      "area": "H3",
+      "q": "With H3, a numeric range scan over cell IDs reliably returns a neighborhood.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "H3 IDs don't follow a space-filling curve; you compute neighbor cells instead."
+    },
+    {
+      "id": "h35-88",
+      "topic": "H3",
+      "area": "H3",
+      "q": "How do you find the cells around an H3 cell?",
+      "options": [
+        "Range-scan the IDs",
+        "Walk an R-tree",
+        "Compute the ring",
+        "Use a prefix LIKE"
+      ],
+      "answer": 2,
+      "explain": "Cheap grid math gives the exact neighbor IDs to look up."
+    },
+    {
+      "id": "h35-89",
+      "topic": "H3",
+      "area": "H3",
+      "q": "For H3 dispatch, which query fetches candidate drivers?",
+      "options": [
+        "WHERE h3_cell LIKE 'x%'",
+        "ST_Contains on a polygon",
+        "A full table scan",
+        "WHERE h3_cell IN (...)"
+      ],
+      "answer": 3,
+      "explain": "A plain lookup of the rider's cell and ring on an integer index, then post-filter."
+    },
+    {
+      "id": "h35-90",
+      "topic": "H3",
+      "area": "H3",
+      "q": "The rider's H3 cell and first ring have too few drivers. What next?",
+      "options": [
+        "Switch to an R-tree",
+        "Shrink the cell size",
+        "Add another ring",
+        "Return no drivers"
+      ],
+      "answer": 2,
+      "explain": "Widen the net one ring at a time, then post-filter by distance."
+    },
+    {
+      "id": "h35-91",
+      "topic": "H3",
+      "area": "H3",
+      "q": "In an interview, naming H3 vs S2 vs geohash matters more than explaining the reasoning.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The reasoning (why plain indexes fail, the trade-off) is what scores the point."
+    },
+    {
+      "id": "h35-92",
+      "topic": "H3",
+      "area": "H3",
+      "q": "What does H3 dispatch need from the database?",
+      "options": [
+        "A spatial extension",
+        "An R-tree index",
+        "A full-text index",
+        "Just an integer index"
+      ],
+      "answer": 3,
+      "explain": "It runs WHERE h3_cell IN (...) on an ordinary integer index, with no spatial extension."
+    },
+    {
+      "id": "h35-93",
+      "topic": "Choosing",
+      "area": "Which Should You Use?",
+      "q": "A ride-hailing app tracks millions of moving drivers. Which approach fits?",
+      "options": [
+        "PostGIS R-tree",
+        "Encoded cells",
+        "Elasticsearch BKD",
+        "A full table scan"
+      ],
+      "answer": 1,
+      "explain": "Moving points need cheap writes, which encoded cells on a plain index give.",
+      "level": "easy"
+    },
+    {
+      "id": "h35-94",
+      "topic": "Choosing",
+      "area": "Which Should You Use?",
+      "q": "You need to check whether a road crosses a county. Which fits?",
+      "options": [
+        "A geohash prefix scan",
+        "An H3 ring lookup",
+        "A spatial tree",
+        "A Redis sorted set"
+      ],
+      "answer": 2,
+      "explain": "Real geometry like intersection needs an index that understands shapes."
+    },
+    {
+      "id": "h35-95",
+      "topic": "Choosing",
+      "area": "Which Should You Use?",
+      "q": "What is the main downside of spatial trees for churning data?",
+      "options": [
+        "Can't store points",
+        "No containment checks",
+        "Costly writes",
+        "No disk support"
+      ],
+      "answer": 2,
+      "explain": "Rebalancing rectangles is real work, and BKD is essentially write-once."
+    },
+    {
+      "id": "h35-96",
+      "topic": "Choosing",
+      "area": "Which Should You Use?",
+      "q": "What do you accept when you pick a custom spatial tree?",
+      "options": [
+        "An extension and pricier writes",
+        "Points-only data",
+        "Wrong answers near borders",
+        "No disk support"
+      ],
+      "answer": 0,
+      "explain": "You pay for a spatial extension and costlier writes to get real shape support."
+    },
+    {
+      "id": "h35-97",
+      "topic": "Choosing",
+      "area": "Which Should You Use?",
+      "q": "A driver moves. What does that cost in an encoded-cell index?",
+      "options": [
+        "One integer update",
+        "A tree rebuild",
+        "A chain of page splits",
+        "A full reindex"
+      ],
+      "answer": 0,
+      "explain": "That cheap write is why this approach scales to millions of writes a second."
+    },
+    {
+      "id": "h35-98",
+      "topic": "Choosing",
+      "area": "Which Should You Use?",
+      "q": "What is the main limit of encoded cells?",
+      "options": [
+        "Slow writes",
+        "Mostly points only",
+        "Needs a spatial extension",
+        "No ordinary index"
+      ],
+      "answer": 1,
+      "explain": "They shine for points; polygon math belongs to spatial trees."
+    },
+    {
+      "id": "h35-99",
+      "topic": "Choosing",
+      "area": "Which Should You Use?",
+      "q": "Once you pick the right index, post-filtering by exact distance is no longer needed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Every index only gives candidates; always finish with exact distance or geometry math."
+    },
+    {
+      "id": "h35-100",
+      "topic": "Choosing",
+      "area": "Which Should You Use?",
+      "q": "Shapes vs moving points: which pairing is right?",
+      "options": [
+        "Shapes: tree; points: cells",
+        "Shapes: cells; points: tree",
+        "Both: a plain B-tree",
+        "Both: a full scan"
+      ],
+      "answer": 0,
+      "explain": "Spatial trees for shapes, encoded cells for moving points, and always post-filter.",
+      "level": "easy"
+    }
+  ]
+}

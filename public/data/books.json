@@ -91,6 +91,22 @@
               17,
               22
             ]
+          },
+          {
+            "title": "Managing Long Running Tasks",
+            "chapters": [
+              33,
+              32,
+              34
+            ]
+          },
+          {
+            "title": "Proximity-Based Services",
+            "chapters": [
+              36,
+              35,
+              37
+            ]
           }
         ]
       },

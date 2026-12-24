@@ -1,0 +1,1395 @@
+{
+  "book": "hi",
+  "chapter": 34,
+  "title": "Web Crawler",
+  "areas": [
+    "Requirements",
+    "System Interface & Data Flow",
+    "HLD: Crawl and Store Text",
+    "Deep Dive: Pipeline Stages",
+    "Deep Dive: Fetch Retries",
+    "Deep Dive: Crawler Failures",
+    "Deep Dive: robots.txt",
+    "Deep Dive: Rate Limiting",
+    "Deep Dive: Scaling Crawlers",
+    "Deep Dive: DNS Bottleneck",
+    "Deep Dive: Deduplication",
+    "Deep Dive: Crawler Traps",
+    "Additional Deep Dives",
+    "Expected at Each Level"
+  ],
+  "questions": [
+    {
+      "id": "h34-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "In this design, what is the crawled text used for?",
+      "options": [
+        "Training an LLM",
+        "Ranking search results",
+        "Watching sites for changes",
+        "Archiving web images"
+      ],
+      "answer": 0,
+      "explain": "The goal is to pull text from the web to train a large language model.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is a core functional requirement?",
+      "options": [
+        "Render JavaScript pages",
+        "Download images and video",
+        "Log in to private pages",
+        "Store each page's text"
+      ],
+      "answer": 3,
+      "explain": "Core: crawl from seed URLs, extract text and store it. The rest is out of scope.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Crawling JavaScript-rendered pages is in scope.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Dynamic content is below the line, along with non-text data and login-only pages.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "A good web crawler should reach every page on the web.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is assumed you crawl the vast majority, not every small corner of the web."
+    },
+    {
+      "id": "h34-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What should you ask about before listing non-functional requirements?",
+      "options": [
+        "The UI framework",
+        "The team size",
+        "The system's scale",
+        "The office location"
+      ],
+      "answer": 2,
+      "explain": "Scale (10B pages here) drives the database choices and the whole architecture."
+    },
+    {
+      "id": "h34-06",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "The 2MB average page size is mainly used to plan what?",
+      "options": [
+        "Index size",
+        "DNS caching",
+        "Queue ordering",
+        "Bandwidth"
+      ],
+      "answer": 3,
+      "explain": "2MB is a worst-case transfer size for bandwidth; the HTML alone is closer to 30KB."
+    },
+    {
+      "id": "h34-07",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which quality is a must-have for this crawler?",
+      "options": [
+        "Politeness to sites",
+        "Legal compliance",
+        "Low operating cost",
+        "Protection from attackers"
+      ],
+      "answer": 0,
+      "explain": "Core: fault tolerance, politeness, efficiency (under 5 days) and scale (10B pages).",
+      "level": "easy"
+    },
+    {
+      "id": "h34-08",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Fault tolerance here means resuming the crawl without losing progress after failures.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Failures will happen; the system must pick up where it left off."
+    },
+    {
+      "id": "h34-09",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "When should you do back-of-the-envelope math?",
+      "options": [
+        "Before any requirements",
+        "Never in an interview",
+        "Only after the final design",
+        "When a choice needs it"
+      ],
+      "answer": 3,
+      "explain": "Delay estimates until they shape a specific decision, like crawler count."
+    },
+    {
+      "id": "h34-10",
+      "topic": "Data Flow",
+      "area": "System Interface & Data Flow",
+      "q": "Why start with a system interface instead of a user API?",
+      "options": [
+        "APIs are too slow",
+        "It isn't user-facing",
+        "It has no database",
+        "It has no inputs"
+      ],
+      "answer": 1,
+      "explain": "A data processing system is defined by what goes in and what comes out.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-11",
+      "topic": "Data Flow",
+      "area": "System Interface & Data Flow",
+      "q": "What is the crawler's input?",
+      "options": [
+        "Seed URLs",
+        "Search queries",
+        "Raw HTML files",
+        "Training labels"
+      ],
+      "answer": 0,
+      "explain": "Seed URLs are the starting points the crawl grows from.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-12",
+      "topic": "Data Flow",
+      "area": "System Interface & Data Flow",
+      "q": "What is the crawler's output?",
+      "options": [
+        "Extracted text",
+        "Ranked links",
+        "Page screenshots",
+        "A search index"
+      ],
+      "answer": 0,
+      "explain": "The system outputs text data pulled from web pages.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-13",
+      "topic": "Data Flow",
+      "area": "System Interface & Data Flow",
+      "q": "What is the first step in the data flow?",
+      "options": [
+        "Parse the HTML",
+        "Store text in S3",
+        "Hash the page",
+        "Pull a URL, look up IP"
+      ],
+      "answer": 3,
+      "explain": "Take a URL from the frontier and ask DNS for its IP before fetching."
+    },
+    {
+      "id": "h34-14",
+      "topic": "Data Flow",
+      "area": "System Interface & Data Flow",
+      "q": "After a page's text is stored, what happens to the links found on it?",
+      "options": [
+        "Thrown away",
+        "Saved as text",
+        "Sent to DNS",
+        "Crawled next"
+      ],
+      "answer": 3,
+      "explain": "New links join the list of URLs to crawl, and the loop repeats."
+    },
+    {
+      "id": "h34-15",
+      "topic": "Data Flow",
+      "area": "System Interface & Data Flow",
+      "q": "The first data flow is kept simple on purpose and improved later.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Start simple, then build up through the deep dives."
+    },
+    {
+      "id": "h34-16",
+      "topic": "Architecture",
+      "area": "HLD: Crawl and Store Text",
+      "q": "In the high-level design, what adds new URLs to the frontier queue?",
+      "options": [
+        "DNS",
+        "S3",
+        "The crawler",
+        "The web server"
+      ],
+      "answer": 2,
+      "explain": "The crawler extracts links from each page it fetches and queues them; seed URLs only start the queue.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-17",
+      "topic": "Architecture",
+      "area": "HLD: Crawl and Store Text",
+      "q": "Which component turns a domain name into an IP address?",
+      "options": [
+        "Frontier queue",
+        "DNS",
+        "S3",
+        "Crawler"
+      ],
+      "answer": 1,
+      "explain": "The crawler needs the IP before it can fetch the page.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-18",
+      "topic": "Architecture",
+      "area": "HLD: Crawl and Store Text",
+      "q": "Where does the high-level design store extracted text?",
+      "options": [
+        "Redis",
+        "The frontier queue",
+        "Blob storage (S3)",
+        "A Kafka topic"
+      ],
+      "answer": 2,
+      "explain": "S3 holds large amounts of text cheaply; GCS or Azure Blob also work."
+    },
+    {
+      "id": "h34-19",
+      "topic": "Architecture",
+      "area": "HLD: Crawl and Store Text",
+      "q": "Why use S3 for the text data?",
+      "options": [
+        "Fast SQL joins",
+        "Strict ordering",
+        "Scalable, durable, cheap",
+        "Built-in text search"
+      ],
+      "answer": 2,
+      "explain": "Blob storage is built to store huge volumes cheaply and safely."
+    },
+    {
+      "id": "h34-20",
+      "topic": "Architecture",
+      "area": "HLD: Crawl and Store Text",
+      "q": "The frontier queue's technology can be chosen later in the design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Kafka, Redis or SQS could work; the pick is made during the deep dives."
+    },
+    {
+      "id": "h34-21",
+      "topic": "Architecture",
+      "area": "HLD: Crawl and Store Text",
+      "q": "What does the dotted box in the design diagram mark?",
+      "options": [
+        "A single server",
+        "A failure zone",
+        "A cache layer",
+        "System boundary"
+      ],
+      "answer": 3,
+      "explain": "Inside the box is your system; outside are external things like the web pages."
+    },
+    {
+      "id": "h34-22",
+      "topic": "Architecture",
+      "area": "HLD: Crawl and Store Text",
+      "q": "In most interviews, where do the seed URLs come from?",
+      "options": [
+        "You must invent them",
+        "Random IP scans",
+        "DNS zone files",
+        "They're provided"
+      ],
+      "answer": 3,
+      "explain": "They are almost always given, but asking shows you think about the whole problem."
+    },
+    {
+      "id": "h34-23",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "Which crawler task is most likely to fail?",
+      "options": [
+        "Extracting text",
+        "Fetching pages",
+        "Storing text",
+        "Reading the queue"
+      ],
+      "answer": 1,
+      "explain": "Sites go down, move, or respond slowly, so fetches fail most.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-24",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "What is wrong with one crawler service doing every step?",
+      "options": [
+        "It can't call DNS",
+        "One failure loses all work",
+        "It needs a GPU",
+        "It can't read queues"
+      ],
+      "answer": 1,
+      "explain": "If any single task fails, all progress on that page is lost."
+    },
+    {
+      "id": "h34-25",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "How do you make the crawler fault tolerant?",
+      "options": [
+        "Use a bigger server",
+        "Add read replicas",
+        "Cache every page",
+        "Pipeline stages"
+      ],
+      "answer": 3,
+      "explain": "Stages isolate failures, so you retry only the stage that failed.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-26",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "Pipeline stages can be scaled independently of each other.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each stage can be sized and tuned for its own work."
+    },
+    {
+      "id": "h34-27",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "Where does the URL fetcher stage put the raw HTML?",
+      "options": [
+        "The queue message",
+        "Blob storage",
+        "Redis",
+        "The DNS cache"
+      ],
+      "answer": 1,
+      "explain": "HTML goes to blob storage for the extraction stage to read later."
+    },
+    {
+      "id": "h34-28",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "Why combine text and link extraction into one stage?",
+      "options": [
+        "They must be atomic",
+        "Both are simple",
+        "Links need the text",
+        "Queues can't split them"
+      ],
+      "answer": 1,
+      "explain": "They are light tasks that can run together with little overhead."
+    },
+    {
+      "id": "h34-29",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "Putting raw HTML inside queue messages is a good way to skip a lookup.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is an anti-pattern: queues are not built for large payloads and it costs more."
+    },
+    {
+      "id": "h34-30",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "What does a queue message carry between stages?",
+      "options": [
+        "The URL's ID",
+        "The full HTML",
+        "The extracted text",
+        "The DNS answer"
+      ],
+      "answer": 0,
+      "explain": "The Metadata DB row holds links to the HTML and text blobs."
+    },
+    {
+      "id": "h34-31",
+      "topic": "Pipeline",
+      "area": "Deep Dive: Pipeline Stages",
+      "q": "The ML team wants image alt text included. With separate stages, what can you skip?",
+      "options": [
+        "Rerunning extraction",
+        "Updating the parser",
+        "Refetching the pages",
+        "Storing new text"
+      ],
+      "answer": 2,
+      "explain": "Swap the extraction step and rerun it on stored HTML; fetching is the costly part."
+    },
+    {
+      "id": "h34-32",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "Which retry approach is lost if the crawler crashes?",
+      "options": [
+        "SQS visibility timeout",
+        "Kafka retry topic",
+        "Dead-letter queue",
+        "In-memory timer"
+      ],
+      "answer": 3,
+      "explain": "The timer lives only in that process, so a crash wipes it out.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-33",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "Retrying a failed fetch a few seconds later usually succeeds.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A down site is rarely back that fast; you need exponential backoff."
+    },
+    {
+      "id": "h34-34",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "Which retry pattern fits failed fetches?",
+      "options": [
+        "Immediate retry",
+        "Exponential backoff",
+        "Retry every second",
+        "Never retry"
+      ],
+      "answer": 1,
+      "explain": "Wait longer after each failure to give the site time to recover.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-35",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "With Kafka retries, how does a consumer know when to retry a URL?",
+      "options": [
+        "Time stored in message",
+        "Kafka tracks it",
+        "The broker's timer",
+        "The offset number"
+      ],
+      "answer": 0,
+      "explain": "Save the next fetch time in the message; wait if it is in the future."
+    },
+    {
+      "id": "h34-36",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "Kafka needs custom code to retry with backoff.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Kafka has no built-in retries; you add a retry topic and a service that handles it."
+    },
+    {
+      "id": "h34-37",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "Which SQS feature is the core of backoff?",
+      "options": [
+        "FIFO ordering",
+        "Long polling",
+        "Message batching",
+        "Visibility timeout"
+      ],
+      "answer": 3,
+      "explain": "An unacked message reappears after the timeout, which you can set per retry."
+    },
+    {
+      "id": "h34-38",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "What is the default SQS visibility timeout?",
+      "options": [
+        "30 s",
+        "1 s",
+        "5 min",
+        "12 h"
+      ],
+      "answer": 0,
+      "explain": "Default 30 seconds; it can be raised to 12 hours."
+    },
+    {
+      "id": "h34-39",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "Which SQS attribute counts how many times a message was received?",
+      "options": [
+        "ApproximateFirstReceiveTimestamp",
+        "ApproximateReceiveCount",
+        "MessageGroupId",
+        "DelaySeconds"
+      ],
+      "answer": 1,
+      "explain": "Use the receive count to grow the next timeout."
+    },
+    {
+      "id": "h34-40",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "Which SQS call keeps a failed message hidden longer?",
+      "options": [
+        "DeleteMessage",
+        "ChangeMessageVisibility",
+        "SendMessage",
+        "PurgeQueue"
+      ],
+      "answer": 1,
+      "explain": "Set a longer visibility timeout after each failure."
+    },
+    {
+      "id": "h34-41",
+      "topic": "Retries",
+      "area": "Deep Dive: Fetch Retries",
+      "q": "A URL fails over and over. Where does SQS put it?",
+      "options": [
+        "Dead-letter queue",
+        "Front of the queue",
+        "Deleted silently",
+        "A Kafka topic"
+      ],
+      "answer": 0,
+      "explain": "The redrive policy's maxReceiveCount moves it to a DLQ (here after 5 tries)."
+    },
+    {
+      "id": "h34-42",
+      "topic": "Retries",
+      "area": "Deep Dive: Crawler Failures",
+      "q": "A crawler machine dies. What do you do?",
+      "options": [
+        "Spin up a new one",
+        "Restart the crawl",
+        "Skip its URLs",
+        "Pause all crawlers"
+      ],
+      "answer": 0,
+      "explain": "Just replace it, as long as its half-done URL is not lost.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-43",
+      "topic": "Retries",
+      "area": "Deep Dive: Crawler Failures",
+      "q": "When should a URL be removed from the frontier queue?",
+      "options": [
+        "When a crawler reads it",
+        "After DNS resolves",
+        "After HTML is stored",
+        "After one hour"
+      ],
+      "answer": 2,
+      "explain": "Only confirmed work leaves the queue, so a crash never loses a URL."
+    },
+    {
+      "id": "h34-44",
+      "topic": "Retries",
+      "area": "Deep Dive: Crawler Failures",
+      "q": "Kafka deletes a message once a consumer reads it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Kafka keeps messages in its log; consumers track progress with offsets."
+    },
+    {
+      "id": "h34-45",
+      "topic": "Retries",
+      "area": "Deep Dive: Crawler Failures",
+      "q": "How does a Kafka crawler avoid losing a URL if it crashes?",
+      "options": [
+        "Commit before fetching",
+        "Run two copies",
+        "Read larger batches",
+        "Commit after success"
+      ],
+      "answer": 3,
+      "explain": "The offset moves only once the URL is fetched, so the next consumer resumes there."
+    },
+    {
+      "id": "h34-46",
+      "topic": "Retries",
+      "area": "Deep Dive: Crawler Failures",
+      "q": "An SQS crawler crashes before deleting its message. What happens?",
+      "options": [
+        "It reappears later",
+        "It is lost",
+        "It goes to the DLQ",
+        "The queue stops"
+      ],
+      "answer": 0,
+      "explain": "After the visibility timeout the message is visible again for another crawler."
+    },
+    {
+      "id": "h34-47",
+      "topic": "Retries",
+      "area": "Deep Dive: Crawler Failures",
+      "q": "Parser workers survive crashes the same way crawlers do.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The message stays until the text is stored in blob storage."
+    },
+    {
+      "id": "h34-48",
+      "topic": "Retries",
+      "area": "Deep Dive: Crawler Failures",
+      "q": "Why is SQS chosen for this design?",
+      "options": [
+        "Strict global order",
+        "Longest retention",
+        "Easy backoff and DLQ",
+        "Cheapest storage"
+      ],
+      "answer": 2,
+      "explain": "Visibility timeouts, built-in DLQs and managed scaling fit retries well."
+    },
+    {
+      "id": "h34-49",
+      "topic": "Retries",
+      "area": "Deep Dive: Crawler Failures",
+      "q": "Choosing Kafka instead of SQS here would be a wrong answer.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Either can work; what counts is the trade-off and your reasoning."
+    },
+    {
+      "id": "h34-50",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "What does robots.txt tell a crawler?",
+      "options": [
+        "The site's IP address",
+        "Login details",
+        "Page rankings",
+        "Allowed pages and pace"
+      ],
+      "answer": 3,
+      "explain": "It lists which pages may be crawled and how often.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-51",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "What does \"User-agent: *\" mean in robots.txt?",
+      "options": [
+        "Every page is allowed",
+        "Rules apply to all crawlers",
+        "Crawl at any speed",
+        "No login needed"
+      ],
+      "answer": 1,
+      "explain": "User-agent names which crawler the rules are for; * means every crawler."
+    },
+    {
+      "id": "h34-52",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "What does \"Crawl-delay: 10\" mean?",
+      "options": [
+        "Crawl 10 pages max",
+        "Retry 10 times",
+        "Wait 10s between hits",
+        "Time out after 10s"
+      ],
+      "answer": 2,
+      "explain": "It asks for 10 seconds between requests."
+    },
+    {
+      "id": "h34-53",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "Every major crawler honors Crawl-delay because it is in the official standard.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is not in the official standard and Googlebot ignores it; you respect it to be polite."
+    },
+    {
+      "id": "h34-54",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "A URL is disallowed by robots.txt. What does the crawler do?",
+      "options": [
+        "Retry it later",
+        "Ack and move on",
+        "Send it to the DLQ",
+        "Fetch it anyway"
+      ],
+      "answer": 1,
+      "explain": "Remove the message from the queue and take the next URL."
+    },
+    {
+      "id": "h34-55",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "Where is each domain's last crawl time kept?",
+      "options": [
+        "The queue message",
+        "A Domain table",
+        "The robots.txt file",
+        "The DNS cache"
+      ],
+      "answer": 1,
+      "explain": "A Domain table in the Metadata DB tracks it."
+    },
+    {
+      "id": "h34-56",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "A URL's domain was crawled too recently. What does the crawler do?",
+      "options": [
+        "Drop the URL",
+        "Fetch it anyway",
+        "Extend its visibility",
+        "Sleep in memory"
+      ],
+      "answer": 2,
+      "explain": "Use ChangeMessageVisibility to hide the message until the delay has passed."
+    },
+    {
+      "id": "h34-57",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "Two crawlers grab URLs from one domain and both see a stale last-crawl time. Fix?",
+      "options": [
+        "A bigger database",
+        "More crawlers",
+        "A Redis lock",
+        "A longer DNS TTL"
+      ],
+      "answer": 2,
+      "explain": "SET with NX and a TTL equal to the crawl delay lets only one crawler proceed."
+    },
+    {
+      "id": "h34-58",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "SQS DelaySeconds can postpone a message a crawler already received.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "DelaySeconds applies only when sending; in-flight messages use ChangeMessageVisibility."
+    },
+    {
+      "id": "h34-59",
+      "topic": "Politeness",
+      "area": "Deep Dive: robots.txt",
+      "q": "For simplicity, each domain's robots.txt is downloaded once.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "How often to refresh it is a fair follow-up, but a one-time download is assumed."
+    },
+    {
+      "id": "h34-60",
+      "topic": "Politeness",
+      "area": "Deep Dive: Rate Limiting",
+      "q": "What is the standard per-domain rate limit?",
+      "options": [
+        "10 per second",
+        "1 per second",
+        "100 per second",
+        "1 per minute"
+      ],
+      "answer": 1,
+      "explain": "One request per second per domain is the usual default.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-61",
+      "topic": "Politeness",
+      "area": "Deep Dive: Rate Limiting",
+      "q": "Why is per-domain rate limiting harder with many crawlers?",
+      "options": [
+        "All may hit one domain",
+        "DNS gets slower",
+        "Queues reorder URLs",
+        "robots.txt changes"
+      ],
+      "answer": 0,
+      "explain": "In theory all N crawlers could hit the same site at once."
+    },
+    {
+      "id": "h34-62",
+      "topic": "Politeness",
+      "area": "Deep Dive: Rate Limiting",
+      "q": "Where are per-domain request counts tracked?",
+      "options": [
+        "Each crawler's memory",
+        "The robots.txt file",
+        "S3",
+        "Central Redis"
+      ],
+      "answer": 3,
+      "explain": "A shared store gives every crawler the same view of each domain."
+    },
+    {
+      "id": "h34-63",
+      "topic": "Politeness",
+      "area": "Deep Dive: Rate Limiting",
+      "q": "Which algorithm tracks requests per domain per second?",
+      "options": [
+        "Round robin",
+        "Consistent hashing",
+        "Sliding window",
+        "Leader election"
+      ],
+      "answer": 2,
+      "explain": "A sliding window counts recent requests for each domain."
+    },
+    {
+      "id": "h34-64",
+      "topic": "Politeness",
+      "area": "Deep Dive: Rate Limiting",
+      "q": "Waiting crawlers all retry the moment the rate window resets. Fix?",
+      "options": [
+        "Add more crawlers",
+        "Add jitter",
+        "Shorten the window",
+        "Raise the limit"
+      ],
+      "answer": 1,
+      "explain": "Random delays spread retries so they don't collide again."
+    },
+    {
+      "id": "h34-65",
+      "topic": "Politeness",
+      "area": "Deep Dive: Rate Limiting",
+      "q": "Per-domain rate limiting is only needed when robots.txt sets a Crawl-delay.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Politeness covers both: respect robots.txt and cap every domain at 1 request per second."
+    },
+    {
+      "id": "h34-66",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "When should you discuss scaling in this interview?",
+      "options": [
+        "First thing",
+        "During requirements",
+        "Never",
+        "Near the end"
+      ],
+      "answer": 3,
+      "explain": "By then you know the full system, so you don't miss bottlenecks like the parsers.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-67",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "What mainly limits a crawler machine's throughput?",
+      "options": [
+        "CPU speed",
+        "Network",
+        "Disk space",
+        "RAM size"
+      ],
+      "answer": 1,
+      "explain": "Crawling is I/O heavy, so bandwidth sets the ceiling."
+    },
+    {
+      "id": "h34-68",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "A machine has 200 Gbps and pages average 2MB. About how many pages per second at full use?",
+      "options": [
+        "12,500",
+        "1,250",
+        "25,000",
+        "100,000"
+      ],
+      "answer": 0,
+      "explain": "200 Gbps / 8 = 25 GB/s; 25 GB/s / 2 MB = 12,500 pages/s."
+    },
+    {
+      "id": "h34-69",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "Why plan for only about 30% of the bandwidth?",
+      "options": [
+        "AWS caps it",
+        "Real-world overheads",
+        "To save money",
+        "Disks are slower"
+      ],
+      "answer": 1,
+      "explain": "Latency, DNS, politeness and retries keep you well below the max."
+    },
+    {
+      "id": "h34-70",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "What is 30% of 12,500 pages per second?",
+      "options": [
+        "1,250",
+        "4,000",
+        "375",
+        "3,750"
+      ],
+      "answer": 3,
+      "explain": "12,500 x 0.3 = 3,750 pages per second per machine."
+    },
+    {
+      "id": "h34-71",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "At 3,750 pages/s, how long would one machine take for 10B pages?",
+      "options": [
+        "About 3 days",
+        "About 5 days",
+        "About 31 days",
+        "About 310 days"
+      ],
+      "answer": 2,
+      "explain": "10B / 3,750 = about 2.67M seconds, or about 31 days."
+    },
+    {
+      "id": "h34-72",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "One machine needs about 31 days. With 8 machines, roughly how long?",
+      "options": [
+        "About 1 day",
+        "About 4 days",
+        "About 8 days",
+        "About 31 days"
+      ],
+      "answer": 1,
+      "explain": "It scales linearly: 31 / 8 is about 3.9 days, under the 5-day goal."
+    },
+    {
+      "id": "h34-73",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "The 1 request per second per domain limit caps each crawler at a few pages per second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each crawler holds thousands of connections to different domains at once."
+    },
+    {
+      "id": "h34-74",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "How should you size the parser workers?",
+      "options": [
+        "Autoscale on backlog",
+        "Match the crawler count",
+        "A fixed fleet of 8",
+        "One per domain"
+      ],
+      "answer": 0,
+      "explain": "Scale them with the backlog, using Lambda or ECS on Fargate."
+    },
+    {
+      "id": "h34-75",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Crawlers",
+      "q": "In an interview, showing your reasoning matters more than an exact machine count.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Real numbers need load testing; the point is reasoning through the estimate."
+    },
+    {
+      "id": "h34-76",
+      "topic": "DNS",
+      "area": "Deep Dive: DNS Bottleneck",
+      "q": "Paying a DNS provider for a higher rate limit is a valid fix.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Most providers raise rate limits for money; caching and multiple providers are cheaper options to weigh too.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-77",
+      "topic": "DNS",
+      "area": "Deep Dive: DNS Bottleneck",
+      "q": "Why is a DNS lookup for a new domain slow?",
+      "options": [
+        "Encrypted payloads",
+        "Several round-trips",
+        "Huge responses",
+        "Disk reads"
+      ],
+      "answer": 1,
+      "explain": "Resolving a new domain walks the DNS hierarchy with multiple network trips."
+    },
+    {
+      "id": "h34-78",
+      "topic": "DNS",
+      "area": "Deep Dive: DNS Bottleneck",
+      "q": "Because tools like curl resolve DNS for you, DNS is not worth a thought at crawler scale.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "At thousands of lookups per second, DNS was once up to 70% of a crawler thread's time."
+    },
+    {
+      "id": "h34-79",
+      "topic": "DNS",
+      "area": "Deep Dive: DNS Bottleneck",
+      "q": "Which step avoids repeat lookups for the same domain?",
+      "options": [
+        "Cache DNS results",
+        "Add more crawlers",
+        "Shorten timeouts",
+        "Use a Bloom filter"
+      ],
+      "answer": 0,
+      "explain": "Every URL on a domain reuses one cached lookup."
+    },
+    {
+      "id": "h34-80",
+      "topic": "DNS",
+      "area": "Deep Dive: DNS Bottleneck",
+      "q": "You keep hitting your DNS provider's rate limit. Which practical fix spreads the load?",
+      "options": [
+        "Several DNS providers",
+        "One DNS server",
+        "Longer crawl delays",
+        "Fewer seed URLs"
+      ],
+      "answer": 0,
+      "explain": "Round-robin across providers; paying for higher limits is another option."
+    },
+    {
+      "id": "h34-81",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "Before adding a URL to the queue, what is checked first?",
+      "options": [
+        "Is the page large?",
+        "Is its DNS cached?",
+        "Is it in the URL table?",
+        "Is it in robots.txt?"
+      ],
+      "answer": 2,
+      "explain": "URL-level dedup in the Metadata DB is the first defense against repeat work.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-82",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "URL-level dedup alone catches all repeated content.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Different URLs, even different domains, can serve the same page."
+    },
+    {
+      "id": "h34-83",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "Where is each page's content hash stored?",
+      "options": [
+        "With the text in S3",
+        "In the queue message",
+        "In robots.txt",
+        "In the URL table"
+      ],
+      "answer": 3,
+      "explain": "The hash goes in the URL table of the Metadata DB, so new pages can be checked against it."
+    },
+    {
+      "id": "h34-84",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "A fetched page's content hash matches one already stored. What is skipped?",
+      "options": [
+        "Parsing",
+        "The DNS lookup",
+        "The robots check",
+        "Rate limiting"
+      ],
+      "answer": 0,
+      "explain": "The page is already fetched; skipping saves the costly parsing step."
+    },
+    {
+      "id": "h34-85",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "What makes hash lookups fast in the Metadata DB?",
+      "options": [
+        "A bigger cache",
+        "Sharding by date",
+        "Index the hash",
+        "A full table scan"
+      ],
+      "answer": 2,
+      "explain": "An index on the hash column makes each check quick."
+    },
+    {
+      "id": "h34-86",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "A large index on the hash column is acceptable on modern databases.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Index upkeep has overhead, but modern databases handle it well."
+    },
+    {
+      "id": "h34-87",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "A Bloom filter says a hash is not present. What does that mean?",
+      "options": [
+        "Probably seen",
+        "Maybe not seen",
+        "Definitely not seen",
+        "Definitely seen"
+      ],
+      "answer": 2,
+      "explain": "Bloom filters have no false negatives, only false positives."
+    },
+    {
+      "id": "h34-88",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "What is the main risk of a Bloom filter for dedup?",
+      "options": [
+        "False negatives",
+        "Lost writes",
+        "Slow lookups",
+        "False positives"
+      ],
+      "answer": 3,
+      "explain": "It may say a page was seen when it wasn't, so that page gets skipped."
+    },
+    {
+      "id": "h34-89",
+      "topic": "Deduplication",
+      "area": "Deep Dive: Deduplication",
+      "q": "Which content-dedup approach is more practical here?",
+      "options": [
+        "Bloom filter",
+        "Indexed hash in DB",
+        "No dedup",
+        "Comparing URLs only"
+      ],
+      "answer": 1,
+      "explain": "The Bloom filter works but is overkill; the indexed hash is simpler."
+    },
+    {
+      "id": "h34-90",
+      "topic": "Crawler Traps",
+      "area": "Deep Dive: Crawler Traps",
+      "q": "What is a crawler trap?",
+      "options": [
+        "Fake DNS records",
+        "Endless link loops",
+        "Huge image files",
+        "Login walls"
+      ],
+      "answer": 1,
+      "explain": "Pages built to keep a crawler on a site forever, e.g. via self-links.",
+      "level": "easy"
+    },
+    {
+      "id": "h34-91",
+      "topic": "Crawler Traps",
+      "area": "Deep Dive: Crawler Traps",
+      "q": "How do you escape crawler traps?",
+      "options": [
+        "A bigger queue",
+        "Faster fetches",
+        "Max crawl depth",
+        "More DNS caching"
+      ],
+      "answer": 2,
+      "explain": "Stop following a branch once it is too deep."
+    },
+    {
+      "id": "h34-92",
+      "topic": "Crawler Traps",
+      "area": "Deep Dive: Crawler Traps",
+      "q": "What does \"depth\" measure here?",
+      "options": [
+        "Path segments in a URL",
+        "Page size in bytes",
+        "Redirects followed",
+        "Link hops from a seed"
+      ],
+      "answer": 3,
+      "explain": "Each followed link adds one; it is not the number of slashes in the URL."
+    },
+    {
+      "id": "h34-93",
+      "topic": "Crawler Traps",
+      "area": "Deep Dive: Crawler Traps",
+      "q": "What is a sensible max depth?",
+      "options": [
+        "About 2-3",
+        "About 500",
+        "About 15-20",
+        "No limit"
+      ],
+      "answer": 2,
+      "explain": "Stop crawling a branch past roughly 15-20 hops."
+    },
+    {
+      "id": "h34-94",
+      "topic": "Crawler Traps",
+      "area": "Deep Dive: Crawler Traps",
+      "q": "A seed URL starts at depth 1.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Seeds are depth 0; pages they link to are depth 1."
+    },
+    {
+      "id": "h34-95",
+      "topic": "Extensions",
+      "area": "Additional Deep Dives",
+      "q": "Which tool crawls JavaScript-rendered pages?",
+      "options": [
+        "HTTP HEAD request",
+        "Headless browser",
+        "Bloom filter",
+        "DNS cache"
+      ],
+      "answer": 1,
+      "explain": "A headless browser like Puppeteer renders the page first."
+    },
+    {
+      "id": "h34-96",
+      "topic": "Extensions",
+      "area": "Additional Deep Dives",
+      "q": "How do you skip huge files without downloading them?",
+      "options": [
+        "Use a headless browser",
+        "Raise the timeout",
+        "Use a Bloom filter",
+        "Send a HEAD request"
+      ],
+      "answer": 3,
+      "explain": "Check Content-Length first and skip files over a limit like 10MB."
+    },
+    {
+      "id": "h34-97",
+      "topic": "Extensions",
+      "area": "Additional Deep Dives",
+      "q": "Which new component handles regular recrawls?",
+      "options": [
+        "Dead-letter queue",
+        "Bloom filter",
+        "DNS resolver",
+        "URL Scheduler"
+      ],
+      "answer": 3,
+      "explain": "Parsers write URLs to the DB; the scheduler queues them by last crawl and popularity."
+    },
+    {
+      "id": "h34-98",
+      "topic": "Extensions",
+      "area": "Additional Deep Dives",
+      "q": "With SQS, how do you crawl popular domains first?",
+      "options": [
+        "One FIFO queue",
+        "One queue per priority",
+        "A priority field",
+        "Bigger batches"
+      ],
+      "answer": 1,
+      "explain": "Crawlers poll the high-priority queue first."
+    },
+    {
+      "id": "h34-99",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "What breadth vs depth split fits a mid-level candidate?",
+      "options": [
+        "60% breadth, 40% depth",
+        "40% breadth, 60% depth",
+        "20% breadth, 80% depth",
+        "80% breadth, 20% depth"
+      ],
+      "answer": 3,
+      "explain": "Mid-level is mostly breadth; senior is about 60/40 and staff+ about 40/60."
+    },
+    {
+      "id": "h34-100",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "A staff+ candidate should go deep on at least three key areas.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Strong staff+ candidates dive deep into 3+ areas, like the deep dives here."
+    }
+  ]
+}

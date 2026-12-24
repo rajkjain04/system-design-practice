@@ -1,0 +1,1393 @@
+{
+  "book": "hi",
+  "chapter": 32,
+  "title": "Managing Long Running Tasks",
+  "areas": [
+    "The Problem",
+    "The Solution",
+    "Trade-offs",
+    "Message Queue",
+    "Workers",
+    "Putting It Together",
+    "When to Use in Interviews",
+    "For Example",
+    "Handling Failures",
+    "Handling Repeated Failures",
+    "Preventing Duplicate Work",
+    "Managing Queue Backpressure",
+    "Handling Mixed Workloads",
+    "Orchestrating Job Dependencies"
+  ],
+  "questions": [
+    {
+      "id": "h32-01",
+      "topic": "Sync Problem",
+      "area": "The Problem",
+      "q": "Why is a 45-second PDF report a problem as a normal HTTP request?",
+      "options": [
+        "It can hit timeouts",
+        "It uses too much disk",
+        "PDFs cannot go over HTTP",
+        "Browsers block PDFs"
+      ],
+      "answer": 0,
+      "explain": "Servers and load balancers often cut requests off before the work finishes.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-02",
+      "topic": "Sync Problem",
+      "area": "The Problem",
+      "q": "What timeout range do most web servers and load balancers enforce?",
+      "options": [
+        "1-2 seconds",
+        "5-10 minutes",
+        "About 1 hour",
+        "30-60 seconds"
+      ],
+      "answer": 3,
+      "explain": "Around 30-60 seconds, so a job longer than that may never return."
+    },
+    {
+      "id": "h32-03",
+      "topic": "Sync Problem",
+      "area": "The Problem",
+      "q": "Even when a slow synchronous request finishes in time, the user sees no progress while waiting.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "They just stare at a spinner with no idea whether it is working or broken."
+    },
+    {
+      "id": "h32-04",
+      "topic": "Sync Problem",
+      "area": "The Problem",
+      "q": "A report hangs for 30 seconds with no feedback. What do many users do?",
+      "options": [
+        "Wait patiently",
+        "Call support",
+        "Click again",
+        "Log out"
+      ],
+      "answer": 2,
+      "explain": "They assume it broke and retry, which piles duplicate work onto an already slow system."
+    },
+    {
+      "id": "h32-05",
+      "topic": "Sync Problem",
+      "area": "The Problem",
+      "q": "With unlimited server capacity, synchronous processing would be fine for 45-second jobs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Even with infinite scale, users still get no feedback while they wait."
+    },
+    {
+      "id": "h32-06",
+      "topic": "Sync Problem",
+      "area": "The Problem",
+      "q": "Which operation is fine to run synchronously?",
+      "options": [
+        "Transcoding a video",
+        "Importing a huge CSV",
+        "Emailing every user",
+        "Fetching a user profile"
+      ],
+      "answer": 3,
+      "explain": "A profile lookup is one quick query, well under 100 ms. The others take seconds to hours.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-07",
+      "topic": "Sync Problem",
+      "area": "The Problem",
+      "q": "Roughly when does an operation call for background processing?",
+      "options": [
+        "Over a few seconds",
+        "Over 100 ms",
+        "Over an hour",
+        "Any database write"
+      ],
+      "answer": 0,
+      "explain": "Anything that takes more than a few seconds is a candidate for the async pattern."
+    },
+    {
+      "id": "h32-08",
+      "topic": "Async Pattern",
+      "area": "The Solution",
+      "q": "What does the web server return right after accepting a heavy job?",
+      "options": [
+        "The finished result",
+        "A 500 error",
+        "Nothing until done",
+        "A job ID"
+      ],
+      "answer": 3,
+      "explain": "It replies in milliseconds with a job ID the client can use to check status.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-09",
+      "topic": "Async Pattern",
+      "area": "The Solution",
+      "q": "What is the core idea of the long-running tasks pattern?",
+      "options": [
+        "Make every request faster",
+        "Accept now, process later",
+        "Cache every result",
+        "Shard the web tier"
+      ],
+      "answer": 1,
+      "explain": "Web servers quickly acknowledge work; a separate worker pool does the heavy lifting.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-10",
+      "topic": "Async Pattern",
+      "area": "The Solution",
+      "q": "In this pattern, what is the web server's job?",
+      "options": [
+        "Validate, enqueue, return",
+        "Do the work, then reply",
+        "Poll workers until done",
+        "Write results to S3"
+      ],
+      "answer": 0,
+      "explain": "It stays lightweight. Workers do the work and store the results."
+    },
+    {
+      "id": "h32-11",
+      "topic": "Async Pattern",
+      "area": "The Solution",
+      "q": "In an \"async worker pool\", what is the worker pool?",
+      "options": [
+        "Processes that run jobs",
+        "A set of web servers",
+        "A cluster of caches",
+        "A group of queues"
+      ],
+      "answer": 0,
+      "explain": "It is the set of processes dedicated to executing background jobs."
+    },
+    {
+      "id": "h32-12",
+      "topic": "Async Pattern",
+      "area": "The Solution",
+      "q": "PDF jobs back up during month-end reporting. What do you scale?",
+      "options": [
+        "Just the web servers",
+        "Both tiers equally",
+        "The load balancer",
+        "Just the workers"
+      ],
+      "answer": 3,
+      "explain": "Each tier scales on its own needs, so you add workers without touching the web fleet."
+    },
+    {
+      "id": "h32-13",
+      "topic": "Async Pattern",
+      "area": "The Solution",
+      "q": "How is the user told a background job has finished?",
+      "options": [
+        "Hold the HTTP request open",
+        "A longer server timeout",
+        "They are not told",
+        "Email, push or WebSocket"
+      ],
+      "answer": 3,
+      "explain": "The request already returned, so completion is pushed to the user another way."
+    },
+    {
+      "id": "h32-14",
+      "topic": "Async Pattern",
+      "area": "The Solution",
+      "q": "With async processing, the user must keep the page open until the job finishes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They can close the laptop and come back later; the work runs on its own.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-15",
+      "topic": "Async Pattern",
+      "area": "The Solution",
+      "q": "Which phrase sums up the pattern?",
+      "options": [
+        "Retry, cache, shard",
+        "Lock, write, release",
+        "Accept, process, notify",
+        "Read, check, write"
+      ],
+      "answer": 2,
+      "explain": "Accept quickly, process asynchronously, notify when complete.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-16",
+      "topic": "Queues",
+      "area": "The Solution",
+      "q": "Besides buffering, what useful thing does the job queue give you?",
+      "options": [
+        "Faster DB queries",
+        "Visibility into jobs",
+        "Stronger consistency",
+        "Cheaper storage"
+      ],
+      "answer": 1,
+      "explain": "You can see how many jobs wait, how long they take and which failed."
+    },
+    {
+      "id": "h32-17",
+      "topic": "Trade-offs",
+      "area": "Trade-offs",
+      "q": "Which is a benefit of async workers?",
+      "options": [
+        "Less complexity",
+        "Instant consistency",
+        "Fault isolation",
+        "Less monitoring"
+      ],
+      "answer": 2,
+      "explain": "A worker crash affects one job, not the API. The other three are costs, not gains.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-18",
+      "topic": "Trade-offs",
+      "area": "Trade-offs",
+      "q": "A worker crashes while processing a video. What happens to the API?",
+      "options": [
+        "It goes down too",
+        "It rejects uploads",
+        "It keeps serving",
+        "It restarts"
+      ],
+      "answer": 2,
+      "explain": "Workers are isolated from the web tier, and the failed job can be retried."
+    },
+    {
+      "id": "h32-19",
+      "topic": "Trade-offs",
+      "area": "Trade-offs",
+      "q": "Which is a cost of moving work to background workers?",
+      "options": [
+        "Slower API responses",
+        "Coupled scaling",
+        "Bigger web servers",
+        "Eventual consistency"
+      ],
+      "answer": 3,
+      "explain": "The work is not done when the API returns, so users may see stale data for a while."
+    },
+    {
+      "id": "h32-20",
+      "topic": "Trade-offs",
+      "area": "Trade-offs",
+      "q": "Users may see stale data until background processing completes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is the eventual-consistency cost: the API returns before the work is done."
+    },
+    {
+      "id": "h32-21",
+      "topic": "Trade-offs",
+      "area": "Trade-offs",
+      "q": "Which instance type suits a CPU-heavy worker pool?",
+      "options": [
+        "Cheap general-purpose",
+        "High-memory",
+        "Same as web servers",
+        "Compute-optimized"
+      ],
+      "answer": 3,
+      "explain": "Match hardware to the work. Web servers stay on cheap general-purpose boxes."
+    },
+    {
+      "id": "h32-22",
+      "topic": "Trade-offs",
+      "area": "Trade-offs",
+      "q": "What is a poison message?",
+      "options": [
+        "A message with malware",
+        "An always-failing job",
+        "An expired message",
+        "A duplicate message"
+      ],
+      "answer": 1,
+      "explain": "It fails every time, often due to a bug or bad input, and needs special handling."
+    },
+    {
+      "id": "h32-23",
+      "topic": "Trade-offs",
+      "area": "Trade-offs",
+      "q": "Independent scaling lets you add workers at peak without paying for idle web servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Workers and web servers scale separately, each on its own needs.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-24",
+      "topic": "Trade-offs",
+      "area": "Trade-offs",
+      "q": "Adding async workers reduces the number of moving parts in a system.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It adds queues, workers and job status tracking: more parts that can break."
+    },
+    {
+      "id": "h32-25",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "Which two pieces does this pattern need at its core?",
+      "options": [
+        "A cache and a CDN",
+        "A queue and workers",
+        "A load balancer and DNS",
+        "Two databases"
+      ],
+      "answer": 1,
+      "explain": "A message queue holds jobs; a pool of workers pulls and runs them.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-26",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "What two things must a job queue provide?",
+      "options": [
+        "Low cost, tiny messages",
+        "SQL joins, indexes",
+        "Encryption, compression",
+        "Durability, safe concurrency"
+      ],
+      "answer": 3,
+      "explain": "It must not lose pending jobs, and many workers must pull without duplicating work."
+    },
+    {
+      "id": "h32-27",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "What adds retries, delays and priority queues on top of Redis?",
+      "options": [
+        "SQS",
+        "BullMQ",
+        "RabbitMQ",
+        "Kafka Streams"
+      ],
+      "answer": 1,
+      "explain": "Redis stores the data; Bull or BullMQ adds job-queue features on top."
+    },
+    {
+      "id": "h32-28",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "What is the main durability risk of a Redis-based job queue?",
+      "options": [
+        "A 1 MB message cap",
+        "Lost jobs on hard crash",
+        "No retry support",
+        "Self-hosted clusters"
+      ],
+      "answer": 1,
+      "explain": "Redis is memory-first, so even with persistence a hard crash can lose jobs."
+    },
+    {
+      "id": "h32-29",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "For true durability, SQS or RabbitMQ is a stronger pick than Redis.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Redis is memory-first; SQS and RabbitMQ are built to keep messages safe."
+    },
+    {
+      "id": "h32-30",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "What is the main appeal of AWS SQS?",
+      "options": [
+        "No ops overhead",
+        "Replaying old messages",
+        "Complex routing",
+        "Free at any scale"
+      ],
+      "answer": 0,
+      "explain": "Amazon runs and scales it for you. It charges per message, which adds up at scale."
+    },
+    {
+      "id": "h32-31",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "What is the SQS message size limit?",
+      "options": [
+        "1 KB",
+        "100 MB",
+        "1 MB",
+        "No limit"
+      ],
+      "answer": 2,
+      "explain": "So you usually keep job data elsewhere and pass only IDs through the queue."
+    },
+    {
+      "id": "h32-32",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "What is the main downside of RabbitMQ?",
+      "options": [
+        "No routing support",
+        "Memory-only storage",
+        "Per-message pricing",
+        "Operational burden"
+      ],
+      "answer": 3,
+      "explain": "You self-host it: clusters, upgrades and disk monitoring are on you."
+    },
+    {
+      "id": "h32-33",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "Kafka guarantees strict ordering within what?",
+      "options": [
+        "A whole topic",
+        "A partition",
+        "A cluster",
+        "A broker"
+      ],
+      "answer": 1,
+      "explain": "Order holds inside one partition, not across a whole topic."
+    },
+    {
+      "id": "h32-34",
+      "topic": "Queues",
+      "area": "Message Queue",
+      "q": "Kafka's append-only log lets several consumers read the same messages.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The log supports replay and fan-out to multiple consumers."
+    },
+    {
+      "id": "h32-35",
+      "topic": "Workers",
+      "area": "Workers",
+      "q": "What does a basic worker loop do?",
+      "options": [
+        "Pull, process, mark done",
+        "Accept HTTP requests",
+        "Serve cached pages",
+        "Route traffic"
+      ],
+      "answer": 0,
+      "explain": "It blocks on the queue, runs each job, then marks it complete.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-36",
+      "topic": "Workers",
+      "area": "Workers",
+      "q": "What is the main downside of running workers on plain servers?",
+      "options": [
+        "No SSH access",
+        "Cannot run long jobs",
+        "Cold starts",
+        "Idle capacity costs"
+      ],
+      "answer": 3,
+      "explain": "You manage the boxes and pay for them even in quiet periods."
+    },
+    {
+      "id": "h32-37",
+      "topic": "Workers",
+      "area": "Workers",
+      "q": "Which workload suits serverless workers best?",
+      "options": [
+        "Spiky bursts",
+        "Multi-hour jobs",
+        "Jobs needing big local disk",
+        "Jobs you debug over SSH"
+      ],
+      "answer": 0,
+      "explain": "Serverless scales up and down on its own and you pay only for run time. Long jobs, big local storage and SSH debugging fit servers better."
+    },
+    {
+      "id": "h32-38",
+      "topic": "Workers",
+      "area": "Workers",
+      "q": "What is the typical execution limit for serverless functions?",
+      "options": [
+        "1-2 seconds",
+        "15-60 minutes",
+        "6 hours",
+        "No limit"
+      ],
+      "answer": 1,
+      "explain": "Depends on the provider, but roughly 15-60 minutes."
+    },
+    {
+      "id": "h32-39",
+      "topic": "Workers",
+      "area": "Workers",
+      "q": "Serverless workers can add cold-start latency.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Cold starts, short time limits and little local storage are the serverless trade-offs."
+    },
+    {
+      "id": "h32-40",
+      "topic": "Workers",
+      "area": "Workers",
+      "q": "Where do container workers on Kubernetes or ECS sit?",
+      "options": [
+        "The simplest option",
+        "A middle ground",
+        "The cheapest always",
+        "Short jobs only"
+      ],
+      "answer": 1,
+      "explain": "More complex than plain servers, more flexible than serverless, and fine for long jobs."
+    },
+    {
+      "id": "h32-41",
+      "topic": "Workers",
+      "area": "Workers",
+      "q": "Which worker setup is the sensible default in an interview?",
+      "options": [
+        "Plain servers",
+        "Serverless functions",
+        "Database triggers",
+        "Cron on web servers"
+      ],
+      "answer": 0,
+      "explain": "Use plain server processes unless serverless is specifically pushed for."
+    },
+    {
+      "id": "h32-42",
+      "topic": "Workers",
+      "area": "Workers",
+      "q": "Container-based workers cannot handle long-running jobs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Containers can still run long jobs while autoscaling improves resource use."
+    },
+    {
+      "id": "h32-43",
+      "topic": "Job Flow",
+      "area": "Putting It Together",
+      "q": "After validating a request, what does the web server do first?",
+      "options": [
+        "Save a pending job",
+        "Start the work",
+        "Email the user",
+        "Write results to S3"
+      ],
+      "answer": 0,
+      "explain": "It creates a job record with status \"pending\" before queuing anything.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-44",
+      "topic": "Job Flow",
+      "area": "Putting It Together",
+      "q": "What should the queue message contain?",
+      "options": [
+        "The full job data",
+        "The finished result",
+        "Just the job ID",
+        "The user's session"
+      ],
+      "answer": 2,
+      "explain": "The details live in the database; the worker looks them up by ID."
+    },
+    {
+      "id": "h32-45",
+      "topic": "Job Flow",
+      "area": "Putting It Together",
+      "q": "What status does a worker set when it picks up a job?",
+      "options": [
+        "Pending",
+        "Completed",
+        "Queued",
+        "Processing"
+      ],
+      "answer": 3,
+      "explain": "Pending, then processing, then completed or failed.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-46",
+      "topic": "Job Flow",
+      "area": "Putting It Together",
+      "q": "Where should a worker store a generated video or PDF?",
+      "options": [
+        "Blob storage",
+        "In the queue",
+        "In the job ID",
+        "Web server memory"
+      ],
+      "answer": 0,
+      "explain": "Files go to blob storage like S3; metadata goes to the database."
+    },
+    {
+      "id": "h32-47",
+      "topic": "Job Flow",
+      "area": "Putting It Together",
+      "q": "Where does a worker get the job's details?",
+      "options": [
+        "The client",
+        "Web server memory",
+        "The database",
+        "The CDN"
+      ],
+      "answer": 2,
+      "explain": "The message only carries the ID, so the worker fetches the rest from the database."
+    },
+    {
+      "id": "h32-48",
+      "topic": "Job Flow",
+      "area": "Putting It Together",
+      "q": "If the queue goes down, web servers can still accept requests while jobs wait as \"pending\".",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Job records are already in the database, so they pile up until the queue returns."
+    },
+    {
+      "id": "h32-49",
+      "topic": "Job Flow",
+      "area": "Putting It Together",
+      "q": "Every worker crashes at once. What happens to queued jobs?",
+      "options": [
+        "They are lost",
+        "They are marked failed",
+        "They go to the DLQ",
+        "They wait in the queue"
+      ],
+      "answer": 3,
+      "explain": "The queue holds them until workers come back online."
+    },
+    {
+      "id": "h32-50",
+      "topic": "Interview Signals",
+      "area": "Putting It Together",
+      "q": "In an interview, what matters most to show about this pattern?",
+      "options": [
+        "Deep queue comparisons",
+        "Separation of concerns",
+        "Exact instance types",
+        "Vendor pricing"
+      ],
+      "answer": 1,
+      "explain": "Do not debate queue tech; show you split accepting work from doing it."
+    },
+    {
+      "id": "h32-51",
+      "topic": "Queues",
+      "area": "Putting It Together",
+      "q": "Which queue is a safe default to pick in an interview?",
+      "options": [
+        "A cron job",
+        "An in-memory list",
+        "Kafka",
+        "A CDN"
+      ],
+      "answer": 2,
+      "explain": "The article says pick Kafka, or any queue you know well, unless there is a specific reason not to. A cron job, in-memory list or CDN is not a durable job queue.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-52",
+      "topic": "Interview Signals",
+      "area": "When to Use in Interviews",
+      "q": "Who should bring up async processing first in an interview?",
+      "options": [
+        "Only the other side",
+        "You, unprompted",
+        "Nobody",
+        "The DBA"
+      ],
+      "answer": 1,
+      "explain": "Spot the slow operation and suggest async workers before being asked.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-53",
+      "topic": "Interview Signals",
+      "area": "When to Use in Interviews",
+      "q": "About how many per second is 1 million events per day?",
+      "options": [
+        "About 1",
+        "About 12",
+        "About 120",
+        "About 1,200"
+      ],
+      "answer": 1,
+      "explain": "1,000,000 / 86,400 seconds is about 11.6 per second."
+    },
+    {
+      "id": "h32-54",
+      "topic": "Interview Signals",
+      "area": "When to Use in Interviews",
+      "q": "A system gets 864,000 jobs per day, each needing 6 seconds of CPU. About how many run at once?",
+      "options": [
+        "6",
+        "10",
+        "60",
+        "600"
+      ],
+      "answer": 2,
+      "explain": "864,000 / 86,400 = 10 jobs per second; 10 x 6 seconds = 60 jobs busy at any moment."
+    },
+    {
+      "id": "h32-55",
+      "topic": "Interview Signals",
+      "area": "When to Use in Interviews",
+      "q": "Which interview signal points to async workers?",
+      "options": [
+        "Reads outnumber writes",
+        "The data fits in memory",
+        "Workloads need different hardware",
+        "Users are in one region"
+      ],
+      "answer": 2,
+      "explain": "When some work needs GPUs or big CPUs and the rest is light API traffic, split the heavy work onto its own workers."
+    },
+    {
+      "id": "h32-56",
+      "topic": "Interview Signals",
+      "area": "When to Use in Interviews",
+      "q": "\"How do you handle 10x traffic?\" What does the async design offer?",
+      "options": [
+        "Longer HTTP timeouts",
+        "Add workers independently",
+        "Bigger web servers",
+        "Drop the queue"
+      ],
+      "answer": 1,
+      "explain": "The queue absorbs the spike and you scale the worker pool on its own, without touching the web tier."
+    },
+    {
+      "id": "h32-57",
+      "topic": "Interview Signals",
+      "area": "When to Use in Interviews",
+      "q": "Third-party API calls with strict rate limits can benefit from async processing.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Queueing lets workers call the API at a pace it allows."
+    },
+    {
+      "id": "h32-58",
+      "topic": "Interview Signals",
+      "area": "When to Use in Interviews",
+      "q": "Heavy computation, external API calls and fan-out to many users all point to async processing.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "All three are too slow or too heavy to finish inside a user request, so hand them to background workers."
+    },
+    {
+      "id": "h32-59",
+      "topic": "Interview Signals",
+      "area": "When to Use in Interviews",
+      "q": "Which request most clearly calls for async processing?",
+      "options": [
+        "Exporting a year of data",
+        "Logging in",
+        "Loading a profile",
+        "Liking a post"
+      ],
+      "answer": 0,
+      "explain": "Data exports take seconds to minutes; the others are quick single operations.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-60",
+      "topic": "Interview Signals",
+      "area": "For Example",
+      "q": "A video upload triggers which async jobs?",
+      "options": [
+        "Login checks",
+        "DNS updates",
+        "Session refresh",
+        "Transcoding"
+      ],
+      "answer": 3,
+      "explain": "Plus thumbnails, captions and moderation: possibly hours of work across many workers.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-61",
+      "topic": "Interview Signals",
+      "area": "For Example",
+      "q": "In a photo app, which async work handles a post by someone with millions of followers?",
+      "options": [
+        "Rate limiting likes",
+        "Password hashing",
+        "Feed fan-out",
+        "CDN purge"
+      ],
+      "answer": 2,
+      "explain": "Workers push the post into each follower's feed in the background."
+    },
+    {
+      "id": "h32-62",
+      "topic": "Interview Signals",
+      "area": "For Example",
+      "q": "In a payment system, basic card authorizations are usually synchronous.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Fraud checks, 3D Secure and webhooks are the parts that go to async workers."
+    },
+    {
+      "id": "h32-63",
+      "topic": "Interview Signals",
+      "area": "For Example",
+      "q": "A bank transfer takes days to confirm. What does the payment API return?",
+      "options": [
+        "Final success",
+        "A pending status",
+        "An error",
+        "Nothing until settled"
+      ],
+      "answer": 1,
+      "explain": "It returns pending while workers handle the actual settlement."
+    },
+    {
+      "id": "h32-64",
+      "topic": "Interview Signals",
+      "area": "For Example",
+      "q": "Which file-upload task usually runs asynchronously?",
+      "options": [
+        "Password check",
+        "TLS handshake",
+        "Auth token check",
+        "Virus scanning"
+      ],
+      "answer": 3,
+      "explain": "Scanning, search indexing, previews and device sync all happen after the upload returns."
+    },
+    {
+      "id": "h32-65",
+      "topic": "Interview Signals",
+      "area": "For Example",
+      "q": "In ride-sharing, driver matching runs synchronously inside the rider's request.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Matching runs on async workers while the rider sees \"Finding drivers near you\"."
+    },
+    {
+      "id": "h32-66",
+      "topic": "Failures",
+      "area": "Handling Failures",
+      "q": "A worker crashes mid-job. What should happen to the job?",
+      "options": [
+        "It is dropped",
+        "Another worker runs it",
+        "The user must resubmit",
+        "The API goes down"
+      ],
+      "answer": 1,
+      "explain": "The job goes back to the queue for another worker.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-67",
+      "topic": "Failures",
+      "area": "Handling Failures",
+      "q": "How does the queue learn a worker has died?",
+      "options": [
+        "Missed heartbeats",
+        "User complaints",
+        "Disk alerts",
+        "DNS failures"
+      ],
+      "answer": 0,
+      "explain": "Workers check in periodically; silence means the queue assumes it died and retries the job."
+    },
+    {
+      "id": "h32-68",
+      "topic": "Failures",
+      "area": "Handling Failures",
+      "q": "What goes wrong if the heartbeat interval is too long?",
+      "options": [
+        "Too much chatter",
+        "Slow crash recovery",
+        "False failure alarms",
+        "Lost messages"
+      ],
+      "answer": 1,
+      "explain": "The queue keeps assuming a dead worker is alive, so the job waits longer to retry."
+    },
+    {
+      "id": "h32-69",
+      "topic": "Failures",
+      "area": "Handling Failures",
+      "q": "Besides false failures, what does a too-short heartbeat interval cause?",
+      "options": [
+        "Slow crash recovery",
+        "Bigger messages",
+        "Fewer retries",
+        "Extra queue traffic"
+      ],
+      "answer": 3,
+      "explain": "Very frequent heartbeats send many unneeded messages to the queue, and pauses like garbage collection can make live jobs look dead."
+    },
+    {
+      "id": "h32-70",
+      "topic": "Failures",
+      "area": "Handling Failures",
+      "q": "In SQS, which setting controls when a stuck job is handed out again?",
+      "options": [
+        "Redrive policy",
+        "Session timeout",
+        "Visibility timeout",
+        "Dead letter exchange"
+      ],
+      "answer": 2,
+      "explain": "RabbitMQ uses a heartbeat interval and Kafka a session timeout for the same idea."
+    },
+    {
+      "id": "h32-71",
+      "topic": "Failures",
+      "area": "Handling Failures",
+      "q": "What is a good starting heartbeat interval for most systems?",
+      "options": [
+        "10-30 ms",
+        "10-30 seconds",
+        "10-30 minutes",
+        "24 hours"
+      ],
+      "answer": 1,
+      "explain": "Pick the longest delay users can tolerate; 10-30 seconds is a common start."
+    },
+    {
+      "id": "h32-72",
+      "topic": "Failures",
+      "area": "Handling Failures",
+      "q": "A garbage collection pause can make a too-short heartbeat mark a running job as failed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The worker is alive but silent briefly, so the queue wrongly gives up on it."
+    },
+    {
+      "id": "h32-73",
+      "topic": "Failures",
+      "area": "Handling Failures",
+      "q": "Choose the shortest heartbeat interval you can.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Choose the longest interval your users can tolerate in extra delay."
+    },
+    {
+      "id": "h32-74",
+      "topic": "Failures",
+      "area": "Handling Repeated Failures",
+      "q": "With no limit, what happens to a job that fails every time?",
+      "options": [
+        "Retried forever",
+        "Deleted at once",
+        "Sent to the user",
+        "Marked completed"
+      ],
+      "answer": 0,
+      "explain": "It wastes worker time forever while valid jobs back up.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-75",
+      "topic": "Failures",
+      "area": "Handling Repeated Failures",
+      "q": "After how many failures is a job typically moved to a DLQ?",
+      "options": [
+        "1",
+        "3-5",
+        "50-100",
+        "Never"
+      ],
+      "answer": 1,
+      "explain": "A few retries handle blips; beyond 3-5 it is likely a real bug or bad data."
+    },
+    {
+      "id": "h32-76",
+      "topic": "Failures",
+      "area": "Handling Repeated Failures",
+      "q": "What happens to jobs sitting in a dead letter queue?",
+      "options": [
+        "People investigate them",
+        "They auto-delete",
+        "They retry forever",
+        "They go to users"
+      ],
+      "answer": 0,
+      "explain": "They need a human: fix the bug or clean the data, then reprocess."
+    },
+    {
+      "id": "h32-77",
+      "topic": "Failures",
+      "area": "Handling Repeated Failures",
+      "q": "Retried without limit, one poison message can take down the whole worker fleet.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each worker picks it up and crashes in turn."
+    },
+    {
+      "id": "h32-78",
+      "topic": "Failures",
+      "area": "Handling Repeated Failures",
+      "q": "In SQS, what do you configure to send failing jobs to a DLQ?",
+      "options": [
+        "A redrive policy",
+        "A visibility timeout",
+        "A session timeout",
+        "A partition key"
+      ],
+      "answer": 0,
+      "explain": "RabbitMQ does the same with a dead letter exchange."
+    },
+    {
+      "id": "h32-79",
+      "topic": "Failures",
+      "area": "Handling Repeated Failures",
+      "q": "Jobs moved to a dead letter queue can never be processed again.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "After a fix, you can move them back to the main queue. Also watch DLQ growth: it usually means a bug."
+    },
+    {
+      "id": "h32-80",
+      "topic": "Idempotency",
+      "area": "Preventing Duplicate Work",
+      "q": "What is the worst outcome of running duplicate jobs?",
+      "options": [
+        "Slower page loads",
+        "Stale caches",
+        "Double charges or emails",
+        "Bigger logs"
+      ],
+      "answer": 2,
+      "explain": "Wasted compute is bad; repeated side effects on users are worse."
+    },
+    {
+      "id": "h32-81",
+      "topic": "Idempotency",
+      "area": "Preventing Duplicate Work",
+      "q": "Which idempotency key fits a user clicking \"Generate Report\"?",
+      "options": [
+        "Random UUID per click",
+        "Worker hostname",
+        "Queue offset",
+        "User + action + time"
+      ],
+      "answer": 3,
+      "explain": "A random ID per click would make every click look new. Round the timestamp to set the dedup window."
+    },
+    {
+      "id": "h32-82",
+      "topic": "Idempotency",
+      "area": "Preventing Duplicate Work",
+      "q": "Why round the timestamp in an idempotency key?",
+      "options": [
+        "Sets the dedup window",
+        "Saves storage",
+        "Speeds up queries",
+        "Hides user data"
+      ],
+      "answer": 0,
+      "explain": "Clicks inside the same rounded window produce the same key."
+    },
+    {
+      "id": "h32-83",
+      "topic": "Idempotency",
+      "area": "Preventing Duplicate Work",
+      "q": "Which idempotency key fits a system-generated job?",
+      "options": [
+        "Random each time",
+        "The current time",
+        "Deterministic, from input",
+        "The worker ID"
+      ],
+      "answer": 2,
+      "explain": "The same input always yields the same key, so repeats are caught."
+    },
+    {
+      "id": "h32-84",
+      "topic": "Idempotency",
+      "area": "Preventing Duplicate Work",
+      "q": "A job is submitted with a key that already exists. What should happen?",
+      "options": [
+        "Return an error",
+        "Create a duplicate job",
+        "Return the old job ID",
+        "Ignore the request"
+      ],
+      "answer": 2,
+      "explain": "The client gets the original job, and no extra work is queued."
+    },
+    {
+      "id": "h32-85",
+      "topic": "Idempotency",
+      "area": "Preventing Duplicate Work",
+      "q": "Dedup at submit time is enough, so the job itself need not be idempotent.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A retried job may run twice, so the work must be safe to repeat too, e.g. check if the email was sent."
+    },
+    {
+      "id": "h32-86",
+      "topic": "Backpressure",
+      "area": "Managing Queue Backpressure",
+      "q": "What does backpressure do?",
+      "options": [
+        "Speeds up workers",
+        "Deletes old jobs",
+        "Adds web servers",
+        "Slows job intake"
+      ],
+      "answer": 3,
+      "explain": "It limits new work when workers are overwhelmed.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-87",
+      "topic": "Backpressure",
+      "area": "Managing Queue Backpressure",
+      "q": "The queue is past its depth limit. How should the API answer a new job?",
+      "options": [
+        "Accept, wait hours",
+        "\"System busy\" now",
+        "Drop it silently",
+        "Crash the server"
+      ],
+      "answer": 1,
+      "explain": "Fail fast rather than accept work you cannot handle."
+    },
+    {
+      "id": "h32-88",
+      "topic": "Backpressure",
+      "area": "Managing Queue Backpressure",
+      "q": "Which metric should drive worker autoscaling?",
+      "options": [
+        "CPU usage",
+        "Queue depth",
+        "Web server count",
+        "Disk size"
+      ],
+      "answer": 1,
+      "explain": "Queue depth shows the backlog directly; CPU lags behind it.",
+      "level": "easy"
+    },
+    {
+      "id": "h32-89",
+      "topic": "Backpressure",
+      "area": "Managing Queue Backpressure",
+      "q": "CPU usage is the best autoscaling signal because it rises before the queue backs up.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "By the time CPU is high the queue is already backed up. Scale on queue depth."
+    },
+    {
+      "id": "h32-90",
+      "topic": "Backpressure",
+      "area": "Managing Queue Backpressure",
+      "q": "Jobs arrive 10x faster than workers finish, with no backpressure. What happens?",
+      "options": [
+        "Workers speed up",
+        "Jobs finish sooner",
+        "Queue grows unbounded",
+        "Nothing changes"
+      ],
+      "answer": 2,
+      "explain": "Memory balloons, wait times stretch to hours and new jobs start failing."
+    },
+    {
+      "id": "h32-91",
+      "topic": "Mixed Workloads",
+      "area": "Handling Mixed Workloads",
+      "q": "What problem do 5-hour jobs cause in a queue shared with 5-second jobs?",
+      "options": [
+        "Duplicate jobs",
+        "Lost messages",
+        "Poison messages",
+        "Head-of-line blocking"
+      ],
+      "answer": 3,
+      "explain": "Quick jobs wait behind long ones. Separate fast and slow queues fix it."
+    },
+    {
+      "id": "h32-92",
+      "topic": "Mixed Workloads",
+      "area": "Handling Mixed Workloads",
+      "q": "What should the slow queue for long jobs get?",
+      "options": [
+        "Many tiny workers",
+        "No workers",
+        "Few big workers",
+        "Web servers"
+      ],
+      "answer": 2,
+      "explain": "The fast queue gets many small workers; the slow one fewer, bigger machines."
+    },
+    {
+      "id": "h32-93",
+      "topic": "Mixed Workloads",
+      "area": "Handling Mixed Workloads",
+      "q": "You cannot predict a job's duration upfront. What do you do?",
+      "options": [
+        "Always use the slow queue",
+        "Start fast, move if slow",
+        "Pick a queue at random",
+        "Reject the job"
+      ],
+      "answer": 1,
+      "explain": "Move it to the slow queue once it passes a time limit."
+    },
+    {
+      "id": "h32-94",
+      "topic": "Mixed Workloads",
+      "area": "Handling Mixed Workloads",
+      "q": "Splitting a huge job into smaller chunks lets it share the regular queue.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "E.g. split a big feed fan-out into batches of followers."
+    },
+    {
+      "id": "h32-95",
+      "topic": "Mixed Workloads",
+      "area": "Handling Mixed Workloads",
+      "q": "Mixing very short and very long jobs in one queue makes autoscaling easier.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Unpredictable durations make autoscaling much harder and worker use uneven."
+    },
+    {
+      "id": "h32-96",
+      "topic": "Orchestration",
+      "area": "Orchestrating Job Dependencies",
+      "q": "For a simple three-step chain, who queues the next step?",
+      "options": [
+        "The client",
+        "The web server",
+        "A nightly cron job",
+        "Each worker"
+      ],
+      "answer": 3,
+      "explain": "Each worker enqueues the next step before marking itself complete."
+    },
+    {
+      "id": "h32-97",
+      "topic": "Orchestration",
+      "area": "Orchestrating Job Dependencies",
+      "q": "Why put the full context into each step's job message?",
+      "options": [
+        "Smaller messages",
+        "Faster workers",
+        "Fewer queues",
+        "Steps can retry alone"
+      ],
+      "answer": 3,
+      "explain": "Each step has what it needs, so a failed step reruns without starting over."
+    },
+    {
+      "id": "h32-98",
+      "topic": "Orchestration",
+      "area": "Orchestrating Job Dependencies",
+      "q": "Having workers queue each other across a complex flow tends to become spaghetti.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The flow gets hard to follow and failures are hard to trace."
+    },
+    {
+      "id": "h32-99",
+      "topic": "Orchestration",
+      "area": "Orchestrating Job Dependencies",
+      "q": "What is the main cost of adopting a workflow orchestrator?",
+      "options": [
+        "No per-step retries",
+        "Added complexity",
+        "No visibility",
+        "No workflows as code"
+      ],
+      "answer": 1,
+      "explain": "They give per-step retries and visibility, but are another system to run."
+    },
+    {
+      "id": "h32-100",
+      "topic": "Orchestration",
+      "area": "Orchestrating Job Dependencies",
+      "q": "Use an orchestrator like Temporal even for a simple two-step chain.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Reach for orchestration only when dependencies get complex, e.g. branching or parallel steps."
+    }
+  ]
+}

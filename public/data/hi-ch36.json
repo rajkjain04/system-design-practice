@@ -1,0 +1,1393 @@
+{
+  "book": "hi",
+  "chapter": 36,
+  "title": "Yelp",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Search Businesses",
+    "HLD: View Businesses",
+    "HLD: Leave Reviews",
+    "Deep Dive: Average Rating",
+    "Deep Dive: One Review per User",
+    "Deep Dive: Complex Search",
+    "Deep Dive: Location Names",
+    "What is Expected at Each Level"
+  ],
+  "questions": [
+    {
+      "id": "h36-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is a core functional requirement for Yelp?",
+      "options": [
+        "View businesses on a map",
+        "Get personal recommendations",
+        "Leave reviews on businesses",
+        "Admins edit listings"
+      ],
+      "answer": 2,
+      "explain": "Search, view and review are core. Maps, recommendations and admin tools are below the line.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which filters should business search support?",
+      "options": [
+        "Price, hours and parking",
+        "Name, location and category",
+        "Friends' check-ins only",
+        "Photos and menus"
+      ],
+      "answer": 1,
+      "explain": "Search covers any mix of name or term, lat/long location and category.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which part of a review is mandatory?",
+      "options": [
+        "Written text",
+        "A photo",
+        "A visit receipt",
+        "A 1-5 star rating"
+      ],
+      "answer": 3,
+      "explain": "The star rating is required; the text is optional."
+    },
+    {
+      "id": "h36-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Viewing businesses on a map is a core requirement.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Map view is below the line. The core is search, view businesses and reviews, and leave reviews.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What latency target fits Yelp search?",
+      "options": [
+        "Under 5 ms",
+        "Under 500 ms",
+        "Under 10 seconds",
+        "No target needed"
+      ],
+      "answer": 1,
+      "explain": "Search should feel fast: under half a second.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-06",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which consistency model is acceptable for Yelp?",
+      "options": [
+        "Linearizable reads",
+        "Serializable everywhere",
+        "Two-phase commit",
+        "Eventual consistency"
+      ],
+      "answer": 3,
+      "explain": "High availability matters more; a review showing up a bit late is fine."
+    },
+    {
+      "id": "h36-07",
+      "topic": "Scale",
+      "area": "Requirements",
+      "q": "What scale should the design handle?",
+      "options": [
+        "100M users, 10M businesses",
+        "1M users, 10K businesses",
+        "1B users, 1B businesses",
+        "10K users, 1,000 businesses"
+      ],
+      "answer": 0,
+      "explain": "The target is 100M daily users and 10M businesses."
+    },
+    {
+      "id": "h36-08",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Spam and abuse protection is a core non-functional requirement here.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is below the line, along with GDPR and fault tolerance."
+    },
+    {
+      "id": "h36-09",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "When listing non-functional requirements, what should you aim to surface?",
+      "options": [
+        "Every generic quality",
+        "What makes it unique",
+        "Only security rules",
+        "Hardware specs"
+      ],
+      "answer": 1,
+      "explain": "Most systems are scalable and fault tolerant; call out what is special about this one."
+    },
+    {
+      "id": "h36-10",
+      "topic": "Constraints",
+      "area": "Requirements",
+      "q": "Which extra constraint is typically added to the Yelp problem?",
+      "options": [
+        "Max ten searches per minute",
+        "One review per user per business",
+        "Reviews need 100+ words",
+        "Only owners can reply"
+      ],
+      "answer": 1,
+      "explain": "Each user may leave only one review for a given business."
+    },
+    {
+      "id": "h36-11",
+      "topic": "Constraints",
+      "area": "Requirements",
+      "q": "Senior+ candidates should spend some time finding constraints while scoping.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Spotting constraints like one review per business is part of senior-level scoping."
+    },
+    {
+      "id": "h36-12",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which three core entities does Yelp need?",
+      "options": [
+        "Business, Order, Payment",
+        "Business, User, Review",
+        "User, Driver, Trip",
+        "Event, Venue, Ticket"
+      ],
+      "answer": 1,
+      "explain": "A business is reviewed by users; a review links one user to one business.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-13",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which entity stores the average rating?",
+      "options": [
+        "Business",
+        "Review",
+        "User",
+        "Search query"
+      ],
+      "answer": 0,
+      "explain": "The business row carries its name, location, category and average rating.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-14",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "How much detail should the core entities step include?",
+      "options": [
+        "A short list",
+        "Full column schema",
+        "Index definitions",
+        "Shard keys"
+      ],
+      "answer": 0,
+      "explain": "Start with a simple list; fill in columns later in the high-level design."
+    },
+    {
+      "id": "h36-15",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "How do endpoints usually map to functional requirements?",
+      "options": [
+        "One endpoint for all",
+        "Roughly one-to-one",
+        "Not at all",
+        "One per database table"
+      ],
+      "answer": 1,
+      "explain": "Go requirement by requirement; sometimes one needs more than one endpoint."
+    },
+    {
+      "id": "h36-16",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "How should the search endpoint take its filters?",
+      "options": [
+        "POST with a JSON body",
+        "PUT with the business ID",
+        "GET with query params",
+        "DELETE with a filter"
+      ],
+      "answer": 2,
+      "explain": "Search is a read: GET /businesses with query, location, category and page params.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-17",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Why paginate the business search endpoint?",
+      "options": [
+        "Stronger consistency",
+        "Smaller responses",
+        "Better security",
+        "Fewer database tables"
+      ],
+      "answer": 1,
+      "explain": "Large result sets mean big payloads; paging keeps responses small and quick."
+    },
+    {
+      "id": "h36-18",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Why move reviews to their own GET endpoint?",
+      "options": [
+        "To skip authentication",
+        "To paginate the reviews",
+        "To cache writes",
+        "To avoid an API gateway"
+      ],
+      "answer": 1,
+      "explain": "A popular business can have many reviews, so a separate endpoint lets you page them."
+    },
+    {
+      "id": "h36-19",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which call leaves a review?",
+      "options": [
+        "GET /reviews?rating=5",
+        "PUT /users/:id",
+        "POST /businesses/:id/reviews",
+        "DELETE /businesses/:id/reviews"
+      ],
+      "answer": 2,
+      "explain": "Creating a review is a POST under the business, with a rating and optional text."
+    },
+    {
+      "id": "h36-20",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "One endpoint returning a business with all its reviews works, but makes paging reviews harder.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is enough to start; splitting out /reviews?page= adds review pagination."
+    },
+    {
+      "id": "h36-21",
+      "topic": "Architecture",
+      "area": "HLD: Search Businesses",
+      "q": "Which service handles business search requests?",
+      "options": [
+        "Business Service",
+        "Review Service",
+        "Notification Service",
+        "Payment Service"
+      ],
+      "answer": 0,
+      "explain": "The gateway routes search to the Business Service, which queries the database.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-22",
+      "topic": "Architecture",
+      "area": "HLD: Search Businesses",
+      "q": "What does the API gateway do in the basic design?",
+      "options": [
+        "Routes requests",
+        "Stores business data",
+        "Computes ratings",
+        "Runs full-text search"
+      ],
+      "answer": 0,
+      "explain": "It routes each request to the right service, such as the Business Service."
+    },
+    {
+      "id": "h36-23",
+      "topic": "Architecture",
+      "area": "HLD: Search Businesses",
+      "q": "What does the Business Service do with search parameters?",
+      "options": [
+        "Builds a database query",
+        "Writes them to a queue",
+        "Caches them forever",
+        "Sends them to reviewers"
+      ],
+      "answer": 0,
+      "explain": "It turns the query params into a database query and returns matching businesses."
+    },
+    {
+      "id": "h36-24",
+      "topic": "Architecture",
+      "area": "HLD: Search Businesses",
+      "q": "In the first design, where do search queries run?",
+      "options": [
+        "Elasticsearch",
+        "A Redis cache",
+        "The primary database",
+        "A Kafka topic"
+      ],
+      "answer": 2,
+      "explain": "The first pass is simple: the service queries the main database. Search indexes come in the deep dives."
+    },
+    {
+      "id": "h36-25",
+      "topic": "Requirements",
+      "area": "HLD: Search Businesses",
+      "q": "Every search must include a name, a location and a category.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Search takes any combination of them; all are optional query params."
+    },
+    {
+      "id": "h36-26",
+      "topic": "Architecture",
+      "area": "HLD: View Businesses",
+      "q": "Which service serves a business detail page?",
+      "options": [
+        "Review Service",
+        "Business Service",
+        "A new Detail Service",
+        "The CDN only"
+      ],
+      "answer": 1,
+      "explain": "Viewing is closely tied to search, so the Business Service handles it too.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-27",
+      "topic": "Data Storage",
+      "area": "HLD: View Businesses",
+      "q": "In the first design, how are a business and its reviews fetched?",
+      "options": [
+        "A join in one DB",
+        "Call two databases",
+        "Read from a queue",
+        "Scrape the web"
+      ],
+      "answer": 0,
+      "explain": "Reviews start in the same database as businesses, so a join returns both."
+    },
+    {
+      "id": "h36-28",
+      "topic": "Architecture",
+      "area": "HLD: View Businesses",
+      "q": "Which pattern suits viewing businesses?",
+      "options": [
+        "Scaling reads",
+        "Scaling writes",
+        "Multi-step processes",
+        "Long-running tasks"
+      ],
+      "answer": 0,
+      "explain": "Reads vastly outnumber writes, so the read-scaling pattern fits."
+    },
+    {
+      "id": "h36-29",
+      "topic": "Architecture",
+      "area": "HLD: View Businesses",
+      "q": "Which is a good reason to split one service into two?",
+      "options": [
+        "They share one database",
+        "They use one language",
+        "Both are read-heavy",
+        "They scale very differently"
+      ],
+      "answer": 3,
+      "explain": "Split when logic is unrelated or the parts need to scale independently."
+    },
+    {
+      "id": "h36-30",
+      "topic": "Architecture",
+      "area": "HLD: View Businesses",
+      "q": "Search and view share one service because both are read-heavy and closely related.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Same read pattern and related logic, so no need to split them yet."
+    },
+    {
+      "id": "h36-31",
+      "topic": "Architecture",
+      "area": "HLD: View Businesses",
+      "q": "Two closely related, read-heavy features should be split into separate services by default.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Split only when features are unrelated or need to scale very differently; search and view stay in one service."
+    },
+    {
+      "id": "h36-32",
+      "topic": "Architecture",
+      "area": "HLD: Leave Reviews",
+      "q": "Which new service handles leaving reviews?",
+      "options": [
+        "Search Service",
+        "Review Service",
+        "Map Service",
+        "Rating Cron Service"
+      ],
+      "answer": 1,
+      "explain": "A Review Service creates and manages reviews.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-33",
+      "topic": "Architecture",
+      "area": "HLD: Leave Reviews",
+      "q": "Why put reviews in a separate service?",
+      "options": [
+        "Reviews need GPUs",
+        "Reviews are secret",
+        "The gateway requires it",
+        "Different load pattern"
+      ],
+      "answer": 3,
+      "explain": "People search and view a lot but rarely write reviews, so the load is very different."
+    },
+    {
+      "id": "h36-34",
+      "topic": "Scale",
+      "area": "HLD: Leave Reviews",
+      "q": "Users leave reviews far less often than they search or view businesses.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "This low write rate becomes key later: it keeps the rating update simple.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-35",
+      "topic": "Scale",
+      "area": "HLD: Leave Reviews",
+      "q": "About how much data is 10M businesses with 100 reviews each at about 1 KB per review?",
+      "options": [
+        "About 1 TB",
+        "About 1 GB",
+        "About 1 PB",
+        "About 10 MB"
+      ],
+      "answer": 0,
+      "explain": "10M x 100 = 1B reviews; 1B x 1 KB = 1 TB."
+    },
+    {
+      "id": "h36-36",
+      "topic": "Data Storage",
+      "area": "HLD: Leave Reviews",
+      "q": "Does a separate Review Service require a separate database?",
+      "options": [
+        "Not necessarily",
+        "Yes, always",
+        "Yes, sharded",
+        "No, use a cache"
+      ],
+      "answer": 0,
+      "explain": "It is a trade-off. Sharing one database is often the simpler, correct choice."
+    },
+    {
+      "id": "h36-37",
+      "topic": "Data Storage",
+      "area": "HLD: Leave Reviews",
+      "q": "Why keep reviews in the same database as businesses?",
+      "options": [
+        "Reviews are tiny",
+        "Separate DBs can't index",
+        "Gateways need one DB",
+        "They're tightly coupled"
+      ],
+      "answer": 3,
+      "explain": "Business pages need both, and you avoid joining across services."
+    },
+    {
+      "id": "h36-38",
+      "topic": "Data Storage",
+      "area": "HLD: Leave Reviews",
+      "q": "What is the main argument for a separate review database?",
+      "options": [
+        "Lower storage cost",
+        "Faster joins",
+        "Simpler queries",
+        "Fault isolation"
+      ],
+      "answer": 3,
+      "explain": "If the review store fails, search and view should keep working."
+    },
+    {
+      "id": "h36-39",
+      "topic": "Data Storage",
+      "area": "HLD: Leave Reviews",
+      "q": "With one shared database, how can you reduce the fault-isolation risk?",
+      "options": [
+        "Simple replication",
+        "A second gateway",
+        "Client-side caching",
+        "Turn off reviews"
+      ],
+      "answer": 0,
+      "explain": "Replicas keep data available if one node goes down."
+    },
+    {
+      "id": "h36-40",
+      "topic": "Scale",
+      "area": "HLD: Leave Reviews",
+      "q": "About 1 TB of data needs sharding across many database nodes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A modern single instance handles 1 TB easily, so no sharding is needed."
+    },
+    {
+      "id": "h36-41",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "Why not compute each business's average rating on every search?",
+      "options": [
+        "Ratings are secret",
+        "SQL lacks AVG",
+        "Too slow at scale",
+        "Results change too often"
+      ],
+      "answer": 2,
+      "explain": "A JOIN plus AVG on every search is far too expensive at 100M users.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-42",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "Why does the on-the-fly JOIN plus AVG get worse over time?",
+      "options": [
+        "Business names change",
+        "Indexes shrink",
+        "Users log out",
+        "More reviews pile up"
+      ],
+      "answer": 3,
+      "explain": "More reviews per business make each join and average costlier."
+    },
+    {
+      "id": "h36-43",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "The naive approach only recalculates averages when new reviews arrive.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It recalculates on every search, even when nothing changed. That is wasted work."
+    },
+    {
+      "id": "h36-44",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "What does the cron-job approach add to the businesses table?",
+      "options": [
+        "A copy of every review",
+        "A search index",
+        "A user session",
+        "An average_rating column"
+      ],
+      "answer": 3,
+      "explain": "A job recomputes averages on a schedule and writes them to a column searches can read.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-45",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "What is the main downside of the cron-job approach?",
+      "options": [
+        "Too many writes",
+        "Needs Elasticsearch",
+        "Ratings go stale",
+        "Loses reviews"
+      ],
+      "answer": 2,
+      "explain": "A new review may not show in the average for hours or days."
+    },
+    {
+      "id": "h36-46",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "An hourly cron job keeps the shown average rating always current.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Between runs the average is stale, which confuses users who just left a review."
+    },
+    {
+      "id": "h36-47",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "Which extra column makes an instant average update cheap?",
+      "options": [
+        "last_login",
+        "review_text",
+        "category_id",
+        "num_reviews"
+      ],
+      "answer": 3,
+      "explain": "With the count stored, a new average is a quick calculation, no scan of reviews."
+    },
+    {
+      "id": "h36-48",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "A business has average A over N reviews. A rating R arrives. What is the new average?",
+      "options": [
+        "(A + R) / 2",
+        "(A*N + R) / N",
+        "(A*N + R) / (N + 1)",
+        "A + R / N"
+      ],
+      "answer": 2,
+      "explain": "Rebuild the total, add the new rating, divide by the new count."
+    },
+    {
+      "id": "h36-49",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "A business has 4 reviews averaging 3.0. A 5-star review arrives. What is the new average?",
+      "options": [
+        "3.4",
+        "4.0",
+        "3.5",
+        "3.2"
+      ],
+      "answer": 0,
+      "explain": "Total is 3.0 x 4 = 12; add 5 to get 17; divide by 5 reviews: 3.4."
+    },
+    {
+      "id": "h36-50",
+      "topic": "Concurrency",
+      "area": "Deep Dive: Average Rating",
+      "q": "Two reviews update one business at the same moment. What can go wrong?",
+      "options": [
+        "Both are rejected",
+        "One update is lost",
+        "The database crashes",
+        "Ratings double"
+      ],
+      "answer": 1,
+      "explain": "Both read the old state; the second write overwrites the first."
+    },
+    {
+      "id": "h36-51",
+      "topic": "Concurrency",
+      "area": "Deep Dive: Average Rating",
+      "q": "Two reviews computed from the same old state can leave num_reviews one too low.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Both write count + 1 from the same start, so one review is missing from the total."
+    },
+    {
+      "id": "h36-52",
+      "topic": "Concurrency",
+      "area": "Deep Dive: Average Rating",
+      "q": "How do you stop concurrent rating updates overwriting each other?",
+      "options": [
+        "A longer cron interval",
+        "A bigger cache",
+        "Optimistic locking",
+        "Client-side retries only"
+      ],
+      "answer": 2,
+      "explain": "Update only if the row is unchanged since you read it; otherwise retry."
+    },
+    {
+      "id": "h36-53",
+      "topic": "Concurrency",
+      "area": "Deep Dive: Average Rating",
+      "q": "With optimistic locking here, what can the update check instead of a version column?",
+      "options": [
+        "The user's IP",
+        "The review text",
+        "The server clock",
+        "num_reviews is unchanged"
+      ],
+      "answer": 3,
+      "explain": "If the count moved since you read it, someone else updated first."
+    },
+    {
+      "id": "h36-54",
+      "topic": "Concurrency",
+      "area": "Deep Dive: Average Rating",
+      "q": "Under optimistic locking, what does the losing writer do?",
+      "options": [
+        "Is silently dropped",
+        "Waits for a cron",
+        "Fails forever",
+        "Re-reads, retries"
+      ],
+      "answer": 3,
+      "explain": "Its update fails, so it reads the new state and recalculates."
+    },
+    {
+      "id": "h36-55",
+      "topic": "Concurrency",
+      "area": "Deep Dive: Average Rating",
+      "q": "Optimistic locking takes a lock on the business row before reading it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It takes no lock up front; it checks at write time that nothing changed."
+    },
+    {
+      "id": "h36-56",
+      "topic": "Scale",
+      "area": "Deep Dive: Average Rating",
+      "q": "Why is a message queue unnecessary for rating updates here?",
+      "options": [
+        "Queues lose messages",
+        "Write volume is tiny",
+        "Queues can't scale",
+        "Ratings need ACID"
+      ],
+      "answer": 1,
+      "explain": "About one review per second is easy for any modern database."
+    },
+    {
+      "id": "h36-57",
+      "topic": "Scale",
+      "area": "Deep Dive: Average Rating",
+      "q": "100M daily users and a 1000:1 read:write ratio give about how many reviews per second?",
+      "options": [
+        "About 100",
+        "About 1",
+        "About 10,000",
+        "About 1 million"
+      ],
+      "answer": 1,
+      "explain": "100M / 1000 = 100K writes a day; 100K / 86,400 s is about 1 per second."
+    },
+    {
+      "id": "h36-58",
+      "topic": "Scale",
+      "area": "Deep Dive: Average Rating",
+      "q": "Skipping a message queue at about one write per second is a sign of seniority.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Knowing when a simple design is enough is what strong candidates show."
+    },
+    {
+      "id": "h36-59",
+      "topic": "Average Rating",
+      "area": "Deep Dive: Average Rating",
+      "q": "Which approach keeps average ratings both fresh and cheap to read?",
+      "options": [
+        "On-the-fly AVG",
+        "Daily cron job",
+        "Synchronous update",
+        "Weekly batch export"
+      ],
+      "answer": 2,
+      "explain": "Updating the stored average with each review keeps it current and quick to read."
+    },
+    {
+      "id": "h36-60",
+      "topic": "Constraints",
+      "area": "Deep Dive: One Review per User",
+      "q": "Why limit users to one review per business?",
+      "options": [
+        "Save disk space",
+        "Speed up search",
+        "Simplify the API",
+        "Curb spam"
+      ],
+      "answer": 3,
+      "explain": "It stops, say, a competitor posting many 1-star reviews on a rival.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-61",
+      "topic": "Constraints",
+      "area": "Deep Dive: One Review per User",
+      "q": "Where should the one-review rule be enforced?",
+      "options": [
+        "An application check",
+        "The client form",
+        "A unique constraint",
+        "An API gateway cache"
+      ],
+      "answer": 2,
+      "explain": "Put the rule in the database so every writer must obey it."
+    },
+    {
+      "id": "h36-62",
+      "topic": "Constraints",
+      "area": "Deep Dive: One Review per User",
+      "q": "What is the main flaw of an application-level duplicate check?",
+      "options": [
+        "Other writers bypass it",
+        "It's too slow",
+        "It needs a queue",
+        "It blocks reads"
+      ],
+      "answer": 0,
+      "explain": "New services or backfills may write reviews without knowing the rule."
+    },
+    {
+      "id": "h36-63",
+      "topic": "Constraints",
+      "area": "Deep Dive: One Review per User",
+      "q": "Which writer is most likely to bypass an application-level review check?",
+      "options": [
+        "A data backfill job",
+        "A search query",
+        "A CDN edge",
+        "A read replica"
+      ],
+      "answer": 0,
+      "explain": "Backfills and other services write straight to the database, skipping app logic."
+    },
+    {
+      "id": "h36-64",
+      "topic": "Concurrency",
+      "area": "Deep Dive: One Review per User",
+      "q": "An application-level check can let two simultaneous submissions both pass.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Both requests check before either writes, so both see no review and both insert."
+    },
+    {
+      "id": "h36-65",
+      "topic": "Constraints",
+      "area": "Deep Dive: One Review per User",
+      "q": "Which columns should the unique constraint cover?",
+      "options": [
+        "(review_id, rating)",
+        "(business_id, rating)",
+        "(user_id, business_id)",
+        "(user_id, rating)"
+      ],
+      "answer": 2,
+      "explain": "A user may review many businesses, but each pair only once."
+    },
+    {
+      "id": "h36-66",
+      "topic": "Concurrency",
+      "area": "Deep Dive: One Review per User",
+      "q": "Two duplicate reviews race against a unique constraint. What happens?",
+      "options": [
+        "Both are saved",
+        "One wins, one errors",
+        "Both are rejected",
+        "They deadlock"
+      ],
+      "answer": 1,
+      "explain": "The database picks one winner; the second insert gets a constraint error."
+    },
+    {
+      "id": "h36-67",
+      "topic": "Constraints",
+      "area": "Deep Dive: One Review per User",
+      "q": "A review insert hits the unique-constraint error. What should the service do?",
+      "options": [
+        "Retry forever",
+        "Return an error",
+        "Drop it silently",
+        "Crash the request"
+      ],
+      "answer": 1,
+      "explain": "Catch the error and tell the client they already reviewed this business."
+    },
+    {
+      "id": "h36-68",
+      "topic": "Constraints",
+      "area": "Deep Dive: One Review per User",
+      "q": "A unique constraint still guarantees one winner when the writes land on different database instances.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The guarantee holds when the data is on the same database instance."
+    },
+    {
+      "id": "h36-69",
+      "topic": "Constraints",
+      "area": "Deep Dive: One Review per User",
+      "q": "Data constraints should be enforced as close to the persistence layer as possible.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Then no service, script or backfill can break the rule.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-70",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Which deep dive deserves the most time in a Yelp interview?",
+      "options": [
+        "Average ratings",
+        "One review per user",
+        "Search",
+        "API pagination"
+      ],
+      "answer": 2,
+      "explain": "Search is the crux; interviewers often add twists to it.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-71",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Without a spatial index, how does a lat/long bounding-box query run?",
+      "options": [
+        "A cache lookup",
+        "A single seek",
+        "A full table scan",
+        "A join on reviews"
+      ],
+      "answer": 2,
+      "explain": "Plain range checks on both columns force the database to check every row."
+    },
+    {
+      "id": "h36-72",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Why is WHERE name LIKE '%coffee%' slow?",
+      "options": [
+        "It locks the table",
+        "It needs a join",
+        "It sorts by rating",
+        "It scans every row"
+      ],
+      "answer": 3,
+      "explain": "A leading wildcard can't use a normal index, so every row is checked."
+    },
+    {
+      "id": "h36-73",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Why does a B-tree index on (latitude, longitude) help little?",
+      "options": [
+        "B-trees can't store floats",
+        "B-trees live only in memory",
+        "B-trees block all writes",
+        "B-trees suit one dimension"
+      ],
+      "answer": 3,
+      "explain": "B-trees handle 1D ranges well but struggle with 2D ranges like map areas."
+    },
+    {
+      "id": "h36-74",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "A B-tree treats latitude and longitude as independent values with no sense of nearness.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It lacks spatial awareness, so 2D proximity queries stay slow."
+    },
+    {
+      "id": "h36-75",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Which is a spatial index?",
+      "options": [
+        "Hash index",
+        "Bitmap index",
+        "Inverted index",
+        "Quadtree"
+      ],
+      "answer": 3,
+      "explain": "Quadtrees, geohashes and R-trees are built for 2D location data."
+    },
+    {
+      "id": "h36-76",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Which index fits searching by business name?",
+      "options": [
+        "Geohash",
+        "Quadtree",
+        "Inverted index",
+        "R-tree"
+      ],
+      "answer": 2,
+      "explain": "Full-text search uses an inverted index from terms to documents.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-77",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Which index is enough for filtering by category?",
+      "options": [
+        "Quadtree",
+        "R-tree",
+        "B-tree",
+        "Geohash"
+      ],
+      "answer": 2,
+      "explain": "Category is a simple exact-match field, so a plain B-tree works."
+    },
+    {
+      "id": "h36-78",
+      "topic": "Elasticsearch",
+      "area": "Deep Dive: Complex Search",
+      "q": "Which tool can combine geo, full-text and category filters in one query?",
+      "options": [
+        "Memcached",
+        "ZooKeeper",
+        "RabbitMQ",
+        "Elasticsearch"
+      ],
+      "answer": 3,
+      "explain": "Elasticsearch supports geospatial, inverted and keyword indexes together.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-79",
+      "topic": "Elasticsearch",
+      "area": "Deep Dive: Complex Search",
+      "q": "Elasticsearch makes a good primary database for business data.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Use it for search only. Keep the source of truth in the main database."
+    },
+    {
+      "id": "h36-80",
+      "topic": "Elasticsearch",
+      "area": "Deep Dive: Complex Search",
+      "q": "Why not use Elasticsearch as the primary store?",
+      "options": [
+        "No geo support",
+        "Weak ACID support",
+        "No text search",
+        "Too slow for reads"
+      ],
+      "answer": 1,
+      "explain": "It lacks full ACID transactions and needs care to avoid data loss."
+    },
+    {
+      "id": "h36-81",
+      "topic": "Elasticsearch",
+      "area": "Deep Dive: Complex Search",
+      "q": "How should Elasticsearch stay in sync with the primary database?",
+      "options": [
+        "Nightly manual export",
+        "Change Data Capture",
+        "Dual writes from clients",
+        "Two-phase commit"
+      ],
+      "answer": 1,
+      "explain": "CDC turns each database change into an event that is applied to the index."
+    },
+    {
+      "id": "h36-82",
+      "topic": "Elasticsearch",
+      "area": "Deep Dive: Complex Search",
+      "q": "In a CDC setup, what applies changes to Elasticsearch?",
+      "options": [
+        "The client app",
+        "A stream consumer",
+        "The API gateway",
+        "The search request"
+      ],
+      "answer": 1,
+      "explain": "Changes go to a queue or stream; a consumer reads them and updates the index."
+    },
+    {
+      "id": "h36-83",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Which Postgres extension adds geospatial indexing?",
+      "options": [
+        "PostGIS",
+        "pg_trgm",
+        "pgcrypto",
+        "uuid-ossp"
+      ],
+      "answer": 0,
+      "explain": "PostGIS indexes and queries location data inside Postgres.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-84",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Which Postgres extension helps search business names by text?",
+      "options": [
+        "PostGIS",
+        "pgcrypto",
+        "uuid-ossp",
+        "pg_trgm"
+      ],
+      "answer": 3,
+      "explain": "pg_trgm adds trigram indexes for fast text matching."
+    },
+    {
+      "id": "h36-85",
+      "topic": "Elasticsearch",
+      "area": "Deep Dive: Complex Search",
+      "q": "What is the main benefit of Postgres with extensions over Elasticsearch here?",
+      "options": [
+        "Better text search at scale",
+        "Built-in global sharding",
+        "No second store to sync",
+        "No indexes to maintain"
+      ],
+      "answer": 2,
+      "explain": "One database means no CDC pipeline and no consistency gap."
+    },
+    {
+      "id": "h36-86",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Postgres extensions may lag Elasticsearch on full-text search at very large scale.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is the trade-off, but at Yelp's small data size Postgres is fine."
+    },
+    {
+      "id": "h36-87",
+      "topic": "Scale",
+      "area": "Deep Dive: Complex Search",
+      "q": "About how big is the business data alone at 10M businesses of about 1 KB each?",
+      "options": [
+        "About 10 GB",
+        "About 10 MB",
+        "About 10 TB",
+        "About 1 PB"
+      ],
+      "answer": 0,
+      "explain": "10M x 1 KB = 10 GB, small enough for one Postgres instance."
+    },
+    {
+      "id": "h36-88",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Without Elasticsearch, which geo index does the Yelp breakdown's author prefer, given rare updates and dense city clusters?",
+      "options": [
+        "Geohash",
+        "Quadtree",
+        "B-tree",
+        "Hash index"
+      ],
+      "answer": 1,
+      "explain": "The author picks quadtrees: they adapt to dense areas, and rare updates make rebuild cost a non-issue. Geohash is the main alternative."
+    },
+    {
+      "id": "h36-89",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "After the geo index returns nearby matches, what checks the exact distance?",
+      "options": [
+        "Pythagorean theorem",
+        "Bloom filter",
+        "Haversine formula",
+        "Consistent hashing"
+      ],
+      "answer": 2,
+      "explain": "Haversine measures distance on a sphere; flat-plane math is off on a globe."
+    },
+    {
+      "id": "h36-90",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Which filter should usually run first in a search?",
+      "options": [
+        "Name",
+        "Category",
+        "Rating",
+        "Distance"
+      ],
+      "answer": 3,
+      "explain": "Distance is usually the most selective, so it shrinks the set fastest."
+    },
+    {
+      "id": "h36-91",
+      "topic": "Search Indexing",
+      "area": "Deep Dive: Complex Search",
+      "q": "Ordering the search filters aims to shrink the result set as fast as possible.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Run the most restrictive filter first, then the rest on the smaller set."
+    },
+    {
+      "id": "h36-92",
+      "topic": "Location Names",
+      "area": "Deep Dive: Location Names",
+      "q": "Why is a radius search wrong for \"pizza in NYC\"?",
+      "options": [
+        "Radius is too slow",
+        "NYC has no lat/long",
+        "Cities aren't circles",
+        "Radius needs a queue"
+      ],
+      "answer": 2,
+      "explain": "Cities and neighborhoods have irregular shapes, so a circle misses or overshoots."
+    },
+    {
+      "id": "h36-93",
+      "topic": "Location Names",
+      "area": "Deep Dive: Location Names",
+      "q": "What shape should represent a neighborhood for search?",
+      "options": [
+        "A single point",
+        "A circle",
+        "A polygon",
+        "A bounding radius"
+      ],
+      "answer": 2,
+      "explain": "A polygon is a list of lat/long points tracing the area's border.",
+      "level": "easy"
+    },
+    {
+      "id": "h36-94",
+      "topic": "Location Names",
+      "area": "Deep Dive: Location Names",
+      "q": "How does the system turn \"San Francisco\" into a shape?",
+      "options": [
+        "The user's browser",
+        "The review text",
+        "A Kafka topic",
+        "A locations table"
+      ],
+      "answer": 3,
+      "explain": "Store name, type and polygon per location, with an index on the name."
+    },
+    {
+      "id": "h36-95",
+      "topic": "Location Names",
+      "area": "Deep Dive: Location Names",
+      "q": "Which format is commonly used to store location polygons?",
+      "options": [
+        "GeoJSON",
+        "Parquet",
+        "Avro",
+        "Markdown"
+      ],
+      "answer": 0,
+      "explain": "GeoJSON is a popular format for geographic data, including polygons."
+    },
+    {
+      "id": "h36-96",
+      "topic": "Location Names",
+      "area": "Deep Dive: Location Names",
+      "q": "What beats running a polygon check on every search request?",
+      "options": [
+        "Use bigger bounding boxes",
+        "Cache every query",
+        "Tag businesses with areas",
+        "Ask users for zip codes"
+      ],
+      "answer": 2,
+      "explain": "Compute the areas each business is in once, and store them on the business."
+    },
+    {
+      "id": "h36-97",
+      "topic": "Location Names",
+      "area": "Deep Dive: Location Names",
+      "q": "How are precomputed location_names searched in Elasticsearch?",
+      "options": [
+        "Keyword field, inverted index",
+        "Geo-distance query",
+        "Full table scan",
+        "Haversine per document"
+      ],
+      "answer": 0,
+      "explain": "A keyword field gives an inverted index, so \"san_francisco\" is a quick lookup."
+    },
+    {
+      "id": "h36-98",
+      "topic": "Location Names",
+      "area": "Deep Dive: Location Names",
+      "q": "Area tags for a business are computed once at creation, not on every search.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Doing it once at creation removes the per-request geo work."
+    },
+    {
+      "id": "h36-99",
+      "topic": "Seniority",
+      "area": "What is Expected at Each Level",
+      "q": "Which choice best shows staff-level judgment on Yelp?",
+      "options": [
+        "Shard from day one",
+        "Keep it simple here",
+        "Queue every write",
+        "Add Elasticsearch early"
+      ],
+      "answer": 1,
+      "explain": "Small data and tiny write volume mean Postgres, replicas or a cache are enough."
+    },
+    {
+      "id": "h36-100",
+      "topic": "Seniority",
+      "area": "What is Expected at Each Level",
+      "q": "The location-names follow-up is usually asked of every mid-level candidate.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is a follow-up for staff candidates, or seniors who moved quickly and accurately through the earlier parts."
+    }
+  ]
+}

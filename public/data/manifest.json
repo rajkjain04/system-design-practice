@@ -338,6 +338,48 @@
           "file": "hi-ch31.json",
           "count": 100,
           "hash": "c81ae5bf"
+        },
+        {
+          "chapter": 32,
+          "title": "Managing Long Running Tasks",
+          "file": "hi-ch32.json",
+          "count": 100,
+          "hash": "9d68d485"
+        },
+        {
+          "chapter": 33,
+          "title": "LeetCode",
+          "file": "hi-ch33.json",
+          "count": 100,
+          "hash": "ee7beaa0"
+        },
+        {
+          "chapter": 34,
+          "title": "Web Crawler",
+          "file": "hi-ch34.json",
+          "count": 100,
+          "hash": "5d08ebb9"
+        },
+        {
+          "chapter": 35,
+          "title": "Proximity Search",
+          "file": "hi-ch35.json",
+          "count": 100,
+          "hash": "bd94ee7f"
+        },
+        {
+          "chapter": 36,
+          "title": "Yelp",
+          "file": "hi-ch36.json",
+          "count": 100,
+          "hash": "ca5e9842"
+        },
+        {
+          "chapter": 37,
+          "title": "Uber",
+          "file": "hi-ch37.json",
+          "count": 100,
+          "hash": "ba8f5007"
         }
       ],
       "sections": [
@@ -420,6 +462,22 @@
               "chapters": [
                 17,
                 22
+              ]
+            },
+            {
+              "title": "Managing Long Running Tasks",
+              "chapters": [
+                33,
+                32,
+                34
+              ]
+            },
+            {
+              "title": "Proximity-Based Services",
+              "chapters": [
+                36,
+                35,
+                37
               ]
             }
           ]

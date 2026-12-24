@@ -1,0 +1,1397 @@
+{
+  "book": "hi",
+  "chapter": 37,
+  "title": "Uber",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Fare Estimate",
+    "HLD: Request a Ride",
+    "HLD: Match a Driver",
+    "HLD: Accept & Navigate",
+    "Deep Dive: Location & Proximity",
+    "Deep Dive: Update Frequency",
+    "Deep Dive: One Request Per Driver",
+    "Deep Dive: Peak Demand",
+    "Deep Dive: Driver Timeouts",
+    "Deep Dive: Scaling Further",
+    "What is Expected at Each Level"
+  ],
+  "questions": [
+    {
+      "id": "h37-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is a core functional requirement for a ride-sharing app?",
+      "options": [
+        "Get a fare estimate",
+        "Rate the driver",
+        "Schedule rides ahead",
+        "Pick a ride category"
+      ],
+      "answer": 0,
+      "explain": "Core: estimate, request, match, accept. Ratings, scheduling and categories are below the line.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which feature is out of scope for the core design?",
+      "options": [
+        "Requesting a ride",
+        "Matching a nearby driver",
+        "Accepting a request",
+        "Scheduling rides ahead"
+      ],
+      "answer": 3,
+      "explain": "Scheduling is below the line; the other three are core requirements.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What latency target does ride matching aim for?",
+      "options": [
+        "Under 10 ms",
+        "Under 1 hour",
+        "Under 1 minute",
+        "Under 10 minutes"
+      ],
+      "answer": 2,
+      "explain": "The system should find a match, or fail, within about a minute."
+    },
+    {
+      "id": "h37-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Why does ride matching need strong consistency?",
+      "options": [
+        "Fares must be cheap",
+        "Maps must be accurate",
+        "Riders need receipts",
+        "One ride per driver"
+      ],
+      "answer": 3,
+      "explain": "A driver must never be assigned two rides at once.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Drivers rating passengers is a core requirement of this design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Both kinds of ratings are listed below the line."
+    },
+    {
+      "id": "h37-06",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which load pattern must matching handle?",
+      "options": [
+        "Huge surges in one area",
+        "Steady, flat traffic",
+        "Mostly nightly batch jobs",
+        "A few writes per day"
+      ],
+      "answer": 0,
+      "explain": "Events can send around 100k requests from the same place at once."
+    },
+    {
+      "id": "h37-07",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "GDPR compliance and monitoring are treated as out of scope here.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Security, fault tolerance, monitoring and CI/CD are noted below the line."
+    },
+    {
+      "id": "h37-08",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What should you do with extra features you think of?",
+      "options": [
+        "Design all of them",
+        "Never mention them",
+        "Build them first",
+        "Mark out of scope"
+      ],
+      "answer": 3,
+      "explain": "Listing them shows product thinking, but keep the design on the core few."
+    },
+    {
+      "id": "h37-09",
+      "topic": "Entities",
+      "area": "Core Entities & API",
+      "q": "Which entity stores a driver's latest lat/long?",
+      "options": [
+        "Fare",
+        "Location",
+        "Ride",
+        "Rider"
+      ],
+      "answer": 1,
+      "explain": "Location holds coordinates plus the time of the last update.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-10",
+      "topic": "Entities",
+      "area": "Core Entities & API",
+      "q": "Which entity holds the estimated price and ETA?",
+      "options": [
+        "Fare",
+        "Ride",
+        "Driver",
+        "Location"
+      ],
+      "answer": 0,
+      "explain": "A Fare has pickup, destination, estimated price and ETA.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-11",
+      "topic": "Entities",
+      "area": "Core Entities & API",
+      "q": "When does a Ride entity start to exist?",
+      "options": [
+        "On ride request",
+        "When the app opens",
+        "When a driver logs in",
+        "At drop-off"
+      ],
+      "answer": 0,
+      "explain": "A Ride covers the trip from the request after a fare estimate until completion."
+    },
+    {
+      "id": "h37-12",
+      "topic": "Entities",
+      "area": "Core Entities & API",
+      "q": "Keeping Fare separate from Ride is the only correct model.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Fare could live on the Ride object too; there is no right or wrong answer."
+    },
+    {
+      "id": "h37-13",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Why is the fare estimate endpoint a POST?",
+      "options": [
+        "GET is always slower",
+        "POST is cached",
+        "Browsers block GET",
+        "It creates a Fare"
+      ],
+      "answer": 3,
+      "explain": "POST /fare creates a new Fare entity in the database."
+    },
+    {
+      "id": "h37-14",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "What does POST /rides take in its body?",
+      "options": [
+        "The fare amount",
+        "The driverId",
+        "The rider's userId",
+        "A fareId"
+      ],
+      "answer": 3,
+      "explain": "The rider confirms an existing Fare by ID; the server looks up its details."
+    },
+    {
+      "id": "h37-15",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Where should the driver's ID come from in a location update?",
+      "options": [
+        "The request body",
+        "URL path",
+        "Session or JWT",
+        "Query string"
+      ],
+      "answer": 2,
+      "explain": "Identity comes from the session or token, never from client-supplied fields.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-16",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "The client may send the fare amount when requesting a ride.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Client data can be tampered with; the fare is read from the database."
+    },
+    {
+      "id": "h37-17",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Who should set the timestamp on a location update?",
+      "options": [
+        "The driver app",
+        "The server",
+        "The rider app",
+        "The mapping API"
+      ],
+      "answer": 1,
+      "explain": "Timestamps sent by clients can be faked, so the server generates them."
+    },
+    {
+      "id": "h37-18",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Why is there no public endpoint for matching?",
+      "options": [
+        "Drivers pick riders",
+        "The rider app does it",
+        "Backend triggers it",
+        "It is part of /fare"
+      ],
+      "answer": 2,
+      "explain": "Matching is triggered internally after a ride request."
+    },
+    {
+      "id": "h37-19",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "On accept, the returned Ride gives the driver the pickup location.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "PATCH /rides/:rideId returns the Ride with pickup and destination for the driver app."
+    },
+    {
+      "id": "h37-20",
+      "topic": "Core Design",
+      "area": "HLD: Fare Estimate",
+      "q": "Which service computes fare estimates?",
+      "options": [
+        "Location Service",
+        "Notification Service",
+        "Ride Service",
+        "Ride Matching Service"
+      ],
+      "answer": 2,
+      "explain": "The Ride Service manages ride state, starting with fare estimates.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-21",
+      "topic": "Core Design",
+      "area": "HLD: Fare Estimate",
+      "q": "Where does the Ride Service get distance and travel time?",
+      "options": [
+        "Its own route engine",
+        "Kafka",
+        "The driver app",
+        "Third-party map API"
+      ],
+      "answer": 3,
+      "explain": "A service like Google Maps returns distance and time; pricing is applied on top."
+    },
+    {
+      "id": "h37-22",
+      "topic": "Core Design",
+      "area": "HLD: Fare Estimate",
+      "q": "Where are auth and rate limiting handled?",
+      "options": [
+        "Ride Service",
+        "Database",
+        "Mapping API",
+        "API Gateway"
+      ],
+      "answer": 3,
+      "explain": "The gateway is the entry point and handles cross-cutting concerns.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-23",
+      "topic": "Core Design",
+      "area": "HLD: Fare Estimate",
+      "q": "After computing an estimate, what does the Ride Service do?",
+      "options": [
+        "Notifies a driver",
+        "Saves a Fare",
+        "Locks a driver",
+        "Charges the rider"
+      ],
+      "answer": 1,
+      "explain": "It stores the Fare in the database and returns it to the rider."
+    },
+    {
+      "id": "h37-24",
+      "topic": "Core Design",
+      "area": "HLD: Fare Estimate",
+      "q": "Fare estimation can hide routing behind a third-party map API.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Routing and pricing details are abstracted away for the interview."
+    },
+    {
+      "id": "h37-25",
+      "topic": "Core Design",
+      "area": "HLD: Request a Ride",
+      "q": "What does supporting ride requests add to the design?",
+      "options": [
+        "A new service",
+        "A Ride table",
+        "A message queue",
+        "A cache"
+      ],
+      "answer": 1,
+      "explain": "The existing Ride Service handles it; only a Ride table is added."
+    },
+    {
+      "id": "h37-26",
+      "topic": "Core Design",
+      "area": "HLD: Request a Ride",
+      "q": "What status does a newly created Ride get?",
+      "options": [
+        "Accepted",
+        "Completed",
+        "Available",
+        "Requested"
+      ],
+      "answer": 3,
+      "explain": "It starts as requested, then becomes accepted once a driver takes it."
+    },
+    {
+      "id": "h37-27",
+      "topic": "Core Design",
+      "area": "HLD: Request a Ride",
+      "q": "Matching starts before the Ride row is created.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The Ride Service first saves the Ride as requested, then triggers matching."
+    },
+    {
+      "id": "h37-28",
+      "topic": "Core Design",
+      "area": "HLD: Request a Ride",
+      "q": "What does the Ride Service do right after creating a Ride?",
+      "options": [
+        "Charges the card",
+        "Triggers matching",
+        "Ends the trip",
+        "Rates the driver"
+      ],
+      "answer": 1,
+      "explain": "It hands the request to the Ride Matching Service to find a driver."
+    },
+    {
+      "id": "h37-29",
+      "topic": "Core Design",
+      "area": "HLD: Match a Driver",
+      "q": "Which service stores incoming driver locations?",
+      "options": [
+        "Ride Service",
+        "Location Service",
+        "Notification Service",
+        "Fare Service"
+      ],
+      "answer": 1,
+      "explain": "The Location Service receives driver pings and keeps the latest positions.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-30",
+      "topic": "Core Design",
+      "area": "HLD: Match a Driver",
+      "q": "Which service picks the best driver for a ride?",
+      "options": [
+        "Ride Matching Service",
+        "Location Service",
+        "Ride Service",
+        "API Gateway"
+      ],
+      "answer": 0,
+      "explain": "It ranks available drivers using proximity and other factors.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-31",
+      "topic": "Core Design",
+      "area": "HLD: Match a Driver",
+      "q": "Besides distance, what can matching weigh?",
+      "options": [
+        "Rider's age",
+        "Car color",
+        "Driver rating",
+        "Phone model"
+      ],
+      "answer": 2,
+      "explain": "Matching uses proximity, availability, rating and similar factors."
+    },
+    {
+      "id": "h37-32",
+      "topic": "Core Design",
+      "area": "HLD: Match a Driver",
+      "q": "Drivers keep sending their location even when no ride is pending.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Drivers report constantly so the system always knows who is nearby."
+    },
+    {
+      "id": "h37-33",
+      "topic": "Core Design",
+      "area": "HLD: Match a Driver",
+      "q": "What does matching do with driver locations?",
+      "options": [
+        "Compute the fare",
+        "Send receipts",
+        "Plan the trip route",
+        "Find nearby drivers"
+      ],
+      "answer": 3,
+      "explain": "It queries for the closest available drivers to the pickup."
+    },
+    {
+      "id": "h37-34",
+      "topic": "Core Design",
+      "area": "HLD: Accept & Navigate",
+      "q": "How is a driver told about a new ride request?",
+      "options": [
+        "Email",
+        "Push alert",
+        "Hourly polling",
+        "The rider calls"
+      ],
+      "answer": 1,
+      "explain": "The Notification Service pushes via APNs (iOS) and FCM (Android).",
+      "level": "easy"
+    },
+    {
+      "id": "h37-35",
+      "topic": "Core Design",
+      "area": "HLD: Accept & Navigate",
+      "q": "Who gets the first request after matching?",
+      "options": [
+        "Top-ranked driver",
+        "All nearby drivers",
+        "A random driver",
+        "The newest driver"
+      ],
+      "answer": 0,
+      "explain": "The request goes to the best driver on the ranked list first."
+    },
+    {
+      "id": "h37-36",
+      "topic": "Core Design",
+      "area": "HLD: Accept & Navigate",
+      "q": "A driver declines. What happens next?",
+      "options": [
+        "Ride is cancelled",
+        "Same driver is retried",
+        "Rider picks a driver",
+        "Next driver is asked"
+      ],
+      "answer": 3,
+      "explain": "The system moves down the ranked list to the next driver."
+    },
+    {
+      "id": "h37-37",
+      "topic": "Core Design",
+      "area": "HLD: Accept & Navigate",
+      "q": "Several drivers get the same request at once and the first to accept wins.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each ride goes to one driver at a time, so no driver is double-booked."
+    },
+    {
+      "id": "h37-38",
+      "topic": "Core Design",
+      "area": "HLD: Accept & Navigate",
+      "q": "After accepting, how does the driver navigate?",
+      "options": [
+        "GPS on their phone",
+        "Server-streamed turns",
+        "Rider sends directions",
+        "Location Service"
+      ],
+      "answer": 0,
+      "explain": "The driver app uses on-device GPS with the returned pickup coordinates."
+    },
+    {
+      "id": "h37-39",
+      "topic": "Core Design",
+      "area": "HLD: Accept & Navigate",
+      "q": "On accept, what does the Ride Service update?",
+      "options": [
+        "Fare amount",
+        "Status and driver",
+        "Rider rating",
+        "Map tiles"
+      ],
+      "answer": 1,
+      "explain": "The Ride becomes accepted and gets the assigned driver."
+    },
+    {
+      "id": "h37-40",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "10 million drivers each send a location every 5 seconds. Roughly how many updates per second?",
+      "options": [
+        "200,000",
+        "2 million",
+        "20 million",
+        "50 million"
+      ],
+      "answer": 1,
+      "explain": "10,000,000 / 5 = 2,000,000 writes per second."
+    },
+    {
+      "id": "h37-41",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "PostgreSQL or DynamoDB can cheaply absorb 2M location writes per second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Either would fall over or need so much scale that it gets very expensive."
+    },
+    {
+      "id": "h37-42",
+      "topic": "Proximity Search",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Besides write volume, what else breaks when driver locations sit in the main DB?",
+      "options": [
+        "Slow proximity search",
+        "Fare estimates drift",
+        "Rider logins fail",
+        "Push alerts stop"
+      ],
+      "answer": 0,
+      "explain": "Finding nearby drivers means scanning every row and computing distance; lat/long B-tree indexes don't fix it because location is 2-D."
+    },
+    {
+      "id": "h37-43",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "With Redis as the location store, why is batching no longer needed?",
+      "options": [
+        "Handles writes in real time",
+        "Writes skip the network",
+        "Locations are never stored",
+        "Drivers send fewer pings"
+      ],
+      "answer": 0,
+      "explain": "Redis absorbs the full update rate in memory, so each ping is written right away and stays fresh."
+    },
+    {
+      "id": "h37-44",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Roughly what would 2M small writes/s cost on DynamoDB on-demand?",
+      "options": [
+        "About $200 a day",
+        "About $2k a day",
+        "Over $200k a day",
+        "About $20 a month"
+      ],
+      "answer": 2,
+      "explain": "2M x 86,400 s = 172.8B writes; at $1.25 per million that is about $216k a day."
+    },
+    {
+      "id": "h37-45",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "What does batching location updates mainly reduce?",
+      "options": [
+        "Search accuracy",
+        "Driver count",
+        "Fare errors",
+        "DB write count"
+      ],
+      "answer": 3,
+      "explain": "Updates are collected over a short window and written in one go."
+    },
+    {
+      "id": "h37-46",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Main downside of batching location writes?",
+      "options": [
+        "Stale positions",
+        "More writes",
+        "No spatial index",
+        "Higher fares"
+      ],
+      "answer": 0,
+      "explain": "Between batches the stored location lags, so matches can be worse."
+    },
+    {
+      "id": "h37-47",
+      "topic": "Proximity Search",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Which structure do geospatial databases often use for points?",
+      "options": [
+        "Linked list",
+        "Bloom filter",
+        "Quad-tree",
+        "Hash ring"
+      ],
+      "answer": 2,
+      "explain": "Quad-trees split 2-D space so nearby points are found fast.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-48",
+      "topic": "Proximity Search",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "How does a quad-tree divide space?",
+      "options": [
+        "Into hash buckets",
+        "By driver ID range",
+        "Into time windows",
+        "Into 4 quadrants"
+      ],
+      "answer": 3,
+      "explain": "Each region splits into four quadrants, again and again where dense."
+    },
+    {
+      "id": "h37-49",
+      "topic": "Proximity Search",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "PostGIS adds geospatial types and queries to PostgreSQL without a separate database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "PostGIS is a Postgres extension for spatial data."
+    },
+    {
+      "id": "h37-50",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Which store best fits live driver locations?",
+      "options": [
+        "Amazon S3",
+        "Redis",
+        "A data warehouse",
+        "A CDN"
+      ],
+      "answer": 1,
+      "explain": "An in-memory store with geo commands handles high writes and fast nearby queries.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-51",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "What helps the cleanup job find drivers with stale locations?",
+      "options": [
+        "A Bloom filter",
+        "Per-member TTLs",
+        "Sorted set by timestamp",
+        "Scanning Kafka"
+      ],
+      "answer": 2,
+      "explain": "A companion sorted set scored by last-update time lets the job remove old drivers from both sets; geo set members can't have their own TTL."
+    },
+    {
+      "id": "h37-52",
+      "topic": "Proximity Search",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "The matcher needs available drivers near a rider. Which Redis command does it run?",
+      "options": [
+        "GEOADD",
+        "GEOSEARCH",
+        "SETNX",
+        "EXPIRE"
+      ],
+      "answer": 1,
+      "explain": "GEOSEARCH queries by radius or box; it replaced GEORADIUS."
+    },
+    {
+      "id": "h37-53",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Which Redis command does the Location Service run on each driver ping?",
+      "options": [
+        "GEOSEARCH",
+        "GEOADD",
+        "LPUSH",
+        "INCR"
+      ],
+      "answer": 1,
+      "explain": "GEOADD writes the driver's point into the geo set."
+    },
+    {
+      "id": "h37-54",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Each GEOADD for a driver overwrites their previous location.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "So the set always holds only the latest position per driver."
+    },
+    {
+      "id": "h37-55",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "How are drivers who went offline removed from the geo set?",
+      "options": [
+        "Redis drops them on read",
+        "Riders report them",
+        "Periodic stale cleanup",
+        "They never are"
+      ],
+      "answer": 2,
+      "explain": "A periodic job removes drivers whose last update is older than a threshold, such as 30 seconds."
+    },
+    {
+      "id": "h37-56",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "What is the main risk of keeping locations in Redis?",
+      "options": [
+        "Slow writes",
+        "No geo support",
+        "Durability",
+        "Slow queries"
+      ],
+      "answer": 2,
+      "explain": "It is in memory, so a crash can lose data."
+    },
+    {
+      "id": "h37-57",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Which Redis feature promotes a replica if the primary dies?",
+      "options": [
+        "AOF",
+        "Sentinel",
+        "GEOSEARCH",
+        "Pub/Sub"
+      ],
+      "answer": 1,
+      "explain": "Sentinel gives automatic failover; RDB/AOF give persistence."
+    },
+    {
+      "id": "h37-58",
+      "topic": "Location Store",
+      "area": "Deep Dive: Location & Proximity",
+      "q": "Losing Redis location data is a disaster because it can't be rebuilt.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Drivers resend every few seconds, so the state refills almost at once."
+    },
+    {
+      "id": "h37-59",
+      "topic": "Update Frequency",
+      "area": "Deep Dive: Update Frequency",
+      "q": "What do adaptive location intervals change?",
+      "options": [
+        "How often drivers ping",
+        "Fare prices",
+        "Lock TTLs",
+        "Queue size"
+      ],
+      "answer": 0,
+      "explain": "The app sends updates more or less often depending on context.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-60",
+      "topic": "Update Frequency",
+      "area": "Deep Dive: Update Frequency",
+      "q": "A driver is parked with no requests nearby. What should their app do?",
+      "options": [
+        "Ping more often",
+        "Stop for good",
+        "Ping every second",
+        "Ping less often"
+      ],
+      "answer": 3,
+      "explain": "Stationary drivers need few updates to stay accurate."
+    },
+    {
+      "id": "h37-61",
+      "topic": "Update Frequency",
+      "area": "Deep Dive: Update Frequency",
+      "q": "Which driver should send updates most often?",
+      "options": [
+        "Parked all day",
+        "Crawling in traffic",
+        "Fast, turning a lot",
+        "Just went offline"
+      ],
+      "answer": 2,
+      "explain": "Fast movement and direction changes make old locations wrong quickly."
+    },
+    {
+      "id": "h37-62",
+      "topic": "Update Frequency",
+      "area": "Deep Dive: Update Frequency",
+      "q": "Where is the update interval decided?",
+      "options": [
+        "In the Ride Service",
+        "In the driver app",
+        "In Redis",
+        "In the API Gateway"
+      ],
+      "answer": 1,
+      "explain": "On-device sensors and logic pick the interval."
+    },
+    {
+      "id": "h37-63",
+      "topic": "Update Frequency",
+      "area": "Deep Dive: Update Frequency",
+      "q": "The main challenge of adaptive intervals is designing a good frequency algorithm.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It needs careful testing to stay accurate, but it cuts pings a lot."
+    },
+    {
+      "id": "h37-64",
+      "topic": "Update Frequency",
+      "area": "Deep Dive: Update Frequency",
+      "q": "The client is best treated as a simple box with no logic in the design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Client logic, like adaptive pings or chunking uploads, often improves scale."
+    },
+    {
+      "id": "h37-65",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "What does consistent matching require?",
+      "options": [
+        "Same fare for everyone",
+        "Every driver gets every ride",
+        "One rider per city",
+        "One request per driver"
+      ],
+      "answer": 3,
+      "explain": "Each ride asks one driver at a time, and each driver gets one request at a time.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-66",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "How long does a driver get to accept a request?",
+      "options": [
+        "About 1 second",
+        "About 10 seconds",
+        "About 5 minutes",
+        "About 1 hour"
+      ],
+      "answer": 1,
+      "explain": "After roughly 10 seconds the system moves on to the next driver."
+    },
+    {
+      "id": "h37-67",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "Which problem is driver locking most like?",
+      "options": [
+        "Holding a ticket at checkout",
+        "Shortening URLs",
+        "Ranking a news feed",
+        "Aggregating logs"
+      ],
+      "answer": 0,
+      "explain": "Same idea as Ticketmaster: reserve one thing for one buyer for a limited time."
+    },
+    {
+      "id": "h37-68",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "What breaks in-process locks across many matching instances?",
+      "options": [
+        "Too much memory",
+        "No central coordination",
+        "A slow map API",
+        "Too few drivers"
+      ],
+      "answer": 1,
+      "explain": "Each instance only knows its own locks, so two can grab the same one."
+    },
+    {
+      "id": "h37-69",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "An instance holding an in-process lock crashes. What happens?",
+      "options": [
+        "A peer takes it over",
+        "The ride completes",
+        "Redis frees it",
+        "Lock can stay stuck"
+      ],
+      "answer": 3,
+      "explain": "Other instances never knew about the lock, so it may stay locked forever."
+    },
+    {
+      "id": "h37-70",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "In-process locks get more error-prone as you add matching instances.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "More instances means more coordination gaps and races."
+    },
+    {
+      "id": "h37-71",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "Where does the better locking approach move the lock?",
+      "options": [
+        "Into the driver app",
+        "Into a CDN",
+        "Into the database",
+        "Into the rider app"
+      ],
+      "answer": 2,
+      "explain": "DB transactions make sure only one instance updates the driver status."
+    },
+    {
+      "id": "h37-72",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "What is the weak point of locking via a DB status column?",
+      "options": [
+        "No transactions",
+        "In-memory timeout",
+        "Reads are too slow",
+        "No geo index"
+      ],
+      "answer": 1,
+      "explain": "If the service restarts, the in-memory timer is lost and the lock stays."
+    },
+    {
+      "id": "h37-73",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "A cron job that frees expired DB locks fixes the problem with no downside.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It works but adds complexity and delays unlocking."
+    },
+    {
+      "id": "h37-74",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "What is the best way to lock a driver during a request?",
+      "options": [
+        "Redis lock with a TTL",
+        "Bigger DB server",
+        "Lock in the driver app",
+        "Longer timeouts"
+      ],
+      "answer": 0,
+      "explain": "The lock expires on its own after the accept window.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-75",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "Why does a TTL lock beat a manual timeout?",
+      "options": [
+        "Faster to write",
+        "Survives crashes",
+        "Never expires",
+        "Encrypts the lock"
+      ],
+      "answer": 1,
+      "explain": "No service has to stay alive to release it."
+    },
+    {
+      "id": "h37-76",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "What is the Redis lock keyed on?",
+      "options": [
+        "driverId",
+        "fareId",
+        "City name",
+        "Rider's phone"
+      ],
+      "answer": 0,
+      "explain": "Locking the driver stops any other instance from sending them a request."
+    },
+    {
+      "id": "h37-77",
+      "topic": "Driver Locking",
+      "area": "Deep Dive: One Request Per Driver",
+      "q": "The main risk of Redis driver locks is depending on Redis staying up.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Locks last only about 10 seconds, so recovering from a failure is easy."
+    },
+    {
+      "id": "h37-78",
+      "topic": "Request Queue",
+      "area": "Deep Dive: Peak Demand",
+      "q": "Why does processing requests with no queue drop rides in a surge?",
+      "options": [
+        "Scaling lags the spike",
+        "Fares get too high",
+        "Geo index fills up",
+        "Drivers decline more"
+      ],
+      "answer": 0,
+      "explain": "Even horizontal scaling can't add instances fast enough for sudden spikes."
+    },
+    {
+      "id": "h37-79",
+      "topic": "Request Queue",
+      "area": "Deep Dive: Peak Demand",
+      "q": "Without a queue, a crashed matching instance loses the rides it was handling.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Nothing else holds those requests, so riders may wait forever."
+    },
+    {
+      "id": "h37-80",
+      "topic": "Request Queue",
+      "area": "Deep Dive: Peak Demand",
+      "q": "What is the best fix for dropped ride requests at peak?",
+      "options": [
+        "Vertical scaling",
+        "Reject extra riders",
+        "Queue + autoscaling",
+        "Longer timeouts"
+      ],
+      "answer": 2,
+      "explain": "Requests wait in a queue while more matchers are added.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-81",
+      "topic": "Request Queue",
+      "area": "Deep Dive: Peak Demand",
+      "q": "When should the matcher commit the Kafka offset?",
+      "options": [
+        "On receipt",
+        "Before reading",
+        "Never",
+        "After a match"
+      ],
+      "answer": 3,
+      "explain": "If the matcher dies mid-way, the request is still there for another instance."
+    },
+    {
+      "id": "h37-82",
+      "topic": "Request Queue",
+      "area": "Deep Dive: Peak Demand",
+      "q": "What triggers adding matching instances?",
+      "options": [
+        "A growing queue",
+        "Rising fares",
+        "A full Redis",
+        "Drivers logging off"
+      ],
+      "answer": 0,
+      "explain": "When the backlog grows, scale out horizontally."
+    },
+    {
+      "id": "h37-83",
+      "topic": "Request Queue",
+      "area": "Deep Dive: Peak Demand",
+      "q": "How can ride queues be split for efficiency?",
+      "options": [
+        "By rider name",
+        "By car color",
+        "By region",
+        "By fare"
+      ],
+      "answer": 2,
+      "explain": "Partitioning by geography keeps local work together."
+    },
+    {
+      "id": "h37-84",
+      "topic": "Request Queue",
+      "area": "Deep Dive: Peak Demand",
+      "q": "How do you avoid running queue infrastructure yourself?",
+      "options": [
+        "One big server",
+        "Skip replication",
+        "Managed service",
+        "A cron job"
+      ],
+      "answer": 2,
+      "explain": "SQS, Amazon MSK or Confluent Cloud handle scaling and availability."
+    },
+    {
+      "id": "h37-85",
+      "topic": "Request Queue",
+      "area": "Deep Dive: Peak Demand",
+      "q": "What fixes fast requests stuck behind a slow one in FIFO?",
+      "options": [
+        "Bigger FIFO",
+        "Drop old requests",
+        "Vertical scaling",
+        "Priority queue"
+      ],
+      "answer": 3,
+      "explain": "Priorities let the most important requests go first."
+    },
+    {
+      "id": "h37-86",
+      "topic": "Timeouts",
+      "area": "Deep Dive: Driver Timeouts",
+      "q": "With a delay queue, what happens when the 10-second message fires?",
+      "options": [
+        "Charge the rider",
+        "Check if still unassigned",
+        "Delete the ride",
+        "Rate the driver"
+      ],
+      "answer": 1,
+      "explain": "If no one accepted, it asks the next driver and schedules a new delay."
+    },
+    {
+      "id": "h37-87",
+      "topic": "Timeouts",
+      "area": "Deep Dive: Driver Timeouts",
+      "q": "What is the main risk of the delay queue approach?",
+      "options": [
+        "Too few drivers",
+        "Canceling delayed messages",
+        "No push support",
+        "High storage cost"
+      ],
+      "answer": 1,
+      "explain": "Each accept must cancel or safely ignore its scheduled message, or the ride could be reassigned."
+    },
+    {
+      "id": "h37-88",
+      "topic": "Timeouts",
+      "area": "Deep Dive: Driver Timeouts",
+      "q": "What is the best tool for handling driver timeouts?",
+      "options": [
+        "In-memory timers",
+        "A cron job",
+        "Durable execution",
+        "Bigger servers"
+      ],
+      "answer": 2,
+      "explain": "Workflows like Temporal keep timers and state through crashes.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-89",
+      "topic": "Timeouts",
+      "area": "Deep Dive: Driver Timeouts",
+      "q": "A durable workflow resumes where it left off after a service crash.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Its state is persisted, so no ride request is dropped."
+    },
+    {
+      "id": "h37-90",
+      "topic": "Timeouts",
+      "area": "Deep Dive: Driver Timeouts",
+      "q": "In a durable matching workflow, what happens when a driver times out?",
+      "options": [
+        "End the workflow",
+        "Retry the same driver forever",
+        "Refund the rider",
+        "Ask the next driver"
+      ],
+      "answer": 3,
+      "explain": "It loops through drivers until one accepts or all are tried."
+    },
+    {
+      "id": "h37-91",
+      "topic": "Timeouts",
+      "area": "Deep Dive: Driver Timeouts",
+      "q": "What hints that the multi-step process pattern fits?",
+      "options": [
+        "Read-heavy traffic",
+        "Large file uploads",
+        "A human in the loop",
+        "Static content"
+      ],
+      "answer": 2,
+      "explain": "Waiting on a person, like a driver accepting, is a classic signal."
+    },
+    {
+      "id": "h37-92",
+      "topic": "Timeouts",
+      "area": "Deep Dive: Driver Timeouts",
+      "q": "Adding a workflow engine adds no operational cost.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is another system to learn, monitor and maintain, though often worth it."
+    },
+    {
+      "id": "h37-93",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Further",
+      "q": "Why is vertical scaling a poor fit here?",
+      "options": [
+        "Too cheap",
+        "Limited, fragile",
+        "Needs no downtime",
+        "Scales without limit"
+      ],
+      "answer": 1,
+      "explain": "Big machines cost a lot, hit a ceiling and still fail as one box.",
+      "level": "easy"
+    },
+    {
+      "id": "h37-94",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Further",
+      "q": "Geo-sharding can apply to services and queues, not just databases.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Services, message queues and databases can all be split by region."
+    },
+    {
+      "id": "h37-95",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Further",
+      "q": "How should the system scale for latency and throughput?",
+      "options": [
+        "One giant server",
+        "Single-region DB",
+        "More vertical upgrades",
+        "Geo-shard + replicas"
+      ],
+      "answer": 3,
+      "explain": "Shard by geography and add read replicas."
+    },
+    {
+      "id": "h37-96",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Further",
+      "q": "Besides throughput, what does geo-sharding improve?",
+      "options": [
+        "Fare accuracy",
+        "Driver ratings",
+        "Push delivery",
+        "Latency"
+      ],
+      "answer": 3,
+      "explain": "Users hit servers in their own region, which sit closer to them."
+    },
+    {
+      "id": "h37-97",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Further",
+      "q": "When does a proximity search need to query several shards?",
+      "options": [
+        "Every search",
+        "Near a boundary",
+        "For new drivers",
+        "At peak hours"
+      ],
+      "answer": 1,
+      "explain": "Scatter-gather is only needed when the search area crosses regions."
+    },
+    {
+      "id": "h37-98",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling Further",
+      "q": "What helps spread data evenly across shards?",
+      "options": [
+        "Vertical scaling",
+        "A delay queue",
+        "Bloom filters",
+        "Consistent hashing"
+      ],
+      "answer": 3,
+      "explain": "Consistent hashing plus replication keeps shards balanced and fault tolerant."
+    },
+    {
+      "id": "h37-99",
+      "topic": "Interview Levels",
+      "area": "What is Expected at Each Level",
+      "q": "For driver locking, what should a mid-level candidate reach at minimum?",
+      "options": [
+        "DB status lock",
+        "No locking at all",
+        "In-process locks",
+        "Full geo-sharding"
+      ],
+      "answer": 0,
+      "explain": "Mid-level should reach at least the good, database-based solution."
+    },
+    {
+      "id": "h37-100",
+      "topic": "Interview Levels",
+      "area": "What is Expected at Each Level",
+      "q": "How many deep dives should a senior cover in detail?",
+      "options": [
+        "None",
+        "At least 2",
+        "Exactly 1",
+        "All 6"
+      ],
+      "answer": 1,
+      "explain": "Seniors move fast through the basics to go deep on two or more problems."
+    }
+  ]
+}

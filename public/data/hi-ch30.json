@@ -1,0 +1,1397 @@
+{
+  "book": "hi",
+  "chapter": 30,
+  "title": "API Gateway",
+  "areas": [
+    "What Is an API Gateway",
+    "Core Responsibilities",
+    "Tracing a Request",
+    "Request Validation",
+    "Middleware",
+    "Routing",
+    "Backend Communication",
+    "Response Transformation",
+    "Caching",
+    "Horizontal Scaling",
+    "Global Distribution",
+    "Managed Services",
+    "Open Source Solutions",
+    "When to Propose a Gateway"
+  ],
+  "questions": [
+    {
+      "id": "h30-01",
+      "topic": "Basics",
+      "area": "What Is an API Gateway",
+      "q": "What is an API gateway?",
+      "options": [
+        "Single entry point",
+        "A message queue",
+        "A client-side SDK",
+        "A database replica"
+      ],
+      "answer": 0,
+      "explain": "All client requests come through it, and it sends each one to the right backend service.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-02",
+      "topic": "Basics",
+      "area": "What Is an API Gateway",
+      "q": "Which architecture trend drove the rise of API gateways?",
+      "options": [
+        "Mainframes",
+        "Monolith-first design",
+        "Serverless databases",
+        "Microservices"
+      ],
+      "answer": 3,
+      "explain": "Splitting monoliths into many services created the need for one central entry point.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-03",
+      "topic": "Basics",
+      "area": "What Is an API Gateway",
+      "q": "What should clients NOT need to know when a gateway is in place?",
+      "options": [
+        "The public API URL",
+        "Their own auth token",
+        "Service locations",
+        "The response format"
+      ],
+      "answer": 2,
+      "explain": "The gateway hides the internal layout of services, like a hotel front desk hides back offices."
+    },
+    {
+      "id": "h30-04",
+      "topic": "Basics",
+      "area": "What Is an API Gateway",
+      "q": "Without a gateway, what must clients of a microservices system do?",
+      "options": [
+        "Talk to the database",
+        "Run their own load balancer",
+        "Use only gRPC",
+        "Call many services directly"
+      ],
+      "answer": 3,
+      "explain": "Each client would have to know and reach every service itself."
+    },
+    {
+      "id": "h30-05",
+      "topic": "Basics",
+      "area": "What Is an API Gateway",
+      "q": "An API gateway is usually a thin, fairly simple component.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It has a clear, narrow job: be the front door, route requests and run shared middleware."
+    },
+    {
+      "id": "h30-06",
+      "topic": "Basics",
+      "area": "What Is an API Gateway",
+      "q": "Where should core business logic live?",
+      "options": [
+        "Backend services",
+        "The API gateway",
+        "The load balancer",
+        "The DNS layer"
+      ],
+      "answer": 0,
+      "explain": "Gateways are thin. Business logic belongs in the services behind them."
+    },
+    {
+      "id": "h30-07",
+      "topic": "Basics",
+      "area": "What Is an API Gateway",
+      "q": "In the hotel front desk analogy, what does the desk stand for?",
+      "options": [
+        "The database",
+        "The backend services",
+        "The network",
+        "The gateway"
+      ],
+      "answer": 3,
+      "explain": "Guests ask one desk instead of hunting down each staff member, just like clients ask one gateway."
+    },
+    {
+      "id": "h30-08",
+      "topic": "Routing",
+      "area": "Core Responsibilities",
+      "q": "What is the primary job of an API gateway?",
+      "options": [
+        "Storing data",
+        "Request routing",
+        "Rendering pages",
+        "Running batch jobs"
+      ],
+      "answer": 1,
+      "explain": "Its main job is deciding which backend service handles each request.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-09",
+      "topic": "Routing",
+      "area": "Core Responsibilities",
+      "q": "When adding a gateway in an interview, what do candidates often forget to mention?",
+      "options": [
+        "Request routing",
+        "Authentication",
+        "Rate limiting",
+        "SSL termination"
+      ],
+      "answer": 0,
+      "explain": "People list middleware but skip the core reason for the gateway: routing."
+    },
+    {
+      "id": "h30-10",
+      "topic": "Middleware",
+      "area": "Core Responsibilities",
+      "q": "Auth, rate limiting and SSL termination are called what at a gateway?",
+      "options": [
+        "Cross-cutting concerns",
+        "Business rules",
+        "Storage layers",
+        "Data models"
+      ],
+      "answer": 0,
+      "explain": "They apply to many services, so it makes sense to handle them once at the front door."
+    },
+    {
+      "id": "h30-11",
+      "topic": "Middleware",
+      "area": "Core Responsibilities",
+      "q": "Why handle authentication at the gateway rather than in each service?",
+      "options": [
+        "It makes tokens smaller",
+        "Services cannot read headers",
+        "It removes the need for HTTPS",
+        "Done once, in one place"
+      ],
+      "answer": 3,
+      "explain": "Shared concerns like auth are handled centrally instead of being rebuilt in every service."
+    },
+    {
+      "id": "h30-12",
+      "topic": "Middleware",
+      "area": "Core Responsibilities",
+      "q": "Modern gateways only route requests and never handle middleware.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Besides routing, they commonly handle auth, rate limiting, caching, SSL termination and more."
+    },
+    {
+      "id": "h30-13",
+      "topic": "Middleware",
+      "area": "Core Responsibilities",
+      "q": "What does logging and monitoring at the gateway give you?",
+      "options": [
+        "Faster database writes",
+        "One view of all traffic",
+        "Smaller payloads",
+        "Stronger encryption"
+      ],
+      "answer": 1,
+      "explain": "Every request passes through the gateway, so it is a natural single place to log and monitor traffic."
+    },
+    {
+      "id": "h30-91",
+      "topic": "Basics",
+      "area": "Core Responsibilities",
+      "q": "Handling cross-cutting concerns at the gateway lets services focus on business logic.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Auth, rate limiting and SSL are done once at the gateway, so services do not each repeat them."
+    },
+    {
+      "id": "h30-14",
+      "topic": "Request Flow",
+      "area": "Tracing a Request",
+      "q": "What does the gateway do first with an incoming request?",
+      "options": [
+        "Cache it",
+        "Route it",
+        "Validate it",
+        "Transform the response"
+      ],
+      "answer": 2,
+      "explain": "It checks the request is well formed before doing anything else.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-15",
+      "topic": "Request Flow",
+      "area": "Tracing a Request",
+      "q": "Which comes right after validation in the request flow?",
+      "options": [
+        "Caching the response",
+        "Middleware like auth",
+        "Calling the backend",
+        "Returning a response"
+      ],
+      "answer": 1,
+      "explain": "Order: validate, apply middleware, route, backend handles it, transform response, optionally cache."
+    },
+    {
+      "id": "h30-16",
+      "topic": "Request Flow",
+      "area": "Tracing a Request",
+      "q": "A request that fails validation still reaches the backend service.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Validation is the first step. Bad requests are rejected at the gateway and never reach a backend."
+    },
+    {
+      "id": "h30-17",
+      "topic": "Request Flow",
+      "area": "Tracing a Request",
+      "q": "Which step in the gateway flow is optional?",
+      "options": [
+        "Routing the request",
+        "Returning a response",
+        "Caching the response",
+        "Receiving the request"
+      ],
+      "answer": 2,
+      "explain": "Caching the response for later requests is an optional last step."
+    },
+    {
+      "id": "h30-18",
+      "topic": "Request Flow",
+      "area": "Tracing a Request",
+      "q": "Requests reaching a gateway must always use HTTP.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "HTTP is most common, but requests can also arrive over gRPC or other protocols."
+    },
+    {
+      "id": "h30-19",
+      "topic": "Request Flow",
+      "area": "Tracing a Request",
+      "q": "After the backend responds, what does the gateway do before replying to the client?",
+      "options": [
+        "Validate the request again",
+        "Re-route it",
+        "Transform the response",
+        "Re-authenticate the user"
+      ],
+      "answer": 2,
+      "explain": "It turns the backend response into the format the client expects."
+    },
+    {
+      "id": "h30-20",
+      "topic": "Validation",
+      "area": "Request Validation",
+      "q": "Why validate requests at the gateway?",
+      "options": [
+        "Speed up the database",
+        "Encrypt the payload",
+        "Pick a backend",
+        "Catch bad input early"
+      ],
+      "answer": 3,
+      "explain": "Malformed requests are turned away before they waste backend resources.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-21",
+      "topic": "Validation",
+      "area": "Request Validation",
+      "q": "A mobile app sends malformed JSON. What should the gateway do?",
+      "options": [
+        "Forward it anyway",
+        "Cache it",
+        "Retry it later",
+        "Reject it"
+      ],
+      "answer": 3,
+      "explain": "There is no point routing a request that can never succeed; reject it with a helpful error."
+    },
+    {
+      "id": "h30-22",
+      "topic": "Validation",
+      "area": "Request Validation",
+      "q": "Which is a typical gateway validation check?",
+      "options": [
+        "User has enough balance",
+        "Required headers",
+        "Order is in stock",
+        "Price is correct"
+      ],
+      "answer": 1,
+      "explain": "Gateways check format: valid URL, required headers, body shape. Business checks belong to services."
+    },
+    {
+      "id": "h30-23",
+      "topic": "Validation",
+      "area": "Request Validation",
+      "q": "A request is missing its required API key. Where is it best caught?",
+      "options": [
+        "In the database",
+        "At the gateway",
+        "In the backend service",
+        "In the cache"
+      ],
+      "answer": 1,
+      "explain": "The gateway can reject it right away, before it travels deeper into the system."
+    },
+    {
+      "id": "h30-24",
+      "topic": "Validation",
+      "area": "Request Validation",
+      "q": "Gateway validation includes checking that the request body matches the expected format.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Along with the URL and required headers, the body shape is checked early."
+    },
+    {
+      "id": "h30-25",
+      "topic": "Validation",
+      "area": "Request Validation",
+      "q": "What should the gateway return for a malformed request?",
+      "options": [
+        "A cached response",
+        "A redirect to the backend",
+        "A quick, helpful error",
+        "No response at all"
+      ],
+      "answer": 2,
+      "explain": "The gateway rejects bad requests fast with a helpful error, saving backend work."
+    },
+    {
+      "id": "h30-26",
+      "topic": "Validation",
+      "area": "Request Validation",
+      "q": "A client sends a 2 GB body to an endpoint that expects small JSON. Which gateway check stops it?",
+      "options": [
+        "CORS headers",
+        "Request size limit",
+        "Response compression",
+        "GeoDNS"
+      ],
+      "answer": 1,
+      "explain": "Gateways can validate request sizes and reject oversized bodies before they reach backends."
+    },
+    {
+      "id": "h30-27",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "Which token type is commonly checked at a gateway for authentication?",
+      "options": [
+        "CSRF cookie only",
+        "JWT",
+        "TOTP seed",
+        "Database row ID"
+      ],
+      "answer": 1,
+      "explain": "Gateways often authenticate requests by verifying JWTs.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-28",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "Which three middleware jobs matter most in system design interviews?",
+      "options": [
+        "Auth, rate limiting, IP lists",
+        "Compression, CORS, logging",
+        "Timeouts, versioning, CORS",
+        "Logging, compression, timeouts"
+      ],
+      "answer": 0,
+      "explain": "Authentication, rate limiting and IP allow/deny lists are the most relevant ones."
+    },
+    {
+      "id": "h30-29",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "What does SSL termination at a gateway mean?",
+      "options": [
+        "It blocks all HTTPS",
+        "It ends user sessions",
+        "It decrypts HTTPS",
+        "It closes idle sockets"
+      ],
+      "answer": 2,
+      "explain": "The gateway handles the TLS encryption, so services behind it do not each have to."
+    },
+    {
+      "id": "h30-30",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "One client is flooding your API with requests. Which gateway feature helps?",
+      "options": [
+        "Response caching",
+        "Protocol translation",
+        "API versioning",
+        "Rate limiting"
+      ],
+      "answer": 3,
+      "explain": "Rate limiting caps how many requests a client can make, preventing abuse.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-31",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "You must block traffic from a known bad IP range. Which middleware fits?",
+      "options": [
+        "CORS headers",
+        "IP blacklist",
+        "Response compression",
+        "Service discovery"
+      ],
+      "answer": 1,
+      "explain": "An IP blacklist (deny list) rejects requests from listed addresses."
+    },
+    {
+      "id": "h30-32",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "A browser app on another domain needs to call your API. Which middleware is involved?",
+      "options": [
+        "CORS handling",
+        "IP whitelisting",
+        "Throttling",
+        "Protocol translation"
+      ],
+      "answer": 0,
+      "explain": "CORS headers tell browsers which other origins may call the API."
+    },
+    {
+      "id": "h30-33",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "How much interview time should you spend on gateway middleware?",
+      "options": [
+        "Most of the session",
+        "About half",
+        "Only if asked twice",
+        "Very little"
+      ],
+      "answer": 3,
+      "explain": "Mention it with purpose and move on; it is rarely the interesting part."
+    },
+    {
+      "id": "h30-34",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "A good way to introduce a gateway is to say it handles routing and basic middleware, then move on.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "One sentence is enough; the gateway is rarely where the interesting design work is.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-35",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "In an interview, mention a gateway middleware only when it serves a clear purpose in your design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Name middleware with a purpose (e.g. rate limiting against abuse), then move on."
+    },
+    {
+      "id": "h30-36",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "Which gateway middleware shrinks response payloads?",
+      "options": [
+        "Compression",
+        "Throttling",
+        "Validation",
+        "Versioning"
+      ],
+      "answer": 0,
+      "explain": "Compressing responses cuts bytes sent to clients."
+    },
+    {
+      "id": "h30-37",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "Clients on /v1 and /v2 need different handling. Which gateway feature fits?",
+      "options": [
+        "IP blacklisting",
+        "API versioning",
+        "Response caching",
+        "SSL termination"
+      ],
+      "answer": 1,
+      "explain": "Versioning is one of the middleware jobs a gateway can take on."
+    },
+    {
+      "id": "h30-38",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "A backend is hanging. Which gateway feature stops clients waiting forever?",
+      "options": [
+        "IP whitelisting",
+        "Timeouts",
+        "CORS headers",
+        "Partial caching"
+      ],
+      "answer": 1,
+      "explain": "The gateway can cut off slow requests and return an error after a set time."
+    },
+    {
+      "id": "h30-87",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "Why put rate limiting at the gateway rather than in each service?",
+      "options": [
+        "It encrypts traffic",
+        "It speeds up queries",
+        "It replaces auth",
+        "Abuse is stopped before backends"
+      ],
+      "answer": 3,
+      "explain": "One limit at the entry point protects every service behind it."
+    },
+    {
+      "id": "h30-92",
+      "topic": "Middleware",
+      "area": "Middleware",
+      "q": "An admin API should accept traffic only from office IPs. Which middleware fits?",
+      "options": [
+        "IP whitelist",
+        "Rate limiting",
+        "CORS headers",
+        "Compression"
+      ],
+      "answer": 0,
+      "explain": "An IP whitelist allows only listed addresses; a blacklist blocks listed ones."
+    },
+    {
+      "id": "h30-39",
+      "topic": "Routing",
+      "area": "Routing",
+      "q": "What does a gateway use to decide where a request goes?",
+      "options": [
+        "A routing table",
+        "A write-ahead log",
+        "A bloom filter",
+        "A consensus vote"
+      ],
+      "answer": 0,
+      "explain": "It keeps a table that maps incoming requests to backend services.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-40",
+      "topic": "Routing",
+      "area": "Routing",
+      "q": "A request comes in for /orders/42. Where does a path-based rule send it?",
+      "options": [
+        "The order service",
+        "Every service",
+        "The user service",
+        "A random service"
+      ],
+      "answer": 0,
+      "explain": "Path rules like /orders/* map requests to the matching service.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-41",
+      "topic": "Routing",
+      "area": "Routing",
+      "q": "Which is the most common basis for gateway routing?",
+      "options": [
+        "Client IP",
+        "Request size",
+        "URL path",
+        "Time of day"
+      ],
+      "answer": 2,
+      "explain": "Paths like /users/* are the usual key, often combined with method, query params and headers."
+    },
+    {
+      "id": "h30-42",
+      "topic": "Routing",
+      "area": "Routing",
+      "q": "Which request detail is NOT typically used for gateway routing?",
+      "options": [
+        "HTTP method",
+        "Request headers",
+        "Query parameters",
+        "Response body"
+      ],
+      "answer": 3,
+      "explain": "Routing happens before the backend responds, so the response cannot drive it."
+    },
+    {
+      "id": "h30-43",
+      "topic": "Routing",
+      "area": "Routing",
+      "q": "GET and POST on /items go to different services. What is the gateway routing on?",
+      "options": [
+        "HTTP method",
+        "Client IP",
+        "Response size",
+        "Cache TTL"
+      ],
+      "answer": 0,
+      "explain": "HTTP method is one routing input, along with path, query params and headers."
+    },
+    {
+      "id": "h30-44",
+      "topic": "Routing",
+      "area": "Routing",
+      "q": "A gateway can only route based on the URL path.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It can also use the HTTP method, query parameters and request headers."
+    },
+    {
+      "id": "h30-45",
+      "topic": "Routing",
+      "area": "Routing",
+      "q": "Beta testers send an X-Beta header. How can the gateway send them to a new service?",
+      "options": [
+        "Route on response time",
+        "Cache their requests",
+        "Route on the header",
+        "Compress their requests"
+      ],
+      "answer": 2,
+      "explain": "Request headers are one of the inputs a routing rule can match on."
+    },
+    {
+      "id": "h30-46",
+      "topic": "Routing",
+      "area": "Routing",
+      "q": "/search?region=eu goes to an EU search service. What is the gateway routing on?",
+      "options": [
+        "HTTP method",
+        "Request header",
+        "Query parameter",
+        "Client IP"
+      ],
+      "answer": 2,
+      "explain": "The path is the same; the region query parameter decides the backend. Gateways can route on query parameters."
+    },
+    {
+      "id": "h30-47",
+      "topic": "Protocols",
+      "area": "Backend Communication",
+      "q": "Clients speak HTTP but services use gRPC internally. What can the gateway do?",
+      "options": [
+        "Reject the request",
+        "Translate protocols",
+        "Force clients onto gRPC",
+        "Store the request"
+      ],
+      "answer": 1,
+      "explain": "The gateway can convert the request to the protocol the service uses.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-48",
+      "topic": "Protocols",
+      "area": "Backend Communication",
+      "q": "Protocol translation at the gateway is very common in practice.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is possible but fairly uncommon; most services just talk HTTP."
+    },
+    {
+      "id": "h30-49",
+      "topic": "Protocols",
+      "area": "Backend Communication",
+      "q": "What is the benefit of protocol translation at the gateway?",
+      "options": [
+        "Clients must learn gRPC",
+        "It removes auth",
+        "Free choice of protocol",
+        "It makes caching unneeded"
+      ],
+      "answer": 2,
+      "explain": "Services use whatever is most efficient internally, and clients never need to know."
+    },
+    {
+      "id": "h30-50",
+      "topic": "Protocols",
+      "area": "Backend Communication",
+      "q": "What protocol do most backend services use to communicate?",
+      "options": [
+        "FTP",
+        "HTTP",
+        "SMTP",
+        "UDP multicast"
+      ],
+      "answer": 1,
+      "explain": "HTTP is the usual choice; gRPC appears in some internal setups."
+    },
+    {
+      "id": "h30-51",
+      "topic": "Protocols",
+      "area": "Backend Communication",
+      "q": "A service behind the gateway can switch from HTTP to gRPC without clients noticing.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The gateway translates protocols, so clients keep the same API while services pick the most efficient protocol."
+    },
+    {
+      "id": "h30-52",
+      "topic": "Protocols",
+      "area": "Backend Communication",
+      "q": "Which protocol is a common internal choice besides HTTP?",
+      "options": [
+        "SMTP",
+        "gRPC",
+        "IMAP",
+        "Telnet"
+      ],
+      "answer": 1,
+      "explain": "gRPC is a common efficient protocol for service-to-service calls."
+    },
+    {
+      "id": "h30-53",
+      "topic": "Protocols",
+      "area": "Response Transformation",
+      "q": "A service returns a gRPC response. What does the gateway send to a web client?",
+      "options": [
+        "Raw gRPC bytes",
+        "A SQL row",
+        "JSON over HTTP",
+        "An XML file only"
+      ],
+      "answer": 2,
+      "explain": "It turns the internal response into the format the client asked for, such as JSON.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-54",
+      "topic": "Protocols",
+      "area": "Response Transformation",
+      "q": "What is the goal of response transformation?",
+      "options": [
+        "Smaller databases",
+        "Faster disk writes",
+        "A clean, consistent client API",
+        "Fewer services"
+      ],
+      "answer": 2,
+      "explain": "Clients see one consistent API while services use whatever format suits them."
+    },
+    {
+      "id": "h30-55",
+      "topic": "Protocols",
+      "area": "Response Transformation",
+      "q": "Response transformation lets internal services change formats without breaking clients.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The gateway keeps the external API stable while the internal format can differ."
+    },
+    {
+      "id": "h30-56",
+      "topic": "Protocols",
+      "area": "Response Transformation",
+      "q": "Who decides the response format the gateway returns?",
+      "options": [
+        "The database",
+        "The client request",
+        "The load balancer",
+        "The cache"
+      ],
+      "answer": 1,
+      "explain": "The gateway converts the response into the format the client requested."
+    },
+    {
+      "id": "h30-57",
+      "topic": "Protocols",
+      "area": "Response Transformation",
+      "q": "Response transformation forces every backend to return JSON.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Backends can use any efficient format; the gateway converts it for the client."
+    },
+    {
+      "id": "h30-58",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Which response is a good fit for gateway caching?",
+      "options": [
+        "A public product list",
+        "A user's bank balance",
+        "A one-time login code",
+        "A user's private inbox"
+      ],
+      "answer": 0,
+      "explain": "Cache data that is read often, changes rarely and is not user specific.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-59",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Why is user-specific data a poor fit for gateway caching?",
+      "options": [
+        "It is too small",
+        "Gateways cannot store JSON",
+        "It is always encrypted",
+        "Results differ per user"
+      ],
+      "answer": 3,
+      "explain": "Cached responses suit requests that return the same result for the same input."
+    },
+    {
+      "id": "h30-60",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Gateway caching makes sense when the same input gives the same result.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Predictable, repeatable responses can be safely served from cache."
+    },
+    {
+      "id": "h30-61",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Caching only the rarely changing part of a response is called what?",
+      "options": [
+        "Full response caching",
+        "Write-through caching",
+        "Partial caching",
+        "Cache stampede"
+      ],
+      "answer": 2,
+      "explain": "Partial caching stores just the stable pieces of a response."
+    },
+    {
+      "id": "h30-62",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Caching whole responses for hot endpoints is called what?",
+      "options": [
+        "Partial caching",
+        "Full response caching",
+        "Read repair",
+        "Lazy routing"
+      ],
+      "answer": 1,
+      "explain": "Full response caching stores the entire response for frequent requests."
+    },
+    {
+      "id": "h30-63",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Which two ways can a gateway invalidate cached responses?",
+      "options": [
+        "Retries or timeouts",
+        "CORS or JWT",
+        "Sharding or hashing",
+        "TTL or events"
+      ],
+      "answer": 3,
+      "explain": "Entries can expire after a TTL or be cleared when an event says data changed."
+    },
+    {
+      "id": "h30-64",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Where can a gateway keep its cached responses?",
+      "options": [
+        "Only on client devices",
+        "Memory or Redis",
+        "Only in Postgres",
+        "Only in DNS"
+      ],
+      "answer": 1,
+      "explain": "Use local memory or a distributed cache such as Redis."
+    },
+    {
+      "id": "h30-65",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Several gateway instances should share one cache. What fits?",
+      "options": [
+        "A shared Redis cache",
+        "Each instance's memory",
+        "The client's browser",
+        "The routing table"
+      ],
+      "answer": 0,
+      "explain": "A distributed cache is shared by all instances, unlike per-instance memory."
+    },
+    {
+      "id": "h30-66",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "Data that changes every few seconds is a strong fit for gateway caching.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Gateway caching suits data that is read often but changes rarely. Fast-changing data would go stale."
+    },
+    {
+      "id": "h30-86",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "A product's price changes. How can the gateway drop the old cached response right away?",
+      "options": [
+        "Event-based invalidation",
+        "A longer TTL",
+        "Full response caching",
+        "More gateway instances"
+      ],
+      "answer": 0,
+      "explain": "An update event can clear the cached entry immediately; a TTL only expires it after a set time."
+    },
+    {
+      "id": "h30-90",
+      "topic": "Caching",
+      "area": "Caching",
+      "q": "A product page has fixed details and a live stock count. Which caching fits?",
+      "options": [
+        "Full response caching",
+        "No caching",
+        "Partial caching",
+        "Client-only caching"
+      ],
+      "answer": 2,
+      "explain": "Cache only the parts that change rarely (the details) and fetch the live part fresh."
+    },
+    {
+      "id": "h30-67",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "What property makes API gateways easy to scale horizontally?",
+      "options": [
+        "They store all data",
+        "They are stateless",
+        "They use one big server",
+        "They hold user sessions"
+      ],
+      "answer": 1,
+      "explain": "With no state, any instance can handle any request, so you just add more.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-68",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "Traffic to your gateway triples. What is the simplest fix?",
+      "options": [
+        "Buy one bigger server",
+        "Remove authentication",
+        "Shard the gateway by user",
+        "Add gateway instances"
+      ],
+      "answer": 3,
+      "explain": "Add stateless instances behind a load balancer.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-69",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "What usually spreads client traffic across gateway instances?",
+      "options": [
+        "The gateway itself",
+        "The database",
+        "A load balancer",
+        "The client app"
+      ],
+      "answer": 2,
+      "explain": "A load balancer like AWS ELB or NGINX sits in front of the gateway instances."
+    },
+    {
+      "id": "h30-70",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "What can the gateway itself load balance across?",
+      "options": [
+        "Other gateways",
+        "Backend service instances",
+        "DNS servers",
+        "Client devices"
+      ],
+      "answer": 1,
+      "explain": "Gateway-to-service balancing spreads requests over a service's instances."
+    },
+    {
+      "id": "h30-71",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "One of several gateway instances crashes. Why can the others take over easily?",
+      "options": [
+        "They are stateless",
+        "They share one disk",
+        "They hold every session",
+        "They use GeoDNS"
+      ],
+      "answer": 0,
+      "explain": "No instance keeps client state, so the load balancer can send any request to any healthy instance."
+    },
+    {
+      "id": "h30-72",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "In an interview, one box for \"API Gateway and Load Balancer\" is usually enough.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Entry-point details rarely matter and can distract from the core design."
+    },
+    {
+      "id": "h30-73",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "In an interview, detailing how traffic is balanced across gateway instances is time well spent.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Entry-point details are usually a distraction. One \"API Gateway and Load Balancer\" box is enough."
+    },
+    {
+      "id": "h30-74",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "API gateways often have some load balancing ability built in.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Many can balance requests across instances of each backend service."
+    },
+    {
+      "id": "h30-75",
+      "topic": "Scaling",
+      "area": "Horizontal Scaling",
+      "q": "What are the two main gateway scaling concerns?",
+      "options": [
+        "Disk size and backups",
+        "Load and geography",
+        "Schema and indexes",
+        "Ordering and retries"
+      ],
+      "answer": 1,
+      "explain": "Handle rising load with more instances, and global users with regional deployments."
+    },
+    {
+      "id": "h30-76",
+      "topic": "Global",
+      "area": "Global Distribution",
+      "q": "Your users are spread across the globe. How should gateways be deployed?",
+      "options": [
+        "In several regions",
+        "In one central region",
+        "On client devices",
+        "Inside the database"
+      ],
+      "answer": 0,
+      "explain": "Put gateways near users, much like a CDN, to cut latency.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-77",
+      "topic": "Global",
+      "area": "Global Distribution",
+      "q": "What routes users to the nearest regional gateway?",
+      "options": [
+        "GeoDNS",
+        "A routing table",
+        "A JWT claim",
+        "Round robin"
+      ],
+      "answer": 0,
+      "explain": "DNS-based geo routing answers with the closest region's address."
+    },
+    {
+      "id": "h30-78",
+      "topic": "Global",
+      "area": "Global Distribution",
+      "q": "With gateways in many regions, what must stay consistent across them?",
+      "options": [
+        "Client IPs",
+        "Response sizes",
+        "Routing rules",
+        "Server hardware"
+      ],
+      "answer": 2,
+      "explain": "Sync configuration so every region routes and applies policy the same way."
+    },
+    {
+      "id": "h30-79",
+      "topic": "Global",
+      "area": "Global Distribution",
+      "q": "Deploying gateways globally is similar to deploying what?",
+      "options": [
+        "A data warehouse",
+        "A batch job",
+        "A message broker",
+        "A CDN"
+      ],
+      "answer": 3,
+      "explain": "Both put edge nodes near users to reduce latency."
+    },
+    {
+      "id": "h30-80",
+      "topic": "Global",
+      "area": "Global Distribution",
+      "q": "What is the main benefit of regional gateways?",
+      "options": [
+        "Lower latency",
+        "Fewer services",
+        "Simpler config",
+        "Stronger auth"
+      ],
+      "answer": 0,
+      "explain": "Users hit a nearby gateway, so requests travel less distance."
+    },
+    {
+      "id": "h30-81",
+      "topic": "Global",
+      "area": "Global Distribution",
+      "q": "Global gateway deployment mainly helps large apps with worldwide users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Small apps in one region rarely need it; it pays off for global audiences."
+    },
+    {
+      "id": "h30-82",
+      "topic": "Products",
+      "area": "Managed Services",
+      "q": "What is the main trade-off of a managed cloud gateway?",
+      "options": [
+        "Cheapest but hardest",
+        "Fast but insecure",
+        "Easiest but most costly",
+        "Free but limited"
+      ],
+      "answer": 2,
+      "explain": "Managed gateways are the simplest option but usually cost the most.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-83",
+      "topic": "Products",
+      "area": "Managed Services",
+      "q": "Which of these gateways is open source rather than managed?",
+      "options": [
+        "AWS API Gateway",
+        "Azure API Management",
+        "Kong",
+        "Google Cloud Endpoints"
+      ],
+      "answer": 2,
+      "explain": "Kong is open source; the other three are managed cloud services."
+    },
+    {
+      "id": "h30-84",
+      "topic": "Products",
+      "area": "Managed Services",
+      "q": "Your whole stack runs on one cloud and the team wants the least ops work. Which gateway fits?",
+      "options": [
+        "A self-hosted open-source one",
+        "A custom-built one",
+        "That cloud's managed gateway",
+        "No gateway at all"
+      ],
+      "answer": 2,
+      "explain": "Managed gateways are the easiest option and integrate with their own cloud, at a higher price."
+    },
+    {
+      "id": "h30-85",
+      "topic": "Products",
+      "area": "Managed Services",
+      "q": "With a managed gateway, your team runs and patches the gateway servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The cloud provider runs a managed gateway, which is why it is the easiest option. Self-hosting is the open-source route."
+    },
+    {
+      "id": "h30-88",
+      "topic": "Products",
+      "area": "Open Source Solutions",
+      "q": "Why choose an open-source gateway over a managed one?",
+      "options": [
+        "Zero setup",
+        "Always cheaper to run",
+        "More control",
+        "Built-in cloud billing"
+      ],
+      "answer": 2,
+      "explain": "Open-source gateways suit teams that want control or run their own hardware.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-89",
+      "topic": "Products",
+      "area": "Open Source Solutions",
+      "q": "Your company must run everything on its own servers. Which gateway type fits?",
+      "options": [
+        "A managed cloud gateway",
+        "An open-source gateway",
+        "A CDN",
+        "A client-side SDK"
+      ],
+      "answer": 1,
+      "explain": "Open-source gateways can be self-hosted on-premises; managed ones run in a provider's cloud."
+    },
+    {
+      "id": "h30-93",
+      "topic": "When to Use",
+      "area": "When to Propose a Gateway",
+      "q": "When should you add an API gateway to your design?",
+      "options": [
+        "With a simple monolith",
+        "With one database only",
+        "Only for mobile apps",
+        "With microservices"
+      ],
+      "answer": 3,
+      "explain": "Use it for microservices; skip it for a simple client-server setup.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-94",
+      "topic": "When to Use",
+      "area": "When to Propose a Gateway",
+      "q": "A simple monolith serves one web client. Should you add a gateway?",
+      "options": [
+        "Yes, always",
+        "Yes, for routing",
+        "Only with Kafka",
+        "No, overkill"
+      ],
+      "answer": 3,
+      "explain": "For a monolith or a single client type, a gateway is usually overkill.",
+      "level": "easy"
+    },
+    {
+      "id": "h30-95",
+      "topic": "When to Use",
+      "area": "When to Propose a Gateway",
+      "q": "In a microservices system, a gateway is close to essential.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Without it, clients must know and call many services directly."
+    },
+    {
+      "id": "h30-96",
+      "topic": "When to Use",
+      "area": "When to Propose a Gateway",
+      "q": "Without a gateway, what happens to clients of many microservices?",
+      "options": [
+        "Looser coupling",
+        "Tighter coupling",
+        "Fewer requests",
+        "Simpler code"
+      ],
+      "answer": 1,
+      "explain": "Clients become tied to the internal layout and need more complex code."
+    },
+    {
+      "id": "h30-97",
+      "topic": "When to Use",
+      "area": "When to Propose a Gateway",
+      "q": "What does a gateway separate?",
+      "options": [
+        "Reads from writes",
+        "Hot data from cold data",
+        "Primary from replica",
+        "Internal from external"
+      ],
+      "answer": 3,
+      "explain": "Services can change behind it while the external API surface stays clean."
+    },
+    {
+      "id": "h30-98",
+      "topic": "When to Use",
+      "area": "When to Propose a Gateway",
+      "q": "What is the more common interview mistake with gateways?",
+      "options": [
+        "Spending too long on it",
+        "Not drawing it big enough",
+        "Skipping middleware detail",
+        "Not naming a vendor"
+      ],
+      "answer": 0,
+      "explain": "It is rarely the interesting part; get it down and move on."
+    },
+    {
+      "id": "h30-99",
+      "topic": "When to Use",
+      "area": "When to Propose a Gateway",
+      "q": "A gateway is one of the most interesting parts to deep dive in most designs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is usually not interesting; over-spending time on it is the bigger risk."
+    },
+    {
+      "id": "h30-100",
+      "topic": "When to Use",
+      "area": "When to Propose a Gateway",
+      "q": "A gateway adds needless complexity to a system with a single client type and simple backend.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Gateways pay off with many services. For a simple monolith or single client type they are overkill."
+    }
+  ]
+}

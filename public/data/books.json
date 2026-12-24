@@ -74,12 +74,14 @@
             "title": "Real-time Updates",
             "chapters": [
               21,
-              20
+              20,
+              27
             ]
           },
           {
             "title": "Dealing with Contention",
             "chapters": [
+              28,
               16
             ]
           },
@@ -88,6 +90,24 @@
             "chapters": [
               17,
               22
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Beyond the Course",
+        "groups": [
+          {
+            "title": "Deep Dives",
+            "chapters": [
+              29,
+              30
+            ]
+          },
+          {
+            "title": "Problem Breakdowns",
+            "chapters": [
+              31
             ]
           }
         ]

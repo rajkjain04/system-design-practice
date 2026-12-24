@@ -39,6 +39,7 @@ const BANNED_PHRASES = [
 // A stem with one of these leans on context the learner does not have on screen (WARN).
 const CONTEXT_POOR_PHRASES = [
   [/\bthe interviewer\b/i, '"the interviewer"'],
+  [/\bthe article\b/i, '"the article"'],
   [/\bthe candidate\b/i, '"the candidate"'],
   [/\bin the example\b/i, '"in the example"'],
   [/\bour design\b/i, '"our design"'],

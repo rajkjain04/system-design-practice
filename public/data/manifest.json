@@ -273,8 +273,8 @@
           "chapter": 22,
           "title": "Payment System",
           "file": "hi-ch22.json",
-          "count": 100,
-          "hash": "a6817df7"
+          "count": 150,
+          "hash": "b2a6da0d"
         },
         {
           "chapter": 23,
@@ -303,6 +303,41 @@
           "file": "hi-ch26.json",
           "count": 100,
           "hash": "b96973b6"
+        },
+        {
+          "chapter": 27,
+          "title": "WhatsApp",
+          "file": "hi-ch27.json",
+          "count": 100,
+          "hash": "e75dfc39"
+        },
+        {
+          "chapter": 28,
+          "title": "Ticketmaster",
+          "file": "hi-ch28.json",
+          "count": 100,
+          "hash": "cc052025"
+        },
+        {
+          "chapter": 29,
+          "title": "Temporal",
+          "file": "hi-ch29.json",
+          "count": 100,
+          "hash": "6abdb6b1"
+        },
+        {
+          "chapter": 30,
+          "title": "API Gateway",
+          "file": "hi-ch30.json",
+          "count": 100,
+          "hash": "ffcd2437"
+        },
+        {
+          "chapter": 31,
+          "title": "Robinhood",
+          "file": "hi-ch31.json",
+          "count": 100,
+          "hash": "c81ae5bf"
         }
       ],
       "sections": [
@@ -369,12 +404,14 @@
               "title": "Real-time Updates",
               "chapters": [
                 21,
-                20
+                20,
+                27
               ]
             },
             {
               "title": "Dealing with Contention",
               "chapters": [
+                28,
                 16
               ]
             },
@@ -383,6 +420,24 @@
               "chapters": [
                 17,
                 22
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Beyond the Course",
+          "groups": [
+            {
+              "title": "Deep Dives",
+              "chapters": [
+                29,
+                30
+              ]
+            },
+            {
+              "title": "Problem Breakdowns",
+              "chapters": [
+                31
               ]
             }
           ]

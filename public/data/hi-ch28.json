@@ -1,0 +1,1394 @@
+{
+  "book": "hi",
+  "chapter": 28,
+  "title": "Ticketmaster",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: View Events",
+    "HLD: Search Events",
+    "HLD: Book Tickets",
+    "Deep Dive: Reserving Tickets",
+    "Deep Dive: Scaling the View API",
+    "Deep Dive: High-Demand Booking",
+    "Deep Dive: Low-Latency Search",
+    "Deep Dive: Caching Search",
+    "What is Expected at Each Level"
+  ],
+  "questions": [
+    {
+      "id": "h28-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is a core functional requirement for Ticketmaster?",
+      "options": [
+        "View past bookings",
+        "Dynamic pricing",
+        "Book tickets",
+        "Admins adding events"
+      ],
+      "answer": 2,
+      "explain": "The top three are view, search and book. The others are below the line.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What should the system prioritize when booking tickets?",
+      "options": [
+        "Availability",
+        "Consistency",
+        "Fast search",
+        "Low storage cost"
+      ],
+      "answer": 1,
+      "explain": "Booking must never sell one seat twice, so consistency wins there.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What should the system prioritize for searching and viewing events?",
+      "options": [
+        "Strong consistency",
+        "Serializable isolation",
+        "Two-phase commit",
+        "Availability"
+      ],
+      "answer": 3,
+      "explain": "Slightly stale event pages are fine; being down during a big sale is not.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Ticketmaster picks one CAP priority for the whole system.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It mixes them: availability for view and search, consistency for booking."
+    },
+    {
+      "id": "h28-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What read-to-write ratio does the design assume?",
+      "options": [
+        "1:1, balanced",
+        "100:1, read heavy",
+        "1:100, write heavy",
+        "1:10, write heavy"
+      ],
+      "answer": 1,
+      "explain": "Far more people browse events than buy, so reads dominate about 100 to 1."
+    },
+    {
+      "id": "h28-06",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What latency target does event search aim for?",
+      "options": [
+        "Under 5 ms",
+        "Under 10 seconds",
+        "No target",
+        "Under 500 ms"
+      ],
+      "answer": 3,
+      "explain": "Search should return in under half a second."
+    },
+    {
+      "id": "h28-07",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Dynamic pricing for popular events is out of scope in this design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is listed below the line, along with viewing booked events and admin event creation.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-08",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Why keep core functional requirements to about three?",
+      "options": [
+        "Stay focused",
+        "Interviewers forbid more",
+        "APIs only allow three",
+        "It skips the deep dives"
+      ],
+      "answer": 0,
+      "explain": "A short list keeps the design doable; extras are noted below the line."
+    },
+    {
+      "id": "h28-09",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which entity holds a venue's seat map?",
+      "options": [
+        "Ticket",
+        "Venue",
+        "Booking",
+        "Performer"
+      ],
+      "answer": 1,
+      "explain": "The seat map belongs to the venue: sections, rows and seats with coordinates.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-10",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "When a new event is created, what gets generated?",
+      "options": [
+        "A ticket only when bought",
+        "A ticket for every seat",
+        "One booking per user",
+        "One ticket per section"
+      ],
+      "answer": 1,
+      "explain": "Each seat gets its own ticket row, available until booked."
+    },
+    {
+      "id": "h28-11",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Why keep Booking separate from Ticket?",
+      "options": [
+        "Stores the seat map",
+        "One order, many tickets",
+        "Replaces ticket status",
+        "Holds performer details"
+      ],
+      "answer": 1,
+      "explain": "One booking ties many tickets to one payment status and total price.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-12",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "The client draws the seat map from the venue layout plus each ticket's status.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Venue gives the layout; ticket statuses show which seats are open."
+    },
+    {
+      "id": "h28-13",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Besides event details, what does GET /events/:eventId return?",
+      "options": [
+        "Venue, performer, tickets",
+        "Only the event name",
+        "The user's bookings",
+        "Search results"
+      ],
+      "answer": 0,
+      "explain": "The view page needs venue, performer and ticket data to render everything."
+    },
+    {
+      "id": "h28-14",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Why does the event view response include tickets?",
+      "options": [
+        "To draw the seat map",
+        "To charge the user",
+        "To build search indexes",
+        "To reserve seats"
+      ],
+      "answer": 0,
+      "explain": "Tickets carry status, which the client uses to color the seat map.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-15",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "What does the first version of the booking endpoint take?",
+      "options": [
+        "Only the event name",
+        "Ticket IDs and payment details",
+        "The full seat map",
+        "A search keyword"
+      ],
+      "answer": 1,
+      "explain": "POST /bookings/:eventId gets the chosen tickets and payment info and returns a bookingId."
+    },
+    {
+      "id": "h28-16",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Starting with one booking endpoint and later splitting it into reserve and confirm is fine.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Simple APIs that evolve with the design are expected; just say so out loud."
+    },
+    {
+      "id": "h28-17",
+      "topic": "Core Design",
+      "area": "HLD: View Events",
+      "q": "What is the API Gateway's main job?",
+      "options": [
+        "Storing event data",
+        "Processing payments",
+        "Routing requests",
+        "Rendering seat maps"
+      ],
+      "answer": 2,
+      "explain": "It is the single entry point that forwards each request to the right service.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-18",
+      "topic": "Core Design",
+      "area": "HLD: View Events",
+      "q": "Besides routing, what can the API Gateway handle?",
+      "options": [
+        "Seat locking",
+        "Auth and rate limits",
+        "Full-text search indexing",
+        "Payment refunds"
+      ],
+      "answer": 1,
+      "explain": "Cross-cutting concerns fit naturally at the entry point."
+    },
+    {
+      "id": "h28-19",
+      "topic": "Core Design",
+      "area": "HLD: View Events",
+      "q": "Which service serves the event view page?",
+      "options": [
+        "Booking Service",
+        "Event Service",
+        "Search Service",
+        "Payment processor"
+      ],
+      "answer": 1,
+      "explain": "The Event Service reads event, venue and performer data and returns it.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-20",
+      "topic": "Core Design",
+      "area": "HLD: View Events",
+      "q": "What does the Events DB store at first?",
+      "options": [
+        "Only bookings",
+        "Search result caches",
+        "Events, performers, venues",
+        "Redis seat locks"
+      ],
+      "answer": 2,
+      "explain": "Bookings and tickets tables come later with the booking flow."
+    },
+    {
+      "id": "h28-21",
+      "topic": "Search",
+      "area": "HLD: Search Events",
+      "q": "In the first search design, what does the Search Service do?",
+      "options": [
+        "Query the DB",
+        "Call Elasticsearch",
+        "Read from a CDN",
+        "Scan Redis locks"
+      ],
+      "answer": 0,
+      "explain": "It just filters the DB by the request fields; better options come in the deep dives."
+    },
+    {
+      "id": "h28-22",
+      "topic": "Search",
+      "area": "HLD: Search Events",
+      "q": "The first search design is meant to be the final, scalable one.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is a simple starting point with known issues, fixed later in the deep dives."
+    },
+    {
+      "id": "h28-23",
+      "topic": "Booking",
+      "area": "HLD: Book Tickets",
+      "q": "What is the main thing the booking flow must prevent?",
+      "options": [
+        "Double booking",
+        "Slow search",
+        "Stale performer bios",
+        "Too many events"
+      ],
+      "answer": 0,
+      "explain": "Two people paying for the same seat is the core failure to avoid.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-24",
+      "topic": "Booking",
+      "area": "HLD: Book Tickets",
+      "q": "What database feature does booking need?",
+      "options": [
+        "ACID transactions",
+        "Eventual consistency",
+        "Schemaless documents",
+        "Built-in row TTLs"
+      ],
+      "answer": 0,
+      "explain": "Transactions let only one user book a ticket at a time.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-25",
+      "topic": "Booking",
+      "area": "HLD: Book Tickets",
+      "q": "Any database with ACID transactions, even DynamoDB, can work for booking.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The choice is open as long as it supports transactions; the design picks PostgreSQL."
+    },
+    {
+      "id": "h28-26",
+      "topic": "Booking",
+      "area": "HLD: Book Tickets",
+      "q": "Besides transactions, what fully stops double booking in the DB?",
+      "options": [
+        "A CDN",
+        "Longer cache TTLs",
+        "Row locks or OCC",
+        "More read replicas"
+      ],
+      "answer": 2,
+      "explain": "Proper isolation plus row-level locking or optimistic concurrency closes the race."
+    },
+    {
+      "id": "h28-27",
+      "topic": "Booking",
+      "area": "HLD: Book Tickets",
+      "q": "In the simple booking transaction, what happens first?",
+      "options": [
+        "Create the booking row",
+        "Check availability",
+        "Mark tickets sold",
+        "Email the receipt"
+      ],
+      "answer": 1,
+      "explain": "Check availability, update ticket status, then create the booking, all in one transaction."
+    },
+    {
+      "id": "h28-28",
+      "topic": "Booking",
+      "area": "HLD: Book Tickets",
+      "q": "Several services sharing one database always breaks good design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Database-per-service is not a hard rule. Sharing makes sense here."
+    },
+    {
+      "id": "h28-29",
+      "topic": "Booking",
+      "area": "HLD: Book Tickets",
+      "q": "Why do booking and event services share one database here?",
+      "options": [
+        "Data is tightly coupled",
+        "Stripe requires it",
+        "It speeds up full-text search",
+        "It avoids any indexes"
+      ],
+      "answer": 0,
+      "explain": "Bookings need tickets need events, and booking needs transactions across them."
+    },
+    {
+      "id": "h28-30",
+      "topic": "Booking",
+      "area": "HLD: Book Tickets",
+      "q": "What is the big UX flaw of the simple booking design?",
+      "options": [
+        "Seat lost at checkout",
+        "Search is too fuzzy",
+        "Seat map is too detailed",
+        "Payment is too fast"
+      ],
+      "answer": 0,
+      "explain": "Users can fill the payment form only to learn someone else got the seat."
+    },
+    {
+      "id": "h28-31",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "What fixes the \"seat gone after payment\" problem?",
+      "options": [
+        "Bigger seat maps",
+        "Faster search",
+        "Emailed receipts",
+        "Hold seats during checkout"
+      ],
+      "answer": 3,
+      "explain": "A timed hold reserves the seat while the user pays.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-32",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Besides blocking other buyers, what do long-held DB locks raise the risk of?",
+      "options": [
+        "Stale search results",
+        "Deadlocks",
+        "Cache misses",
+        "Fuzzy matches"
+      ],
+      "answer": 1,
+      "explain": "DB locks are meant for near-instant transactions; holding one through checkout strains the DB and invites contention and deadlocks."
+    },
+    {
+      "id": "h28-33",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "With long DB locks, what happens if a user just walks away?",
+      "options": [
+        "Seat sells twice",
+        "Search slows down",
+        "Card is charged twice",
+        "Seat stays locked"
+      ],
+      "answer": 3,
+      "explain": "Release depends on session timeouts or later actions, which may never come."
+    },
+    {
+      "id": "h28-34",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Why is PostgreSQL lock_timeout not a graceful fix?",
+      "options": [
+        "Users see an error",
+        "It allows double booking",
+        "PostgreSQL lacks it",
+        "It locks the whole table"
+      ],
+      "answer": 0,
+      "explain": "It fails waiting transactions instead of queuing users."
+    },
+    {
+      "id": "h28-35",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Long-running DB locks recover cleanly from app crashes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Crashes and network issues can leave locks in an uncertain state."
+    },
+    {
+      "id": "h28-36",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "In the status-column solution, what states can a ticket have?",
+      "options": [
+        "Available, reserved, booked",
+        "Open and closed",
+        "New, paid, refunded",
+        "Locked and unlocked"
+      ],
+      "answer": 0,
+      "explain": "A status plus an expiration time tracks the hold.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-37",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "What is the main drawback of releasing holds with a cron job?",
+      "options": [
+        "It allows double booking",
+        "It needs Redis",
+        "It removes the status column",
+        "Slow release"
+      ],
+      "answer": 3,
+      "explain": "Seats stay unavailable until the next run, which hurts hot events."
+    },
+    {
+      "id": "h28-38",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "In the implicit-status design, when can a user claim a ticket?",
+      "options": [
+        "Only after cron resets it",
+        "Only when booked",
+        "Whenever they click it",
+        "Open or expired hold"
+      ],
+      "answer": 3,
+      "explain": "Status is derived from both fields, so expired holds count as free."
+    },
+    {
+      "id": "h28-39",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "The implicit-status design uses short transactions, not long-held locks.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each reserve is a quick check-and-update on the ticket row."
+    },
+    {
+      "id": "h28-40",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "A compound index or materialized view can offset the implicit-status design's slower reads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Reads must filter on status and expiry; a compound index or materialized view keeps that fast."
+    },
+    {
+      "id": "h28-41",
+      "topic": "Reservations",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "What does the implicit-status design cost on reads?",
+      "options": [
+        "Filtering on two fields",
+        "Possible double bookings",
+        "Losing ACID",
+        "Needing Redis"
+      ],
+      "answer": 0,
+      "explain": "Reads check status and expiry; a compound index or materialized view helps."
+    },
+    {
+      "id": "h28-42",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Why add Redis when PostgreSQL is already consistent?",
+      "options": [
+        "Stronger consistency",
+        "Storing card numbers",
+        "Auto-expiring keys",
+        "Full-text search"
+      ],
+      "answer": 2,
+      "explain": "Postgres has no row TTLs; Redis expires keys on its own and is fast."
+    },
+    {
+      "id": "h28-43",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "After a purchase, the Redis lock is simply left to expire on its TTL.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The app releases the lock itself once the ticket is booked; the TTL only covers abandoned checkouts."
+    },
+    {
+      "id": "h28-44",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "With Redis holding locks, what states does the Ticket table need?",
+      "options": [
+        "Available, reserved, booked",
+        "Reserved only",
+        "Locked and unlocked",
+        "Available and booked"
+      ],
+      "answer": 3,
+      "explain": "Reservations live entirely in Redis, so the DB tracks only open or booked."
+    },
+    {
+      "id": "h28-45",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Why store the user ID as the Redis lock value?",
+      "options": [
+        "Speed up search",
+        "Encrypt payment data",
+        "Extend the TTL",
+        "Verify the holder"
+      ],
+      "answer": 3,
+      "explain": "At confirm time you check that the buyer is the one who reserved the seat."
+    },
+    {
+      "id": "h28-46",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "A user picks three seats and the second lock fails. What now?",
+      "options": [
+        "Keep the first lock",
+        "Retry forever",
+        "Release the held locks",
+        "Book just the first seat"
+      ],
+      "answer": 2,
+      "explain": "Take locks one by one and roll back the ones held if any fails."
+    },
+    {
+      "id": "h28-47",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "How can multi-seat locking be made atomic in Redis?",
+      "options": [
+        "A cron job",
+        "A CDN rule",
+        "A longer TTL",
+        "A Lua script"
+      ],
+      "answer": 3,
+      "explain": "A Lua script runs as one step, if the keys live on the same node."
+    },
+    {
+      "id": "h28-48",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "A Lua script makes multi-seat locks atomic even across different Redis nodes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It only works when the ticket keys hash to the same node."
+    },
+    {
+      "id": "h28-49",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Why is a plain Redis Set of reserved seats a bad seat-map source?",
+      "options": [
+        "Sets are slow",
+        "Sets allow duplicates",
+        "Members never expire",
+        "Sets can't hold IDs"
+      ],
+      "answer": 2,
+      "explain": "Abandoned holds would leave ghost seats shown as reserved forever."
+    },
+    {
+      "id": "h28-50",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "How does a sorted-set seat map hide expired holds?",
+      "options": [
+        "Counts only future scores",
+        "A nightly cron job",
+        "Deletes the set hourly",
+        "Polls the database"
+      ],
+      "answer": 0,
+      "explain": "Each entry is scored by its lock expiry, so reads skip past scores and expired holds drop out on their own."
+    },
+    {
+      "id": "h28-51",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Stale sorted-set entries can be trimmed lazily whenever the set is touched.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Remove entries with past scores on access; no strict cleanup schedule needed."
+    },
+    {
+      "id": "h28-52",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Besides a sorted set, how else can the seat map show Redis holds?",
+      "options": [
+        "Show all seats as open",
+        "Write \"reserved\" to the DB",
+        "Cache the map for a day",
+        "Poll Stripe"
+      ],
+      "answer": 1,
+      "explain": "Write-through a reserved status, treat Redis TTL as truth, and sweep stale rows."
+    },
+    {
+      "id": "h28-53",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "If the Redis lock store goes down, what happens?",
+      "options": [
+        "Double bookings occur",
+        "All seats look sold",
+        "Worse UX, no double booking",
+        "Search stops working"
+      ],
+      "answer": 2,
+      "explain": "The DB still guards writes with OCC or row locks; users may just fail at checkout."
+    },
+    {
+      "id": "h28-54",
+      "topic": "Redis Locks",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Why is a Redis lock outage milder than a failed cron job?",
+      "options": [
+        "Redis never fails",
+        "Cron causes double booking",
+        "Redis refunds automatically",
+        "Seats still look open"
+      ],
+      "answer": 3,
+      "explain": "A dead cron leaves expired holds stuck, so seats look unavailable; a dead lock just means some users hit an error at checkout."
+    },
+    {
+      "id": "h28-55",
+      "topic": "Payments",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "A lock expires mid-payment and someone else grabs the seat. What happens?",
+      "options": [
+        "Both get the seat",
+        "The event is cancelled",
+        "Both charges stand",
+        "DB rejects one; auto-refund"
+      ],
+      "answer": 3,
+      "explain": "OCC lets only one write win; the loser is refunded through Stripe."
+    },
+    {
+      "id": "h28-56",
+      "topic": "Payments",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "How do you best reduce the TTL-expires-during-payment risk?",
+      "options": [
+        "Shorten the TTL",
+        "Extend the lock",
+        "Drop OCC",
+        "Remove the TTL"
+      ],
+      "answer": 1,
+      "explain": "A generous TTL plus extending it when payment begins closes most of the gap."
+    },
+    {
+      "id": "h28-57",
+      "topic": "Payments",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Why does the client tokenize cards with Stripe.js?",
+      "options": [
+        "Faster search",
+        "PCI compliance",
+        "Longer seat holds",
+        "Cheaper hosting"
+      ],
+      "answer": 1,
+      "explain": "It keeps card numbers off your servers, which is standard for PCI compliance."
+    },
+    {
+      "id": "h28-58",
+      "topic": "Payments",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "How does the system learn that a payment succeeded?",
+      "options": [
+        "Polling the browser",
+        "A cron job",
+        "A Stripe webhook",
+        "The Redis TTL"
+      ],
+      "answer": 2,
+      "explain": "Stripe calls back with the result, carrying the bookingId in metadata."
+    },
+    {
+      "id": "h28-59",
+      "topic": "Payments",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "On payment success, what does the webhook transaction set?",
+      "options": [
+        "Ticket reserved, booking in-progress",
+        "Only the Redis lock",
+        "Only the user row",
+        "Ticket sold, booking confirmed"
+      ],
+      "answer": 3,
+      "explain": "Both tables update together in one DB transaction."
+    },
+    {
+      "id": "h28-60",
+      "topic": "Payments",
+      "area": "Deep Dive: Reserving Tickets",
+      "q": "Why must the payment webhook handler be idempotent?",
+      "options": [
+        "Webhooks are encrypted",
+        "Locks require it",
+        "Stripe retries events",
+        "Search caches it"
+      ],
+      "answer": 2,
+      "explain": "Stripe can retry webhooks; use the bookingId as the idempotency key and check booking status first so a retry changes nothing."
+    },
+    {
+      "id": "h28-61",
+      "topic": "Read Scaling",
+      "area": "Deep Dive: Scaling the View API",
+      "q": "Besides load balancing and horizontal scaling, what else scales the view API?",
+      "options": [
+        "Caching",
+        "Longer DB locks",
+        "Full table scans",
+        "Two-phase commit"
+      ],
+      "answer": 0,
+      "explain": "Event pages get hammered during sales; caching takes most of that load off the DB.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-62",
+      "topic": "Read Scaling",
+      "area": "Deep Dive: Scaling the View API",
+      "q": "Which data should be cached most aggressively?",
+      "options": [
+        "Event details",
+        "Live seat locks",
+        "Payment tokens",
+        "Booking statuses"
+      ],
+      "answer": 0,
+      "explain": "High reads and rare changes make event, venue and performer data ideal.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-63",
+      "topic": "Read Scaling",
+      "area": "Deep Dive: Scaling the View API",
+      "q": "What is a natural cache key for event data?",
+      "options": [
+        "userId",
+        "bookingId",
+        "eventId",
+        "paymentId"
+      ],
+      "answer": 2,
+      "explain": "Store eventId mapped to the event object."
+    },
+    {
+      "id": "h28-64",
+      "topic": "Read Scaling",
+      "area": "Deep Dive: Scaling the View API",
+      "q": "With a read-through cache, what happens on a miss?",
+      "options": [
+        "Return an error",
+        "Load from DB, cache it",
+        "Wait for the TTL",
+        "Bypass the cache forever"
+      ],
+      "answer": 1,
+      "explain": "The miss loads from the DB and stores the result for next time."
+    },
+    {
+      "id": "h28-65",
+      "topic": "Read Scaling",
+      "area": "Deep Dive: Scaling the View API",
+      "q": "How can the cache learn that a performer lineup changed?",
+      "options": [
+        "User complaints",
+        "DB triggers notify it",
+        "Restarting Redis",
+        "Rebuilding Elasticsearch"
+      ],
+      "answer": 1,
+      "explain": "Triggers on data changes invalidate the matching cache entries."
+    },
+    {
+      "id": "h28-66",
+      "topic": "Read Scaling",
+      "area": "Deep Dive: Scaling the View API",
+      "q": "Cache TTLs should be equally long for venue info and seat availability.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Long TTLs for static venue data, short ones for fast-changing availability."
+    },
+    {
+      "id": "h28-67",
+      "topic": "Read Scaling",
+      "area": "Deep Dive: Scaling the View API",
+      "q": "The Event Service can scale horizontally because it is stateless.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Add more instances behind a load balancer as demand grows."
+    },
+    {
+      "id": "h28-68",
+      "topic": "Read Scaling",
+      "area": "Deep Dive: Scaling the View API",
+      "q": "What is the main challenge with caching event data?",
+      "options": [
+        "Too few servers",
+        "Double booking",
+        "Keeping cache and DB in sync",
+        "Slow payments"
+      ],
+      "answer": 2,
+      "explain": "Consistency is the hard part, though event details rarely change."
+    },
+    {
+      "id": "h28-69",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "What goes wrong with the seat map during a popular sale?",
+      "options": [
+        "It fails to load",
+        "It shows the wrong venue",
+        "It goes stale quickly",
+        "It double books seats"
+      ],
+      "answer": 2,
+      "explain": "Users keep clicking seats that someone else just took.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-70",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "The good solution keeps seat maps fresh using what?",
+      "options": [
+        "A cron job",
+        "Long DB locks",
+        "Email alerts",
+        "Server-Sent Events"
+      ],
+      "answer": 3,
+      "explain": "SSE pushes seat changes to the browser without a refresh.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-71",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "SSE is a two-way channel between client and server.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SSE is one-way: the server pushes to the client."
+    },
+    {
+      "id": "h28-72",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "Why do live seat updates still fail for the biggest events?",
+      "options": [
+        "SSE can't push data",
+        "SSE causes double booking",
+        "SSE needs a cron job",
+        "Seats vanish instantly"
+      ],
+      "answer": 3,
+      "explain": "The map empties at once, leaving users overwhelmed."
+    },
+    {
+      "id": "h28-73",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "What is the great solution for extremely popular events?",
+      "options": [
+        "Bigger seat map",
+        "Longer lock TTL",
+        "More SSE updates",
+        "Virtual waiting queue"
+      ],
+      "answer": 3,
+      "explain": "Users wait in line before reaching the booking page.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-74",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "Where does the virtual waiting queue sit?",
+      "options": [
+        "After payment",
+        "Inside Stripe",
+        "Before the seat-map page",
+        "In the search engine"
+      ],
+      "answer": 2,
+      "explain": "It sits in front of the Booking Service and gates who can pick seats."
+    },
+    {
+      "id": "h28-75",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "What can back the waiting queue?",
+      "options": [
+        "A SQL full table scan",
+        "An Elasticsearch index",
+        "Redis sorted set",
+        "A CDN cache"
+      ],
+      "answer": 2,
+      "explain": "Timestamps as scores keep users in arrival order."
+    },
+    {
+      "id": "h28-76",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "Why is SSE usually enough for queue position updates?",
+      "options": [
+        "SSE is bidirectional",
+        "WebSockets can't scale",
+        "SSE stores the queue",
+        "Updates flow one way"
+      ],
+      "answer": 3,
+      "explain": "The client only needs to hear its position; WebSocket fits if two-way needs appear."
+    },
+    {
+      "id": "h28-77",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "How does the Booking Service stop users who skipped the queue?",
+      "options": [
+        "Trust the client",
+        "Check an admitted list",
+        "Check the search cache",
+        "Ask Stripe"
+      ],
+      "answer": 1,
+      "explain": "Admitted sessions go in a Redis set with a TTL; others are rejected."
+    },
+    {
+      "id": "h28-78",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "How do you ease frustration from long queue waits?",
+      "options": [
+        "Hide the queue",
+        "Live position updates",
+        "Shorten seat holds",
+        "Disable SSE"
+      ],
+      "answer": 1,
+      "explain": "Constant feedback on place in line keeps users calmer."
+    },
+    {
+      "id": "h28-79",
+      "topic": "Popular Events",
+      "area": "Deep Dive: High-Demand Booking",
+      "q": "The waiting queue wins by rethinking the user experience, not by heavier technology.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Solving the business problem, not adding tech, is what marks the stronger answer."
+    },
+    {
+      "id": "h28-80",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "Why is LIKE '%Taylor%' slow?",
+      "options": [
+        "LIKE locks every row",
+        "Forces a full scan",
+        "Text can't be stored",
+        "It needs Redis"
+      ],
+      "answer": 1,
+      "explain": "A wildcard at the start stops a normal index from helping.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-81",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "Which columns should get indexes for event search?",
+      "options": [
+        "Often-searched fields",
+        "Every column",
+        "Only primary keys",
+        "Payment fields"
+      ],
+      "answer": 0,
+      "explain": "Index name, date, performer and location: what queries filter on."
+    },
+    {
+      "id": "h28-82",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "Which tool shows how a slow search query runs?",
+      "options": [
+        "TRUNCATE",
+        "VACUUM FULL",
+        "SELECT *",
+        "EXPLAIN"
+      ],
+      "answer": 3,
+      "explain": "EXPLAIN shows the query plan so you can spot scans."
+    },
+    {
+      "id": "h28-83",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "Replacing OR with UNION can speed up some search queries.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Separate indexed queries combined with UNION can beat one OR query."
+    },
+    {
+      "id": "h28-84",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "What are standard indexes bad at for event search?",
+      "options": [
+        "Sorting by date",
+        "Exact ID lookups",
+        "Partial matches",
+        "Range filters"
+      ],
+      "answer": 2,
+      "explain": "Finding \"Taylor\" inside \"Taylor Swift\" needs full-text search."
+    },
+    {
+      "id": "h28-85",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "How does PostgreSQL do full-text search?",
+      "options": [
+        "tsvector with a GIN index",
+        "A B-tree on LIKE",
+        "Redis sorted sets",
+        "An embedded Lucene"
+      ],
+      "answer": 0,
+      "explain": "Postgres has its own full-text features built in."
+    },
+    {
+      "id": "h28-86",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "PostgreSQL full-text search runs on Lucene, like Elasticsearch.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Neither Postgres nor MySQL full-text uses Lucene."
+    },
+    {
+      "id": "h28-87",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "What core structure makes Elasticsearch fast?",
+      "options": [
+        "B-tree",
+        "Inverted index",
+        "Sorted set",
+        "Consistent hash ring"
+      ],
+      "answer": 1,
+      "explain": "It maps each word to the documents containing it.",
+      "level": "easy"
+    },
+    {
+      "id": "h28-88",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "How do you keep Elasticsearch in sync with PostgreSQL?",
+      "options": [
+        "Nightly CSV exports",
+        "Client writes to both",
+        "Change data capture",
+        "Redis TTLs"
+      ],
+      "answer": 2,
+      "explain": "CDC streams inserts, updates and deletes into the index."
+    },
+    {
+      "id": "h28-89",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "Plain SQL handles typo-tolerant search like \"Tayler Swift\" easily.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "That is hard in SQL; Elasticsearch fuzzy search handles it."
+    },
+    {
+      "id": "h28-90",
+      "topic": "Search",
+      "area": "Deep Dive: Low-Latency Search",
+      "q": "What is the main downside of adding Elasticsearch?",
+      "options": [
+        "No full-text support",
+        "Slower than LIKE",
+        "Breaks ACID booking",
+        "Sync and ops cost"
+      ],
+      "answer": 3,
+      "explain": "You must keep the index in sync and run another cluster."
+    },
+    {
+      "id": "h28-91",
+      "topic": "Search Caching",
+      "area": "Deep Dive: Caching Search",
+      "q": "How should a cached search result's key be built?",
+      "options": [
+        "The user ID only",
+        "The keyword only",
+        "Every search parameter",
+        "A random UUID"
+      ],
+      "answer": 2,
+      "explain": "Any parameter that changes results, like dates, must be in the key."
+    },
+    {
+      "id": "h28-92",
+      "topic": "Search Caching",
+      "area": "Deep Dive: Caching Search",
+      "q": "What is the hardest part of caching search results?",
+      "options": [
+        "Few queries repeat",
+        "Redis can't store lists",
+        "Invalidation",
+        "Seat locks expire"
+      ],
+      "answer": 2,
+      "explain": "Old cached results can hide new or changed events."
+    },
+    {
+      "id": "h28-93",
+      "topic": "Search Caching",
+      "area": "Deep Dive: Caching Search",
+      "q": "Besides TTLs, what helps invalidate cached search results?",
+      "options": [
+        "Manual restarts",
+        "Longer DB locks",
+        "Fuzzy cache keys",
+        "Cache tags"
+      ],
+      "answer": 3,
+      "explain": "Tags let a data change clear every related cached query."
+    },
+    {
+      "id": "h28-94",
+      "topic": "Search Caching",
+      "area": "Deep Dive: Caching Search",
+      "q": "Where does Elasticsearch keep its built-in caches?",
+      "options": [
+        "At the shard level",
+        "In the browser",
+        "In the load balancer",
+        "In Stripe"
+      ],
+      "answer": 0,
+      "explain": "Shards cache filter results and, separately, full responses."
+    },
+    {
+      "id": "h28-95",
+      "topic": "Search Caching",
+      "area": "Deep Dive: Caching Search",
+      "q": "Elasticsearch has a request cache for full responses, separate from its filter cache.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The shard request cache helps most with aggregation-heavy queries."
+    },
+    {
+      "id": "h28-96",
+      "topic": "Search Caching",
+      "area": "Deep Dive: Caching Search",
+      "q": "When can a CDN cache search results?",
+      "options": [
+        "Results differ per user",
+        "Always",
+        "Not personalized",
+        "Only for bookings"
+      ],
+      "answer": 2,
+      "explain": "Edge caching works only if everyone gets the same results for a query."
+    },
+    {
+      "id": "h28-97",
+      "topic": "Search Caching",
+      "area": "Deep Dive: Caching Search",
+      "q": "Invalidating cached searches is hard because queries and results aren't directly linked.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A new event can change many cached queries, and you cannot easily tell which."
+    },
+    {
+      "id": "h28-98",
+      "topic": "Interview Levels",
+      "area": "What is Expected at Each Level",
+      "q": "What is the minimum no-double-booking answer expected of mid-level?",
+      "options": [
+        "Status + cron",
+        "Distributed lock",
+        "Virtual waiting queue",
+        "None at all"
+      ],
+      "answer": 0,
+      "explain": "Mid-level should reach at least the good status, timeout and cron solution."
+    },
+    {
+      "id": "h28-99",
+      "topic": "Interview Levels",
+      "area": "What is Expected at Each Level",
+      "q": "About how should a senior split breadth and depth?",
+      "options": [
+        "80% breadth, 20% depth",
+        "60% breadth, 40% depth",
+        "40% breadth, 60% depth",
+        "100% breadth"
+      ],
+      "answer": 1,
+      "explain": "Mid-level is 80/20, senior 60/40, staff+ 40/60."
+    },
+    {
+      "id": "h28-100",
+      "topic": "Interview Levels",
+      "area": "What is Expected at Each Level",
+      "q": "Senior candidates should land on a distributed lock or similar for reservations.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Seniors are expected to reach a quality reservation design, plus search and popular events."
+    }
+  ]
+}

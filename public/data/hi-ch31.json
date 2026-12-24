@@ -1,0 +1,1391 @@
+{
+  "book": "hi",
+  "chapter": 31,
+  "title": "Robinhood",
+  "areas": [
+    "Background: Financial Markets",
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Live Stock Prices",
+    "HLD: Managing Orders",
+    "Deep Dive: Scaling Price Updates",
+    "Deep Dive: Tracking Order Updates",
+    "Deep Dive: Order Consistency",
+    "Additional Deep Dives",
+    "Expected at Each Level"
+  ],
+  "questions": [
+    {
+      "id": "h31-01",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "What role does Robinhood play in stock trading?",
+      "options": [
+        "A stock broker",
+        "A stock exchange",
+        "A bank",
+        "A payment processor"
+      ],
+      "answer": 0,
+      "explain": "It takes customer orders and routes them to exchanges; it does not match trades itself.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-02",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "In this design, you are building the exchange that matches buy and sell orders.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "You build a brokerage. The exchange is an external system that fills and cancels orders.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-03",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "What is a stock symbol?",
+      "options": [
+        "A stock's current price",
+        "An order's ID",
+        "An exchange's name",
+        "A stock's short code"
+      ],
+      "answer": 3,
+      "explain": "A symbol (or ticker) like AAPL or META identifies a stock.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-04",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "A user wants to buy 10 shares right now at whatever the price is. Which order type fits?",
+      "options": [
+        "Limit order",
+        "Pending order",
+        "Market order",
+        "Batch order"
+      ],
+      "answer": 2,
+      "explain": "A market order buys or sells immediately at the current price, with no price target.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-05",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "A user wants to buy only if the price drops to $150. Which order type fits?",
+      "options": [
+        "Market order",
+        "Instant order",
+        "Cancel request",
+        "Limit order"
+      ],
+      "answer": 3,
+      "explain": "A limit order sets a target price and waits for it."
+    },
+    {
+      "id": "h31-06",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "A market order includes a target price.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A market order only gives a number of shares; it fills at the current price."
+    },
+    {
+      "id": "h31-07",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "A limit order may never fill if the price never reaches its target.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It can sit on the exchange until filled or until the user cancels it."
+    },
+    {
+      "id": "h31-08",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "How does the exchange let you place and cancel orders?",
+      "options": [
+        "Sync API calls",
+        "A daily batch file",
+        "A pub/sub feed only",
+        "Email confirmations"
+      ],
+      "answer": 0,
+      "explain": "Placing and cancelling are synchronous calls, so you get an answer right away."
+    },
+    {
+      "id": "h31-09",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "What does the exchange's trade feed push each time a trade happens?",
+      "options": [
+        "Only the symbol",
+        "The full order book",
+        "User account balances",
+        "Symbol, price, shares, order ID"
+      ],
+      "answer": 3,
+      "explain": "Each pushed trade carries the symbol, price per share, share count and order ID."
+    },
+    {
+      "id": "h31-10",
+      "topic": "Brokerage Basics",
+      "area": "Background: Financial Markets",
+      "q": "Why agree on the exchange's interface early in the interview?",
+      "options": [
+        "To estimate trading fees",
+        "It shapes the design",
+        "To pick a frontend",
+        "To skip the API step"
+      ],
+      "answer": 1,
+      "explain": "Your assumptions about the exchange's sync and async APIs drive most later choices."
+    },
+    {
+      "id": "h31-11",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is a core functional requirement?",
+      "options": [
+        "See live stock prices",
+        "Trade after hours",
+        "Trade crypto",
+        "See the live order book"
+      ],
+      "answer": 0,
+      "explain": "The core is live prices plus creating and cancelling orders. The rest is out of scope.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-12",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Viewing the order book in real time is a core requirement.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is below the line. The core is live prices and managing orders."
+    },
+    {
+      "id": "h31-13",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is out of scope for this design?",
+      "options": [
+        "Trading fees",
+        "Cancelling orders",
+        "Live prices",
+        "Limit orders"
+      ],
+      "answer": 0,
+      "explain": "Fees, multiple exchanges, daily limits and bot protection are all below the line."
+    },
+    {
+      "id": "h31-14",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Where does the system strongly favor consistency?",
+      "options": [
+        "Price charts",
+        "Symbol search",
+        "Marketing pages",
+        "Orders"
+      ],
+      "answer": 3,
+      "explain": "Users must see up-to-date order info when they trade.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-15",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What latency target applies to price updates and placing orders?",
+      "options": [
+        "Under 2 seconds",
+        "Under 10 ms",
+        "Under 1 minute",
+        "Under 200 ms"
+      ],
+      "answer": 3,
+      "explain": "Both live prices and order placement aim for under 200 ms."
+    },
+    {
+      "id": "h31-16",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "20M daily users make 5 trades each on average. About how many trades per day is that?",
+      "options": [
+        "4 million",
+        "25 million",
+        "100 million",
+        "1 billion"
+      ],
+      "answer": 2,
+      "explain": "20M users x 5 trades each = 100M trades per day, before spikes."
+    },
+    {
+      "id": "h31-17",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "About how many trades per second is 100 million trades a day, on average?",
+      "options": [
+        "About 120",
+        "About 1,200",
+        "About 12,000",
+        "About 100,000"
+      ],
+      "answer": 1,
+      "explain": "100M / 86,400 seconds is about 1,160 per second, with spikes far above that."
+    },
+    {
+      "id": "h31-18",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Exchange connections are cheap, so giving each user their own is fine.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Exchange feeds and client connections are expensive, so the design keeps them few."
+    },
+    {
+      "id": "h31-19",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "With so few features, the non-functional requirements drive most of this design's difficulty.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Scale, low latency, consistency and few exchange connections make the simple features hard."
+    },
+    {
+      "id": "h31-20",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Which three core entities does the design start with?",
+      "options": [
+        "User, Wallet, Exchange",
+        "Trade, Portfolio, Fee",
+        "User, Symbol, Order",
+        "Account, Chart, Alert"
+      ],
+      "answer": 2,
+      "explain": "A user places orders on symbols; that is enough to start.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-21",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "You should list every column of each entity before moving on.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A short list of entities is enough at this stage; details come later.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-22",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Which endpoint returns a stock's details and price?",
+      "options": [
+        "POST /symbol",
+        "GET /orders",
+        "GET /symbol/:name",
+        "DELETE /symbol/:name"
+      ],
+      "answer": 2,
+      "explain": "A GET on the symbol returns its details and price data."
+    },
+    {
+      "id": "h31-23",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Which call cancels an order?",
+      "options": [
+        "POST /order",
+        "GET /order/:id",
+        "PUT /symbol/:name",
+        "DELETE /order/:id"
+      ],
+      "answer": 3,
+      "explain": "Cancelling is a DELETE on that order's ID, returning ok: true.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-24",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Why send priceInCents instead of a decimal price?",
+      "options": [
+        "Smaller payloads",
+        "Exchanges reject decimals",
+        "Faster sorting",
+        "Avoid float errors"
+      ],
+      "answer": 3,
+      "explain": "Integers keep money exact; floats can drift."
+    },
+    {
+      "id": "h31-25",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "In financial APIs, money is safer stored as integers than as floats.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Integer cents avoid rounding errors that floats can introduce."
+    },
+    {
+      "id": "h31-26",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "How should GET /orders return a user's many orders?",
+      "options": [
+        "Every order at once",
+        "A paginated list",
+        "Only the latest one",
+        "Just a count"
+      ],
+      "answer": 1,
+      "explain": "Paging keeps each response small for users with long histories."
+    },
+    {
+      "id": "h31-27",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "How should the server know which user is placing an order?",
+      "options": [
+        "A userId in the body",
+        "From a validated JWT",
+        "A userId header",
+        "The client IP"
+      ],
+      "answer": 1,
+      "explain": "The client can change any userId it sends, so identity comes from a checked session token or JWT."
+    },
+    {
+      "id": "h31-28",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "After identifying the user, what must the server check before cancelling an order?",
+      "options": [
+        "The price moved",
+        "The market is busy",
+        "It is a limit order",
+        "The user owns it"
+      ],
+      "answer": 3,
+      "explain": "Authorization: the user may only view or change their own orders."
+    },
+    {
+      "id": "h31-29",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "Clients polling the exchange directly mainly wastes what?",
+      "options": [
+        "Database storage",
+        "Exchange calls",
+        "DNS lookups",
+        "Disk space"
+      ],
+      "answer": 1,
+      "explain": "Every client asks the exchange for the same price, again and again.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-30",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "5,000 clients poll the exchange for one symbol at the same moment. How many exchange calls is that?",
+      "options": [
+        "Just 1 call",
+        "5,000 calls",
+        "50 calls",
+        "500 calls"
+      ],
+      "answer": 1,
+      "explain": "Each client makes its own call, even though the answer is the same for all."
+    },
+    {
+      "id": "h31-31",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "Polling every 200 ms per client is a reasonable way to meet the price latency goal.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "That rate of polling is unreasonable; it is why polling is ruled out for live prices."
+    },
+    {
+      "id": "h31-32",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "Polling keeps sending requests even when the price has not changed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Polling is indiscriminate, which wastes calls and traffic.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-33",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "In the \"poll an internal cache\" design, what keeps the cache fresh?",
+      "options": [
+        "A price processor",
+        "The clients' polls",
+        "A nightly batch job",
+        "The order service"
+      ],
+      "answer": 0,
+      "explain": "A processor listens to exchange prices and writes the latest price per symbol to the cache."
+    },
+    {
+      "id": "h31-34",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "What main problem does polling an internal cache fix?",
+      "options": [
+        "Wasted HTTP polls",
+        "Slow price updates",
+        "Exchange load",
+        "Order consistency"
+      ],
+      "answer": 2,
+      "explain": "It proxies the exchange. Clients still poll needlessly and updates are still slow."
+    },
+    {
+      "id": "h31-35",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "With polling, what sets the worst-case delay for a price update?",
+      "options": [
+        "The cache size",
+        "The number of symbols",
+        "The exchange's fees",
+        "The polling interval"
+      ],
+      "answer": 3,
+      "explain": "A new price waits until the next poll to reach the client."
+    },
+    {
+      "id": "h31-36",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "Which technique best fits pushing live prices to clients?",
+      "options": [
+        "Short polling",
+        "Server-Sent Events",
+        "A daily batch",
+        "Email alerts"
+      ],
+      "answer": 1,
+      "explain": "SSE keeps a connection open so the server pushes each price change.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-37",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "Why choose SSE over WebSockets for live prices?",
+      "options": [
+        "Data flows one way",
+        "WebSockets can't scale",
+        "SSE is binary",
+        "SSE needs no server"
+      ],
+      "answer": 0,
+      "explain": "The client only receives prices, so a one-way stream is enough."
+    },
+    {
+      "id": "h31-38",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "SSE runs over plain HTTP rather than a separate protocol.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "SSE is a persistent, one-way connection over HTTP."
+    },
+    {
+      "id": "h31-39",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "With SSE, how does GET /subscribe say which symbols the client wants?",
+      "options": [
+        "One socket per symbol",
+        "A POST per price tick",
+        "A daily config file",
+        "Query parameters"
+      ],
+      "answer": 3,
+      "explain": "A GET /subscribe request lists the symbols in its query parameters."
+    },
+    {
+      "id": "h31-40",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "Right after a client subscribes, where do its first prices come from?",
+      "options": [
+        "The price cache",
+        "The exchange directly",
+        "The order database",
+        "The client's storage"
+      ],
+      "answer": 0,
+      "explain": "The symbol service sends an initial snapshot from the cache, then pushes updates."
+    },
+    {
+      "id": "h31-41",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "What load balancer setting does SSE need here?",
+      "options": [
+        "Per-message round-robin",
+        "Sticky sessions",
+        "No health checks",
+        "UDP forwarding"
+      ],
+      "answer": 1,
+      "explain": "A user's persistent connection must stay with the same server."
+    },
+    {
+      "id": "h31-42",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "What extra problem comes with persistent SSE connections?",
+      "options": [
+        "Floating point prices",
+        "Handling reconnects",
+        "Matching orders",
+        "Bigger API payloads"
+      ],
+      "answer": 1,
+      "explain": "Long-lived connections drop, so disconnects and reconnects need a plan."
+    },
+    {
+      "id": "h31-43",
+      "topic": "Live Prices",
+      "area": "HLD: Live Stock Prices",
+      "q": "Which pattern do live stock prices show?",
+      "options": [
+        "Real-time updates",
+        "Multi-step processes",
+        "Handling large blobs",
+        "Long-running tasks"
+      ],
+      "answer": 0,
+      "explain": "Pushing price changes to clients as they happen is the real-time updates pattern."
+    },
+    {
+      "id": "h31-44",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "Sending orders straight from the app to the exchange mainly causes what?",
+      "options": [
+        "Exchange cost",
+        "Higher latency",
+        "Floating point errors",
+        "Duplicate symbols"
+      ],
+      "answer": 0,
+      "explain": "Every app becomes an exchange client, which is very expensive.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-45",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "Sending orders directly to the exchange adds latency from a backend hop.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Going direct cuts out backend latency; its problems are cost, status tracking and reliability."
+    },
+    {
+      "id": "h31-46",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "Why is it bad to let the phone track a user's orders?",
+      "options": [
+        "Phones can't store JSON",
+        "Exchanges forbid it",
+        "Phones are unreliable",
+        "It is too fast"
+      ],
+      "answer": 2,
+      "explain": "The app can be uninstalled or the phone can fail, and the orders are lost."
+    },
+    {
+      "id": "h31-47",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "In the queue design, what does the order dispatch service do?",
+      "options": [
+        "Matches buys and sells",
+        "Streams prices",
+        "Stores sessions",
+        "Relays orders to the exchange"
+      ],
+      "answer": 3,
+      "explain": "It proxies the exchange so only it talks to the exchange."
+    },
+    {
+      "id": "h31-48",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "What does the queue in front of the dispatch service give you?",
+      "options": [
+        "Overload protection",
+        "The lowest latency",
+        "Exactly-once fills",
+        "Fewer users"
+      ],
+      "answer": 0,
+      "explain": "The queue absorbs bursts so the dispatcher is not overwhelmed."
+    },
+    {
+      "id": "h31-49",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "In the queue design, what can the dispatch service autoscale on?",
+      "options": [
+        "Disk usage",
+        "Number of symbols",
+        "Queue depth",
+        "Price swings"
+      ],
+      "answer": 2,
+      "explain": "A growing queue is a clear signal to add dispatchers."
+    },
+    {
+      "id": "h31-50",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "Why reject the queue design for orders?",
+      "options": [
+        "Too many exchange clients",
+        "It loses all orders",
+        "It can't cancel",
+        "Backlogs delay orders"
+      ],
+      "answer": 3,
+      "explain": "During a spike, orders wait in the queue and miss the 200 ms goal."
+    },
+    {
+      "id": "h31-51",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "During a trading spike, a queued order may wait while the dispatcher scales up.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That delay is unacceptable when a user needs to buy or cancel quickly."
+    },
+    {
+      "id": "h31-52",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "In the recommended design, what sits between the order service and the exchange?",
+      "options": [
+        "A message queue",
+        "An order gateway",
+        "The client app",
+        "A load balancer"
+      ],
+      "answer": 1,
+      "explain": "The order service calls the exchange directly through a gateway, with no queue.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-53",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "Through the order gateway, where do requests to the exchange appear to come from?",
+      "options": [
+        "Each user's phone",
+        "Random IPs",
+        "A few fixed IPs",
+        "The exchange itself"
+      ],
+      "answer": 2,
+      "explain": "The gateway sends outbound traffic from a small set of IPs."
+    },
+    {
+      "id": "h31-54",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "Which AWS piece could serve as the order gateway?",
+      "options": [
+        "S3 bucket",
+        "NAT gateway",
+        "CloudFront",
+        "SQS queue"
+      ],
+      "answer": 1,
+      "explain": "A NAT gateway with elastic IPs makes many order servers look like a few IPs."
+    },
+    {
+      "id": "h31-55",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "With no queue, the order service must scale early or be over-provisioned to absorb spikes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "E.g. autoscale at 50% average CPU, or keep spare capacity for bursts."
+    },
+    {
+      "id": "h31-56",
+      "topic": "Order Flow",
+      "area": "HLD: Managing Orders",
+      "q": "How might the order service talk to the exchange more efficiently?",
+      "options": [
+        "Cache fills",
+        "Batch orders",
+        "Poll prices",
+        "Skip cancels"
+      ],
+      "answer": 1,
+      "explain": "Grouping orders into fewer requests cuts exchange traffic."
+    },
+    {
+      "id": "h31-57",
+      "topic": "Order Storage",
+      "area": "HLD: Managing Orders",
+      "q": "What kind of database stores orders?",
+      "options": [
+        "An in-memory cache",
+        "Blob storage",
+        "Relational",
+        "A log file"
+      ],
+      "answer": 2,
+      "explain": "ACID transactions support the strong consistency orders need."
+    },
+    {
+      "id": "h31-58",
+      "topic": "Order Storage",
+      "area": "HLD: Managing Orders",
+      "q": "What key partitions the order database?",
+      "options": [
+        "symbol",
+        "orderId",
+        "userId",
+        "price"
+      ],
+      "answer": 2,
+      "explain": "Partitioning by user keeps all of a user's orders together."
+    },
+    {
+      "id": "h31-59",
+      "topic": "Order Storage",
+      "area": "HLD: Managing Orders",
+      "q": "Partitioning orders by userId lets GET /orders hit a single node.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "All of one user's orders live on one partition, so the query is fast."
+    },
+    {
+      "id": "h31-60",
+      "topic": "Order Storage",
+      "area": "HLD: Managing Orders",
+      "q": "Where does an order's externalOrderId come from?",
+      "options": [
+        "The client app",
+        "The exchange",
+        "A UUID we generate",
+        "The price cache"
+      ],
+      "answer": 1,
+      "explain": "The exchange returns it when the order service submits the order."
+    },
+    {
+      "id": "h31-61",
+      "topic": "Order Storage",
+      "area": "HLD: Managing Orders",
+      "q": "How does the exchange usually tell Robinhood about trades?",
+      "options": [
+        "It calls our webhook",
+        "It emails reports",
+        "We poll each minute",
+        "It writes to our DB"
+      ],
+      "answer": 0,
+      "explain": "Robinhood registers a webhook; a trade processor fleet behind a load balancer handles it."
+    },
+    {
+      "id": "h31-62",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "What routes price updates to the right symbol servers?",
+      "options": [
+        "A SQL join",
+        "DNS round-robin",
+        "Cron jobs",
+        "Redis pub/sub"
+      ],
+      "answer": 3,
+      "explain": "Each symbol is a channel; servers subscribe to the symbols their users want.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-63",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "What core problem does the price-scaling deep dive solve?",
+      "options": [
+        "Storing price history",
+        "Matching orders",
+        "Routing prices to servers",
+        "Encrypting prices"
+      ],
+      "answer": 2,
+      "explain": "Each price must reach only the servers holding users who watch that symbol."
+    },
+    {
+      "id": "h31-64",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "What mapping does each symbol server keep?",
+      "options": [
+        "User to password",
+        "Symbol to users",
+        "Order to price",
+        "Exchange to symbol"
+      ],
+      "answer": 1,
+      "explain": "It tracks which of its connected users watch each symbol."
+    },
+    {
+      "id": "h31-65",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "A user subscribes to TSLA, and the server has no TSLA subscription yet. What does it do?",
+      "options": [
+        "Poll the exchange",
+        "Reject the user",
+        "Open an exchange feed",
+        "Join its Redis channel"
+      ],
+      "answer": 3,
+      "explain": "Servers add a Redis channel subscription the first time a user wants that symbol."
+    },
+    {
+      "id": "h31-66",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "Each symbol server subscribes to every symbol's channel.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A server subscribes only to symbols its own users care about."
+    },
+    {
+      "id": "h31-67",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "Who publishes price updates into Redis?",
+      "options": [
+        "Each client",
+        "Symbol price processor",
+        "The order service",
+        "The order gateway"
+      ],
+      "answer": 1,
+      "explain": "The processor listening to the exchange publishes each price change."
+    },
+    {
+      "id": "h31-68",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "After receiving a price from Redis, what does a symbol server do?",
+      "options": [
+        "Push to its watchers",
+        "Write it to the order DB",
+        "Send it to the exchange",
+        "Send it to every user"
+      ],
+      "answer": 0,
+      "explain": "It fans the update out over SSE to its users who watch that symbol."
+    },
+    {
+      "id": "h31-69",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "How does a symbol server notice a user has silently disconnected?",
+      "options": [
+        "Order failures",
+        "Heartbeats",
+        "Exchange webhooks",
+        "Daily audits"
+      ],
+      "answer": 1,
+      "explain": "Missed heartbeats mark the user gone, so they are removed from each symbol's set."
+    },
+    {
+      "id": "h31-70",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "The last TSLA watcher on a server leaves. What should the server do?",
+      "options": [
+        "Keep it forever",
+        "Restart itself",
+        "Delete TSLA prices",
+        "Unsubscribe from TSLA"
+      ],
+      "answer": 3,
+      "explain": "With no users left for that symbol, it drops the Redis channel."
+    },
+    {
+      "id": "h31-71",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "Servers only get updates for symbols their users want, so the system regulates itself.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Subscriptions follow users, so no server gets prices it does not need."
+    },
+    {
+      "id": "h31-72",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Scaling Price Updates",
+      "q": "Symbol servers, not clients, subscribe to the Redis channels.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Clients connect to symbol servers over SSE; those servers hold the Redis subscriptions.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-73",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "Why can't the trade processor easily find an order by externalOrderId?",
+      "options": [
+        "The exchange hides it",
+        "IDs are floats",
+        "Sharded by userId",
+        "Orders sit in a queue"
+      ],
+      "answer": 2,
+      "explain": "The order table is partitioned by userId, so a lookup by external ID has no direct path."
+    },
+    {
+      "id": "h31-74",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "What does the new key-value store map?",
+      "options": [
+        "User to session",
+        "External ID to order and user",
+        "Symbol to price",
+        "Order to fee"
+      ],
+      "answer": 1,
+      "explain": "externalOrderId maps to (orderId, userId).",
+      "level": "easy"
+    },
+    {
+      "id": "h31-75",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "Which store is suggested for the external ID map?",
+      "options": [
+        "RocksDB",
+        "Kafka",
+        "S3",
+        "Elasticsearch"
+      ],
+      "answer": 0,
+      "explain": "A fast key-value store like RocksDB fits a simple ID lookup.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-76",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "Who writes into the external ID map?",
+      "options": [
+        "The trade processor",
+        "The order service",
+        "The client",
+        "The exchange"
+      ],
+      "answer": 1,
+      "explain": "The order service adds the entry once the exchange returns the ID."
+    },
+    {
+      "id": "h31-77",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "When is the external ID map entry written?",
+      "options": [
+        "After submit",
+        "When the user logs in",
+        "At market close",
+        "When the order fills"
+      ],
+      "answer": 0,
+      "explain": "The ID only exists once the synchronous submit returns."
+    },
+    {
+      "id": "h31-78",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "The map lets the trade processor quickly skip trades that are not from our users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A miss in the map means the trade did not involve one of our orders."
+    },
+    {
+      "id": "h31-79",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "After the map gives (orderId, userId), how is the order found?",
+      "options": [
+        "Shard by userId",
+        "Scan every shard",
+        "Ask the client",
+        "Check the price cache"
+      ],
+      "answer": 0,
+      "explain": "userId picks the partition, then orderId finds the row."
+    },
+    {
+      "id": "h31-80",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "Without the map, finding an order by external ID could mean checking every shard.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The external ID tells you nothing about which userId partition holds the order."
+    },
+    {
+      "id": "h31-81",
+      "topic": "Order Lookup",
+      "area": "Deep Dive: Tracking Order Updates",
+      "q": "The trade processor fills the external ID map when trades arrive.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The order service fills it right after submitting the order; the trade processor reads it."
+    },
+    {
+      "id": "h31-82",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "What is the first step when creating an order?",
+      "options": [
+        "Send it to the exchange",
+        "Reply to the client",
+        "Save it as pending",
+        "Write the ID map"
+      ],
+      "answer": 2,
+      "explain": "Recording the order first means a crash never leaves an unknown order on the exchange.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-83",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "Why save the order before calling the exchange?",
+      "options": [
+        "To lower latency",
+        "To get the price",
+        "To lock the symbol",
+        "To keep a record"
+      ],
+      "answer": 3,
+      "explain": "If we called the exchange first and crashed, we would not know the order exists."
+    },
+    {
+      "id": "h31-84",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "Which order database does the design suggest?",
+      "options": [
+        "Postgres",
+        "Redis",
+        "Cassandra",
+        "MongoDB"
+      ],
+      "answer": 0,
+      "explain": "A horizontally partitioned relational DB keeps each order's reads and writes on one node."
+    },
+    {
+      "id": "h31-85",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "The exchange returns an externalOrderId. What status does the order get?",
+      "options": [
+        "pending",
+        "filled",
+        "submitted",
+        "pending_cancel"
+      ],
+      "answer": 2,
+      "explain": "The order is updated to submitted with the exchange's ID."
+    },
+    {
+      "id": "h31-86",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "Saving the pending order fails. What should happen?",
+      "options": [
+        "Send it anyway",
+        "Retry forever",
+        "Fail and stop",
+        "Mark it filled"
+      ],
+      "answer": 2,
+      "explain": "Nothing reached the exchange, so just fail the request."
+    },
+    {
+      "id": "h31-87",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "The exchange rejects the submission. What then?",
+      "options": [
+        "Leave it pending",
+        "Mark it submitted",
+        "Delete it silently",
+        "Mark the order failed"
+      ],
+      "answer": 3,
+      "explain": "Nothing is open on the exchange, so record the failure and tell the client."
+    },
+    {
+      "id": "h31-88",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "The exchange took the order, but the DB update after it crashed. What fixes this?",
+      "options": [
+        "The client retries",
+        "A clean-up job",
+        "Nothing; it's lost",
+        "A manual refund"
+      ],
+      "answer": 1,
+      "explain": "A background job resolves orders stuck in pending."
+    },
+    {
+      "id": "h31-89",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "How does the clean-up job look up a pending order on the exchange?",
+      "options": [
+        "By symbol and price",
+        "By its clientOrderId",
+        "By user email",
+        "By timestamp alone"
+      ],
+      "answer": 1,
+      "explain": "We pass our own clientOrderId at submit, so we can ask about it later."
+    },
+    {
+      "id": "h31-90",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "The clean-up job marks a pending order failed if the exchange never got it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "If it did go through, the job records the externalOrderId instead."
+    },
+    {
+      "id": "h31-91",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "What is the first step when cancelling an order?",
+      "options": [
+        "Call the exchange",
+        "Delete the row",
+        "Mark pending_cancel",
+        "Reply to the client"
+      ],
+      "answer": 2,
+      "explain": "Marking intent first lets failed cancels be resolved later.",
+      "level": "easy"
+    },
+    {
+      "id": "h31-92",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "Why mark an order pending_cancel before calling the exchange?",
+      "options": [
+        "To speed up the exchange",
+        "To free the shard",
+        "To refund fees",
+        "Recover failed cancels"
+      ],
+      "answer": 3,
+      "explain": "The clean-up job scans pending_cancel orders and makes sure they end up cancelled."
+    },
+    {
+      "id": "h31-93",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "The exchange cancel call fails. What happens?",
+      "options": [
+        "Mark it cancelled",
+        "Delete the order",
+        "Fail; clean-up checks",
+        "The client retries forever"
+      ],
+      "answer": 2,
+      "explain": "Tell the client it failed; the clean-up process checks pending_cancel orders."
+    },
+    {
+      "id": "h31-94",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "If the exchange cancelled the order but saving \"cancelled\" failed, the clean-up job just updates the status.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Already cancelled on the exchange means a no-op there and a status update here."
+    },
+    {
+      "id": "h31-95",
+      "topic": "Consistency",
+      "area": "Deep Dive: Order Consistency",
+      "q": "What does order consistency mean here?",
+      "options": [
+        "All users see one price",
+        "DB matches exchange",
+        "Shards are equal size",
+        "Every app shows one UI"
+      ],
+      "answer": 1,
+      "explain": "Orders must be stored correctly on our side and match their state on the exchange."
+    },
+    {
+      "id": "h31-96",
+      "topic": "Extensions",
+      "area": "Additional Deep Dives",
+      "q": "Which follow-up shows fills to users the moment they happen?",
+      "options": [
+        "Historical prices",
+        "Order batching",
+        "Bot protection",
+        "Live order updates"
+      ],
+      "answer": 3,
+      "explain": "Pushing order status changes in real time is a natural next deep dive."
+    },
+    {
+      "id": "h31-97",
+      "topic": "Extensions",
+      "area": "Additional Deep Dives",
+      "q": "A few stocks trade so often that updates could swamp phones. What is this concern called?",
+      "options": [
+        "Order consistency",
+        "Stale order IDs",
+        "Lost cancels",
+        "Excess price updates"
+      ],
+      "answer": 3,
+      "explain": "Busy symbols can produce more updates than clients can handle."
+    },
+    {
+      "id": "h31-98",
+      "topic": "Extensions",
+      "area": "Additional Deep Dives",
+      "q": "Historical prices and portfolio value are a core part of this design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They were left out, though some interviewers may add them as a requirement."
+    },
+    {
+      "id": "h31-99",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "Where should a senior candidate spend most time on this problem?",
+      "options": [
+        "API naming",
+        "Prices and orders",
+        "Frontend layout",
+        "Fee calculation"
+      ],
+      "answer": 1,
+      "explain": "Move fast through the high-level design, then go deep on price propagation and safe orders."
+    },
+    {
+      "id": "h31-100",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "What breadth vs depth split fits a mid-level candidate?",
+      "options": [
+        "60% breadth, 40% depth",
+        "40% breadth, 60% depth",
+        "20% breadth, 80% depth",
+        "80% breadth, 20% depth"
+      ],
+      "answer": 3,
+      "explain": "Mid-level is mostly breadth; senior is about 60/40 and staff about 40/60."
+    }
+  ]
+}

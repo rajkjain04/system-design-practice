@@ -1,0 +1,1396 @@
+{
+  "book": "hi",
+  "chapter": 27,
+  "title": "WhatsApp",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Group Chats",
+    "HLD: Send & Receive Messages",
+    "HLD: Offline Delivery",
+    "HLD: Media Attachments",
+    "Deep Dive: Billions of Users",
+    "Deep Dive: Chat vs User Channels",
+    "Deep Dive: Multiple Clients",
+    "Deep Dive: WebSocket Failures",
+    "Deep Dive: Missed Pub/Sub Messages",
+    "Deep Dive: Out-of-Order Messages",
+    "Deep Dive: Last Seen",
+    "What is Expected at Each Level"
+  ],
+  "questions": [
+    {
+      "id": "h27-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which of these is a core feature of the WhatsApp design?",
+      "options": [
+        "Offline delivery",
+        "Video calling",
+        "Business accounts",
+        "Profile management"
+      ],
+      "answer": 0,
+      "explain": "Calls, business chats and registration are out of scope; receiving messages sent while offline is in scope.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What is the maximum group chat size assumed?",
+      "options": [
+        "100 participants",
+        "10 participants",
+        "10,000 participants",
+        "No limit"
+      ],
+      "answer": 0,
+      "explain": "Groups are capped at 100, which later keeps fan-out small and makes per-user channels workable.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "How long should undelivered messages wait for an offline user?",
+      "options": [
+        "Up to 24 hours",
+        "Forever",
+        "Until the sender deletes them",
+        "Up to 30 days"
+      ],
+      "answer": 3,
+      "explain": "Offline users can get messages for up to 30 days; after that, TTLs clean them up."
+    },
+    {
+      "id": "h27-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What delivery latency is targeted for online users?",
+      "options": [
+        "Under 500 ms",
+        "Under 5 seconds",
+        "Under 5 ms",
+        "Under 1 minute"
+      ],
+      "answer": 0,
+      "explain": "Messages to available users should arrive in under half a second.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Messages should stay on central servers for as long as possible to keep history.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The opposite: messages are stored centrally no longer than necessary, then deleted."
+    },
+    {
+      "id": "h27-06",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which question helps most before writing non-functional requirements?",
+      "options": [
+        "Which cloud provider?",
+        "Which programming language?",
+        "How big is the team?",
+        "1:1 or big groups?"
+      ],
+      "answer": 3,
+      "explain": "How people use the app (1:1 vs groups, message rate) drives later choices like channel partitioning."
+    },
+    {
+      "id": "h27-07",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Guaranteed message delivery is one of the non-functional requirements.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Messages must eventually reach users, which is why they are stored durably before delivery."
+    },
+    {
+      "id": "h27-08",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which item is out of scope for this design?",
+      "options": [
+        "Low-latency delivery",
+        "Fault tolerance",
+        "Sending media",
+        "Spam prevention"
+      ],
+      "answer": 3,
+      "explain": "Spam/scraping prevention and a full security review are below the line."
+    },
+    {
+      "id": "h27-09",
+      "topic": "Data Model",
+      "area": "Core Entities & API",
+      "q": "Why design for group chats even when focusing on 1:1?",
+      "options": [
+        "1:1 chats need no storage",
+        "Groups are more common",
+        "1:1 is a 2-person group",
+        "Groups skip the API"
+      ],
+      "answer": 2,
+      "explain": "Solving the general case (2-100 members) covers 1:1 for free.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-10",
+      "topic": "Data Model",
+      "area": "Core Entities & API",
+      "q": "Why is \"Client\" a separate entity from \"User\"?",
+      "options": [
+        "Clients store media files",
+        "Multiple devices",
+        "Clients own chats",
+        "Clients handle billing"
+      ],
+      "answer": 1,
+      "explain": "A user may have a phone, laptop and tablet, each needing its own delivery."
+    },
+    {
+      "id": "h27-11",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Which connection type fits the chat API?",
+      "options": [
+        "REST over HTTP",
+        "WebSocket",
+        "Batch file upload",
+        "SMTP"
+      ],
+      "answer": 1,
+      "explain": "Chat needs frequent sends and receives, so a persistent bi-directional socket fits best.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-12",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Over the WebSocket, what makes up the chat API?",
+      "options": [
+        "Webhooks to clients",
+        "Polled HTTP endpoints",
+        "Client SQL queries",
+        "Commands both ways"
+      ],
+      "answer": 3,
+      "explain": "The socket carries commands like createChat and sendMessage, and the server pushes matching commands such as newMessage back.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-13",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "A custom protocol over a raw TLS-encrypted TCP connection would also work instead of WebSockets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "WebSockets over TLS are used, but a custom protocol over TLS-encrypted TCP is an accepted alternative."
+    },
+    {
+      "id": "h27-14",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Why must clients ack each message they receive?",
+      "options": [
+        "Proves it arrived",
+        "Measures latency",
+        "Encrypts the message",
+        "Sorts the messages"
+      ],
+      "answer": 0,
+      "explain": "The ack tells the server the message reached the device, so it can stop resending it."
+    },
+    {
+      "id": "h27-15",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Writing only the command names, not every field, is a poor way to present the API.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Listing just command names is an acceptable shortcut, and saying you will revisit the API later is fine."
+    },
+    {
+      "id": "h27-16",
+      "topic": "Data Model",
+      "area": "Core Entities & API",
+      "q": "Core entities are a major scoring point on their own.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They are a stepping stone for reasoning, though getting them wrong builds on a broken base."
+    },
+    {
+      "id": "h27-17",
+      "topic": "Scaling",
+      "area": "HLD: Group Chats",
+      "q": "Why is an L4 load balancer enough for the Chat Servers?",
+      "options": [
+        "It caches messages",
+        "No L7 routing needed",
+        "It ends TLS for free",
+        "Only L4 supports sockets"
+      ],
+      "answer": 1,
+      "explain": "No path- or header-based routing is needed for a long-lived socket, and L4 is usually faster.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-18",
+      "topic": "Scaling",
+      "area": "HLD: Group Chats",
+      "q": "L7 load balancers cannot handle WebSocket connections.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Many modern L7 load balancers support WebSockets; L4 is chosen only because L7 features are not needed."
+    },
+    {
+      "id": "h27-19",
+      "topic": "Data Model",
+      "area": "HLD: Group Chats",
+      "q": "Which store holds chat metadata in the base design?",
+      "options": [
+        "Kafka",
+        "DynamoDB",
+        "Redis Pub/Sub",
+        "Blob storage"
+      ],
+      "answer": 1,
+      "explain": "DynamoDB gives fast key/value access and scales well, though other options exist."
+    },
+    {
+      "id": "h27-20",
+      "topic": "Data Model",
+      "area": "HLD: Group Chats",
+      "q": "What primary key lets you fetch every participant of a chat?",
+      "options": [
+        "PK participantId, SK chatId",
+        "PK messageId",
+        "PK createdAt",
+        "PK chatId, SK participantId"
+      ],
+      "answer": 3,
+      "explain": "Querying the chatId partition returns all participants for that chat."
+    },
+    {
+      "id": "h27-21",
+      "topic": "Data Model",
+      "area": "HLD: Group Chats",
+      "q": "How do you list all chats a given user belongs to?",
+      "options": [
+        "Scan the whole table",
+        "GSI on participantId",
+        "A Redis set per chat",
+        "Ask each Chat Server"
+      ],
+      "answer": 1,
+      "explain": "A global secondary index keyed by participantId, kept in sync by DynamoDB, answers this directly."
+    },
+    {
+      "id": "h27-22",
+      "topic": "Data Model",
+      "area": "HLD: Group Chats",
+      "q": "Creating a chat near the 100-member cap may need batched writes instead of one transaction.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A DynamoDB transaction holds up to 100 items, and the chat row plus up to 100 participant rows can exceed it."
+    },
+    {
+      "id": "h27-23",
+      "topic": "Scaling",
+      "area": "HLD: Send & Receive Messages",
+      "q": "How does a single Chat Server find a user's connection?",
+      "options": [
+        "A user-to-socket map",
+        "DB lookup of client IP",
+        "Broadcast to every socket",
+        "DNS lookup"
+      ],
+      "answer": 0,
+      "explain": "A simple hash map from user ID to WebSocket tells the server who is connected and where."
+    },
+    {
+      "id": "h27-24",
+      "topic": "Scaling",
+      "area": "HLD: Send & Receive Messages",
+      "q": "Reasoning about a design on one node first, then scaling out, is the recommended path.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Seeing how the mechanics work on one host makes the path to scale clearer and avoids dead ends.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-25",
+      "topic": "Scaling",
+      "area": "HLD: Send & Receive Messages",
+      "q": "What does the Chat Server do first after getting sendMessage?",
+      "options": [
+        "Look up participants",
+        "Upload to blob storage",
+        "Write to a Kafka topic",
+        "Wait for recipients"
+      ],
+      "answer": 0,
+      "explain": "It reads the ChatParticipant table to know who should receive the message."
+    },
+    {
+      "id": "h27-26",
+      "topic": "Scaling",
+      "area": "HLD: Send & Receive Messages",
+      "q": "What strong assumption does the single-server design make?",
+      "options": [
+        "All chats are 1:1",
+        "Media is tiny",
+        "Everyone online, same server",
+        "Messages are never retried"
+      ],
+      "answer": 2,
+      "explain": "It only works if every recipient is connected to that one host; later steps remove this."
+    },
+    {
+      "id": "h27-27",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "What holds undelivered messages for each recipient?",
+      "options": [
+        "The client's cache",
+        "An Inbox table",
+        "The load balancer",
+        "A CDN"
+      ],
+      "answer": 1,
+      "explain": "Each message gets an Inbox entry per recipient until that recipient acks it.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-28",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "When is an Inbox entry deleted?",
+      "options": [
+        "When it is pushed on the socket",
+        "When the sender logs off",
+        "Never",
+        "When the client acks"
+      ],
+      "answer": 3,
+      "explain": "Only the client ack proves delivery; pushing it on the socket is not enough."
+    },
+    {
+      "id": "h27-29",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "What happens before the server tries to push a new message?",
+      "options": [
+        "All recipients must be online",
+        "The media is cached",
+        "Durable writes",
+        "The sender is asked to confirm"
+      ],
+      "answer": 2,
+      "explain": "Writing Message and Inbox rows first makes the message durable even if delivery fails."
+    },
+    {
+      "id": "h27-30",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "The sender gets SUCCESS only after every recipient has acked.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SUCCESS returns once the message is durably stored; recipient acks only clear Inbox entries."
+    },
+    {
+      "id": "h27-31",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "How are expired Inbox and Message rows removed?",
+      "options": [
+        "A nightly full scan",
+        "The clients delete them",
+        "They are kept forever",
+        "A TTL on items"
+      ],
+      "answer": 3,
+      "explain": "Item TTLs expire old rows automatically, matching the 30-day window."
+    },
+    {
+      "id": "h27-32",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "200M users each send 20 messages a day. Roughly how many messages per second?",
+      "options": [
+        "About 4.6K",
+        "About 46K",
+        "About 460K",
+        "About 4.6M"
+      ],
+      "answer": 1,
+      "explain": "200M x 20 = 4B messages / 86,400 s is about 46K per second (the article rounds to roughly 40K)."
+    },
+    {
+      "id": "h27-33",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "In a 1:1 chat, how many table writes does one message need?",
+      "options": [
+        "One",
+        "Two",
+        "Three",
+        "Four"
+      ],
+      "answer": 1,
+      "explain": "One write to the Message table and one Inbox entry for the recipient."
+    },
+    {
+      "id": "h27-34",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "Around 100K writes per second is too much for DynamoDB, so another store is needed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "About 100K writes/s, partitioned by userId, is well within what DynamoDB handles."
+    },
+    {
+      "id": "h27-35",
+      "topic": "Offline Delivery",
+      "area": "HLD: Offline Delivery",
+      "q": "A user reconnects after a day offline. What does the server do first?",
+      "options": [
+        "Replay all chat history",
+        "Ask other servers",
+        "Wait for a new message",
+        "Read that user's Inbox"
+      ],
+      "answer": 3,
+      "explain": "It finds undelivered message IDs in the Inbox, loads them, and pushes them down."
+    },
+    {
+      "id": "h27-36",
+      "topic": "Media",
+      "area": "HLD: Media Attachments",
+      "q": "Where should message media be stored?",
+      "options": [
+        "DynamoDB",
+        "Blob storage",
+        "Redis",
+        "Chat Server disks"
+      ],
+      "answer": 1,
+      "explain": "Media is large and bandwidth-heavy, so it belongs in purpose-built blob storage.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-37",
+      "topic": "Media",
+      "area": "HLD: Media Attachments",
+      "q": "Why is saving attachments in the database a bad idea?",
+      "options": [
+        "DBs cannot use TTLs",
+        "It needs too many tables",
+        "Poor at large blobs",
+        "It breaks message order"
+      ],
+      "answer": 2,
+      "explain": "Most databases are not built for large binaries, and Chat Servers waste bandwidth moving them."
+    },
+    {
+      "id": "h27-38",
+      "topic": "Media",
+      "area": "HLD: Media Attachments",
+      "q": "What is the main flaw of uploading media through the Chat Server?",
+      "options": [
+        "Blobs cannot expire",
+        "A wasted relay hop",
+        "No pre-signed URLs",
+        "Blob storage is slow"
+      ],
+      "answer": 1,
+      "explain": "The Chat Server must take in the bytes and forward them, a needless step that eats its bandwidth."
+    },
+    {
+      "id": "h27-39",
+      "topic": "Media",
+      "area": "HLD: Media Attachments",
+      "q": "What is the best way for a client to upload an attachment?",
+      "options": [
+        "Over the WebSocket",
+        "Into the Inbox table",
+        "Direct upload via pre-signed URL",
+        "Through Redis Pub/Sub"
+      ],
+      "answer": 2,
+      "explain": "The client gets a pre-signed URL and uploads straight to blob storage, skipping the Chat Server.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-40",
+      "topic": "Media",
+      "area": "HLD: Media Attachments",
+      "q": "After uploading, what does the client put in its message?",
+      "options": [
+        "The raw bytes",
+        "A base64 copy",
+        "Only the file size",
+        "The attachment URL"
+      ],
+      "answer": 3,
+      "explain": "The message just carries an opaque URL; recipients fetch the blob directly."
+    },
+    {
+      "id": "h27-41",
+      "topic": "Media",
+      "area": "HLD: Media Attachments",
+      "q": "A CDN in front of blob storage is a big win for chat attachments.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "With at most 100 people per chat, few fetches hit the same file, so caching helps little."
+    },
+    {
+      "id": "h27-42",
+      "topic": "Media",
+      "area": "HLD: Media Attachments",
+      "q": "Even the best attachment design does not expire media once all recipients have it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "This is a known gap in all three options, along with extra work for encryption and security."
+    },
+    {
+      "id": "h27-43",
+      "topic": "Media",
+      "area": "HLD: Media Attachments",
+      "q": "What TTL fits attachment blobs in this design?",
+      "options": [
+        "30 days",
+        "1 day",
+        "1 year",
+        "Never expire"
+      ],
+      "answer": 0,
+      "explain": "It matches the 30-day message retention, since messages are not kept forever."
+    },
+    {
+      "id": "h27-44",
+      "topic": "Scaling",
+      "area": "Deep Dive: Billions of Users",
+      "q": "What new problem appears with many Chat Servers?",
+      "options": [
+        "Cross-server routing",
+        "The DB runs out of space",
+        "TLS stops working",
+        "Acks get slower"
+      ],
+      "answer": 0,
+      "explain": "The sender's server may not hold the recipient's socket, so messages need routing.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-45",
+      "topic": "Scaling",
+      "area": "Deep Dive: Billions of Users",
+      "q": "Adding a load balancer in front of more Chat Servers is enough to scale.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A server may accept a message but not hold the recipients' sockets, so delivery fails.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-46",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Billions of Users",
+      "q": "Why does a Kafka topic per user fail?",
+      "options": [
+        "Kafka cannot persist data",
+        "Kafka is too slow",
+        "Per-topic overhead",
+        "Kafka has no ordering"
+      ],
+      "answer": 2,
+      "explain": "Kafka is not built for billions of topics, and each one carries real overhead."
+    },
+    {
+      "id": "h27-47",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Billions of Users",
+      "q": "At about 50 KB overhead per Kafka topic, what do 1B per-user topics cost?",
+      "options": [
+        "About 50 GB",
+        "About 50 TB",
+        "About 5 TB",
+        "About 500 TB"
+      ],
+      "answer": 1,
+      "explain": "50 KB x 1B = 50 TB, before storing a single message."
+    },
+    {
+      "id": "h27-48",
+      "topic": "Scaling",
+      "area": "Deep Dive: Billions of Users",
+      "q": "200M users are connected at once, 1-2M per host. About how many Chat Servers?",
+      "options": [
+        "About 10-20",
+        "About 2,000",
+        "About 20,000",
+        "About 100-200"
+      ],
+      "answer": 3,
+      "explain": "200M / 2M = 100 and 200M / 1M = 200, so a few hundred at most."
+    },
+    {
+      "id": "h27-49",
+      "topic": "Scaling",
+      "area": "Deep Dive: Billions of Users",
+      "q": "With consistently hashed Chat Servers, how does a message reach a user on another server?",
+      "options": [
+        "Through Redis Pub/Sub",
+        "Via the load balancer",
+        "The client polls for it",
+        "Direct to its server"
+      ],
+      "answer": 3,
+      "explain": "The registry (e.g. ZooKeeper) says which server owns each user ID, so the sender calls that server directly."
+    },
+    {
+      "id": "h27-50",
+      "topic": "Scaling",
+      "area": "Deep Dive: Billions of Users",
+      "q": "Why must consistently hashed Chat Servers be few and large?",
+      "options": [
+        "Full mesh of server links",
+        "The hash ring has a size limit",
+        "DynamoDB caps connections",
+        "TLS costs per message"
+      ],
+      "answer": 0,
+      "explain": "Servers forward messages directly to each other, so connections grow with the square of server count."
+    },
+    {
+      "id": "h27-51",
+      "topic": "Scaling",
+      "area": "Deep Dive: Billions of Users",
+      "q": "Scaling hashed Chat Servers needs careful connection draining to avoid a thundering herd.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Users must move between servers gradually, and events go to both servers during the move."
+    },
+    {
+      "id": "h27-52",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Billions of Users",
+      "q": "Which option is rated great for routing messages between Chat Servers?",
+      "options": [
+        "A Kafka topic per user",
+        "One huge server",
+        "Sticky DNS",
+        "Redis Pub/Sub"
+      ],
+      "answer": 3,
+      "explain": "A pub/sub layer ferries messages to whichever server holds the user's socket.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-53",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Billions of Users",
+      "q": "Why are Redis Pub/Sub channels so much lighter than Kafka topics?",
+      "options": [
+        "They use faster disks",
+        "No message storage",
+        "They track consumer offsets",
+        "They compress messages"
+      ],
+      "answer": 1,
+      "explain": "Channels are in-memory pointers to subscribers; nothing is persisted or tracked per consumer."
+    },
+    {
+      "id": "h27-54",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Billions of Users",
+      "q": "What delivery guarantee does Redis Pub/Sub give?",
+      "options": [
+        "At least once",
+        "Exactly once",
+        "Ordered, at least once",
+        "At most once"
+      ],
+      "answer": 3,
+      "explain": "If no one is subscribed or Redis blips, the message is simply lost.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-55",
+      "topic": "Reliability",
+      "area": "Deep Dive: Billions of Users",
+      "q": "The message is written to the Inbox before it is published to Pub/Sub.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Durable storage comes first, so a dropped pub/sub message is still delivered later."
+    },
+    {
+      "id": "h27-56",
+      "topic": "Reliability",
+      "area": "Deep Dive: Billions of Users",
+      "q": "The durable write succeeds but the Pub/Sub publish fails. What happens?",
+      "options": [
+        "Delivered later from the Inbox",
+        "The message is lost",
+        "The sender must resend",
+        "The Chat Server crashes"
+      ],
+      "answer": 0,
+      "explain": "The recipient gets it on reconnect or through sync, since the Inbox still has it."
+    },
+    {
+      "id": "h27-57",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Billions of Users",
+      "q": "Every Chat Server connects to every Redis node. Why is that acceptable?",
+      "options": [
+        "Few Redis nodes needed",
+        "Sockets cost nothing",
+        "Links open per message",
+        "Redis is single-threaded"
+      ],
+      "answer": 0,
+      "explain": "Pub/Sub is lightweight, so a small sharded Redis cluster is enough and the full mesh stays manageable."
+    },
+    {
+      "id": "h27-58",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Chat vs User Channels",
+      "q": "For a 1:1-heavy app like WhatsApp, how should pub/sub channels be keyed?",
+      "options": [
+        "Per chat",
+        "Per user",
+        "Per server",
+        "Per message"
+      ],
+      "answer": 1,
+      "explain": "Per-chat channels would mean many redundant subscriptions for little gain when most chats have 2 people.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-59",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Chat vs User Channels",
+      "q": "A user has 250 1:1 chats. With per-chat channels, how many subscriptions does their server hold?",
+      "options": [
+        "250",
+        "25",
+        "125",
+        "500"
+      ],
+      "answer": 0,
+      "explain": "One per chat; per-user channels would need just 1."
+    },
+    {
+      "id": "h27-60",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Chat vs User Channels",
+      "q": "With per-user channels, how many publishes does one message in a 100-person chat take?",
+      "options": [
+        "1",
+        "100",
+        "99",
+        "50"
+      ],
+      "answer": 2,
+      "explain": "One for each other participant; a per-chat channel would need a single publish."
+    },
+    {
+      "id": "h27-61",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Chat vs User Channels",
+      "q": "For one large 100-person chat, per-chat channels need fewer publishes than per-user channels.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Per-chat takes 1 publish per message, versus 99 with per-user channels."
+    },
+    {
+      "id": "h27-62",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Chat vs User Channels",
+      "q": "How can large group chats be handled more efficiently?",
+      "options": [
+        "Ban chats over 25 people",
+        "Kafka for big chats",
+        "Poll big chats instead",
+        "Per-chat channels if big"
+      ],
+      "answer": 3,
+      "explain": "Members subscribe to chat-level channels for chats over a threshold, keeping per-user channels for the rest."
+    },
+    {
+      "id": "h27-63",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Chat vs User Channels",
+      "q": "When a chat crosses the size threshold, publishing to both channel types for a while avoids dropped messages.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Servers need time to subscribe to the new chat channel, so both are used briefly."
+    },
+    {
+      "id": "h27-64",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Chat vs User Channels",
+      "q": "Rare huge chats putting outsized load on the system is an example of what?",
+      "options": [
+        "Split brain",
+        "Write skew",
+        "The celebrity problem",
+        "Clock skew"
+      ],
+      "answer": 2,
+      "explain": "An uncommon edge case that hurts the whole system is the classic celebrity (hot key) problem."
+    },
+    {
+      "id": "h27-65",
+      "topic": "Multi-Device",
+      "area": "Deep Dive: Multiple Clients",
+      "q": "Why does a per-user Inbox break when a user has several devices?",
+      "options": [
+        "One ack clears every device",
+        "Devices cannot open sockets",
+        "The Inbox gets too big",
+        "Pub/Sub cannot route"
+      ],
+      "answer": 0,
+      "explain": "If the phone acks, the laptop that was off never gets the message.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-66",
+      "topic": "Multi-Device",
+      "area": "Deep Dive: Multiple Clients",
+      "q": "What new table supports multiple devices?",
+      "options": [
+        "A Devices Kafka topic",
+        "A Clients table by user",
+        "A Sessions CDN",
+        "A second Message table"
+      ],
+      "answer": 1,
+      "explain": "It maps each user to their active clients, so delivery can reach each device."
+    },
+    {
+      "id": "h27-67",
+      "topic": "Multi-Device",
+      "area": "Deep Dive: Multiple Clients",
+      "q": "With multiple devices, what should the Inbox be keyed by?",
+      "options": [
+        "Per user",
+        "Per chat",
+        "Per client",
+        "Per server"
+      ],
+      "answer": 2,
+      "explain": "Each device tracks its own undelivered messages and acks."
+    },
+    {
+      "id": "h27-68",
+      "topic": "Multi-Device",
+      "area": "Deep Dive: Multiple Clients",
+      "q": "Supporting multiple devices means changing Pub/Sub channels to one per device.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Nothing changes there: servers still subscribe by userId and fan out to that user's devices."
+    },
+    {
+      "id": "h27-69",
+      "topic": "Multi-Device",
+      "area": "Deep Dive: Multiple Clients",
+      "q": "Why cap clients per account, such as at 3?",
+      "options": [
+        "Meet a legal rule",
+        "Redis allows only 3",
+        "Limit storage and throughput",
+        "WebSockets allow only 3"
+      ],
+      "answer": 2,
+      "explain": "Each client adds Inbox rows and deliveries, so a cap keeps growth bounded."
+    },
+    {
+      "id": "h27-70",
+      "topic": "Multi-Device",
+      "area": "Deep Dive: Multiple Clients",
+      "q": "Why deactivate clients that are no longer used?",
+      "options": [
+        "Free up user IDs",
+        "Rotate encryption keys",
+        "Rebalance the hash ring",
+        "Stop storing their messages"
+      ],
+      "answer": 3,
+      "explain": "Otherwise Inbox entries pile up for devices that will never connect again."
+    },
+    {
+      "id": "h27-71",
+      "topic": "Connection Health",
+      "area": "Deep Dive: WebSocket Failures",
+      "q": "Why not rely on TCP keepalives to detect dead connections?",
+      "options": [
+        "Mobile lacks them",
+        "They take minutes",
+        "They drop messages",
+        "They waste bandwidth"
+      ],
+      "answer": 1,
+      "explain": "Users could sit on a \"connected\" but dead app for minutes, missing messages.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-72",
+      "topic": "Connection Health",
+      "area": "Deep Dive: WebSocket Failures",
+      "q": "What is the weakness of ACK timeouts with server retries?",
+      "options": [
+        "Too much database load",
+        "Needs Redis",
+        "Misses failures when idle",
+        "Breaks message order"
+      ],
+      "answer": 2,
+      "explain": "It only notices a dead socket while sending; a quiet period hides the failure."
+    },
+    {
+      "id": "h27-73",
+      "topic": "Connection Health",
+      "area": "Deep Dive: WebSocket Failures",
+      "q": "After several unacked retries, what does the Chat Server do?",
+      "options": [
+        "Delete the Inbox rows",
+        "Close the socket",
+        "Switch to SMS",
+        "Wait for TCP to time out"
+      ],
+      "answer": 1,
+      "explain": "Closing forces the client to reconnect and sync missed messages from the Inbox."
+    },
+    {
+      "id": "h27-74",
+      "topic": "Connection Health",
+      "area": "Deep Dive: WebSocket Failures",
+      "q": "In the heartbeat design, who sends the pings?",
+      "options": [
+        "The client",
+        "The Chat Server",
+        "The load balancer",
+        "Redis Pub/Sub"
+      ],
+      "answer": 1,
+      "explain": "The server pings every 10-30 s; if the client does not pong within the timeout, the server closes the socket.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-75",
+      "topic": "Connection Health",
+      "area": "Deep Dive: WebSocket Failures",
+      "q": "Heartbeats go every 10 s with a 5 s pong timeout. What is the worst-case detection time?",
+      "options": [
+        "5 seconds",
+        "10 seconds",
+        "15 seconds",
+        "50 seconds"
+      ],
+      "answer": 2,
+      "explain": "Interval plus timeout: 10 + 5 = 15 seconds."
+    },
+    {
+      "id": "h27-76",
+      "topic": "Connection Health",
+      "area": "Deep Dive: WebSocket Failures",
+      "q": "200M connected users get a heartbeat every 10 s. Roughly how many pings per second?",
+      "options": [
+        "20M",
+        "2M",
+        "200M",
+        "200K"
+      ],
+      "answer": 0,
+      "explain": "200M / 10 s = 20M ping/pong exchanges per second."
+    },
+    {
+      "id": "h27-77",
+      "topic": "Connection Health",
+      "area": "Deep Dive: WebSocket Failures",
+      "q": "Heartbeats for 200M connections add too much overhead to be practical.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Pings are tiny messages, so 20M per second is fine in practice, just worth noting."
+    },
+    {
+      "id": "h27-78",
+      "topic": "Connection Health",
+      "area": "Deep Dive: WebSocket Failures",
+      "q": "ACK timeouts reuse the same client acks that clear Inbox entries.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The server just adds a timeout to the existing ack; a missing ack triggers retries, then a closed socket.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-79",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "200M connected clients sync every 30 seconds. Roughly how many queries per second?",
+      "options": [
+        "About 700K",
+        "About 70M",
+        "About 7M",
+        "About 70K"
+      ],
+      "answer": 2,
+      "explain": "200M / 30 s is about 6.7M, roughly 7M sync queries per second."
+    },
+    {
+      "id": "h27-80",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "The polling interval is a knob that trades delivery latency for load.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Longer intervals cut queries but leave missed messages undelivered for longer."
+    },
+    {
+      "id": "h27-81",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "A client last saw message #3 in a chat and now gets #5. What should it do?",
+      "options": [
+        "Drop message #5",
+        "Wait for a TCP timeout",
+        "Request a re-sync",
+        "Sort by timestamp"
+      ],
+      "answer": 2,
+      "explain": "The gap shows #4 was missed, so the client asks the server to resend."
+    },
+    {
+      "id": "h27-82",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "What can hand out per-chat sequence numbers?",
+      "options": [
+        "Client clocks",
+        "Redis INCR",
+        "Random UUIDs",
+        "DynamoDB scans"
+      ],
+      "answer": 1,
+      "explain": "An atomic increment gives each message the next number with no gaps or duplicates."
+    },
+    {
+      "id": "h27-83",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "What is the weakness of gap detection on its own?",
+      "options": [
+        "Doubles write load",
+        "Needs a later message",
+        "Requires Kafka",
+        "Breaks on clock skew"
+      ],
+      "answer": 1,
+      "explain": "If the chat goes quiet after the missed message, nothing reveals the gap."
+    },
+    {
+      "id": "h27-84",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "Which is the great solution for catching dropped pub/sub messages?",
+      "options": [
+        "Sequence number in heartbeats",
+        "Polling every second",
+        "A Kafka topic per user",
+        "Longer message TTLs"
+      ],
+      "answer": 0,
+      "explain": "The heartbeat carries the user's latest sequence; a client that is behind syncs right away."
+    },
+    {
+      "id": "h27-85",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "Why use one sequence per user, not per chat, in heartbeats?",
+      "options": [
+        "It needs no Redis",
+        "One counter covers every chat",
+        "Users have few chats",
+        "It gives exact ordering"
+      ],
+      "answer": 1,
+      "explain": "A single per-user number reveals any missed message, whichever chat it was in."
+    },
+    {
+      "id": "h27-86",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "Production systems usually pick just one of heartbeats, sequence numbers or polling.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They combine them: heartbeats for dead sockets, sequences for gaps, polling as a backstop."
+    },
+    {
+      "id": "h27-87",
+      "topic": "Reliability",
+      "area": "Deep Dive: Missed Pub/Sub Messages",
+      "q": "How fast do sequence numbers in heartbeats reveal a missed message?",
+      "options": [
+        "Within one polling interval",
+        "Only on the next message",
+        "Only on reconnect",
+        "Within one heartbeat interval"
+      ],
+      "answer": 3,
+      "explain": "The next ping carries the current sequence, so a gap shows up within one interval."
+    },
+    {
+      "id": "h27-88",
+      "topic": "Ordering",
+      "area": "Deep Dive: Out-of-Order Messages",
+      "q": "How are messages ordered for display?",
+      "options": [
+        "By server receive time",
+        "By watermark reordering",
+        "By a global lock",
+        "By client clocks"
+      ],
+      "answer": 0,
+      "explain": "Each Chat Server stamps messages on arrival and clients sort by that stamp.",
+      "level": "easy"
+    },
+    {
+      "id": "h27-89",
+      "topic": "Ordering",
+      "area": "Deep Dive: Out-of-Order Messages",
+      "q": "Chat users would rather see new messages fast than wait for strict send order.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "So the design shows messages right away and accepts an occasional pop-in above a later one."
+    },
+    {
+      "id": "h27-90",
+      "topic": "Ordering",
+      "area": "Deep Dive: Out-of-Order Messages",
+      "q": "How are Chat Server clocks kept roughly in sync?",
+      "options": [
+        "NTP",
+        "GPS on every phone",
+        "Lamport clocks",
+        "Client clocks"
+      ],
+      "answer": 0,
+      "explain": "Servers sync over NTP; not perfect, but close enough for display order."
+    },
+    {
+      "id": "h27-91",
+      "topic": "Ordering",
+      "area": "Deep Dive: Out-of-Order Messages",
+      "q": "Why not enforce exact send order for chat messages?",
+      "options": [
+        "WebSockets forbid it",
+        "DynamoDB disallows it",
+        "Adds delay and complexity",
+        "It wastes storage"
+      ],
+      "answer": 2,
+      "explain": "It needs waiting for late messages plus a reordering step, which slows delivery."
+    },
+    {
+      "id": "h27-92",
+      "topic": "Ordering",
+      "area": "Deep Dive: Out-of-Order Messages",
+      "q": "What does ordering by server timestamp guarantee?",
+      "options": [
+        "Exact send order",
+        "No messages ever pop in",
+        "A per-device order",
+        "Same order on every client"
+      ],
+      "answer": 3,
+      "explain": "All clients sort by the same stamp, even if messages arrive in a different order."
+    },
+    {
+      "id": "h27-93",
+      "topic": "Presence",
+      "area": "Deep Dive: Last Seen",
+      "q": "Why not write \"last seen\" to the DB on every heartbeat?",
+      "options": [
+        "Data is too fresh",
+        "It needs SQL",
+        "Massive write load",
+        "It breaks pub/sub"
+      ],
+      "answer": 2,
+      "explain": "Millions of writes per second for low-value data that is stale almost at once."
+    },
+    {
+      "id": "h27-94",
+      "topic": "Presence",
+      "area": "Deep Dive: Last Seen",
+      "q": "When is the LastSeen table updated?",
+      "options": [
+        "On every heartbeat",
+        "On every message",
+        "Once per day",
+        "When a user disconnects"
+      ],
+      "answer": 3,
+      "explain": "Only disconnects are written, so storage holds one row per user and few updates."
+    },
+    {
+      "id": "h27-95",
+      "topic": "Presence",
+      "area": "Deep Dive: Last Seen",
+      "q": "How does a client learn that another user is online right now?",
+      "options": [
+        "A DB flag says so",
+        "Their Chat Server replies ONLINE",
+        "It polls their device",
+        "A heartbeat table"
+      ],
+      "answer": 1,
+      "explain": "The request is forwarded on the target's channel; if connected, their server answers ONLINE."
+    },
+    {
+      "id": "h27-96",
+      "topic": "Presence",
+      "area": "Deep Dive: Last Seen",
+      "q": "How do you stop two servers overwriting a newer disconnect time?",
+      "options": [
+        "A longer TTL",
+        "Blind last write wins",
+        "Conditional write if newer",
+        "A Kafka topic"
+      ],
+      "answer": 2,
+      "explain": "A DynamoDB condition only updates when the new timestamp is later than the stored one."
+    },
+    {
+      "id": "h27-97",
+      "topic": "Presence",
+      "area": "Deep Dive: Last Seen",
+      "q": "The \"last seen\" design keeps a single record per user.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "One row holds the last disconnect time; online status comes from live connections."
+    },
+    {
+      "id": "h27-98",
+      "topic": "Presence",
+      "area": "Deep Dive: Last Seen",
+      "q": "How can \"last seen\" stay robust if a Chat Server dies before recording disconnects?",
+      "options": [
+        "Cache it on the client",
+        "Ask the client later",
+        "Also write on connect",
+        "Ignore those users"
+      ],
+      "answer": 2,
+      "explain": "Writing at connect time too gives a fallback; affected users also reconnect shortly."
+    },
+    {
+      "id": "h27-99",
+      "topic": "Scaling",
+      "area": "What is Expected at Each Level",
+      "q": "Which concept is called essential for senior candidates on this problem?",
+      "options": [
+        "Consistent hashing",
+        "Bloom filters",
+        "Two-phase commit",
+        "MapReduce"
+      ],
+      "answer": 0,
+      "explain": "Seniors should know consistent hashing and how long-lived sockets work."
+    },
+    {
+      "id": "h27-100",
+      "topic": "Scaling",
+      "area": "What is Expected at Each Level",
+      "q": "For a senior candidate, where should most of the time go?",
+      "options": [
+        "Scaling and robustness",
+        "Listing API fields",
+        "Gathering requirements",
+        "Choosing a language"
+      ],
+      "answer": 0,
+      "explain": "Seniors should move fast through the basic design and spend time on scaling and robustness trade-offs."
+    }
+  ]
+}

@@ -1,0 +1,1397 @@
+{
+  "book": "hi",
+  "chapter": 29,
+  "title": "Temporal",
+  "areas": [
+    "The Problem",
+    "Surviving a Crash",
+    "Deterministic Replay",
+    "Durable Timers",
+    "Signals",
+    "What Is Temporal",
+    "Architecture",
+    "How Workflow State Is Stored",
+    "Caching & Sticky Execution",
+    "Workers & Task Queues",
+    "How the Cluster Scales",
+    "When to Use Temporal",
+    "Problem Breakdown Examples",
+    "Limitations"
+  ],
+  "questions": [
+    {
+      "id": "h29-01",
+      "topic": "Durable Execution",
+      "area": "The Problem",
+      "q": "An order flow must charge, reserve stock, ship, wait for delivery, then email. What makes it hard?",
+      "options": [
+        "Failures midway",
+        "Too many SQL joins",
+        "High read traffic",
+        "Large file uploads"
+      ],
+      "answer": 0,
+      "explain": "Steps can fail midway, and waiting days for delivery must survive restarts.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-02",
+      "topic": "Durable Execution",
+      "area": "The Problem",
+      "q": "The server crashes right after Stripe charges a card. What is the risk when another server takes over?",
+      "options": [
+        "Losing the product catalog",
+        "A stale cache read",
+        "A slow page load",
+        "Charging twice"
+      ],
+      "answer": 3,
+      "explain": "Without a record of the charge, the new server may run that step again."
+    },
+    {
+      "id": "h29-03",
+      "topic": "Durable Execution",
+      "area": "The Problem",
+      "q": "Keeping one server process polling for five days until delivery is a sound design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "You would persist state and run the next step when the carrier reports delivery.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-04",
+      "topic": "Durable Execution",
+      "area": "The Problem",
+      "q": "Besides Temporal, which is another way to run a multi-step process?",
+      "options": [
+        "Redis caching",
+        "Read replicas",
+        "Step Functions",
+        "A bloom filter"
+      ],
+      "answer": 2,
+      "explain": "Services can also coordinate through events or use another workflow system like Step Functions."
+    },
+    {
+      "id": "h29-05",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "To survive a crash, what does the framework record when an outside call finishes?",
+      "options": [
+        "Only the start time",
+        "The full process memory",
+        "The CPU registers",
+        "Completion and result"
+      ],
+      "answer": 3,
+      "explain": "A durable record of each completed call and its return value lets a new worker skip it.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-06",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "After a crash, how does a new worker get back to where the function was?",
+      "options": [
+        "Rerun it from the start",
+        "Restore a memory snapshot",
+        "Start at the last line",
+        "Ask the user"
+      ],
+      "answer": 0,
+      "explain": "It runs the function again, using recorded results for steps that already finished."
+    },
+    {
+      "id": "h29-07",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "During replay, the function reaches chargeCustomer, which already has a recorded result. What happens?",
+      "options": [
+        "Stripe is called again",
+        "The workflow fails",
+        "The step is skipped silently",
+        "The saved result is returned"
+      ],
+      "answer": 3,
+      "explain": "The framework returns the recorded payment ID instead of calling Stripe again."
+    },
+    {
+      "id": "h29-08",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "During replay, the function reaches requestShipment with no recorded result. What happens?",
+      "options": [
+        "It returns null",
+        "It executes",
+        "The workflow restarts",
+        "It is skipped"
+      ],
+      "answer": 1,
+      "explain": "Work with no recorded result is executed for real, and its result is saved."
+    },
+    {
+      "id": "h29-09",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "What is replay?",
+      "options": [
+        "Rerun with saved results",
+        "Copying a crashed process",
+        "Retrying a failed HTTP call",
+        "Restoring a database backup"
+      ],
+      "answer": 0,
+      "explain": "Rerunning the function and substituting recorded results rebuilds its state.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-10",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "Replay leads to two kinds of code: replayable logic and separately run outside calls.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Orchestration logic is replayed; outside operations run separately and their results are recorded."
+    },
+    {
+      "id": "h29-11",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "Stripe succeeds but the server crashes before reporting success. What might happen next?",
+      "options": [
+        "The charge is retried",
+        "The charge is undone",
+        "The history is deleted",
+        "Nothing ever runs again"
+      ],
+      "answer": 0,
+      "explain": "No completion was recorded, so the framework may run the step again."
+    },
+    {
+      "id": "h29-12",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "Because of replay, external side effects still need to be idempotent.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A step can run again if it finished but its completion was never recorded."
+    },
+    {
+      "id": "h29-13",
+      "topic": "Durable Execution",
+      "area": "Surviving a Crash",
+      "q": "In Temporal, what is the replayable orchestration code called?",
+      "options": [
+        "Activity",
+        "Signal",
+        "Task Queue",
+        "Workflow"
+      ],
+      "answer": 3,
+      "explain": "The Workflow holds the order of steps and decisions and can be replayed.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-14",
+      "topic": "Durable Execution",
+      "area": "Surviving a Crash",
+      "q": "Which call belongs in an Activity?",
+      "options": [
+        "Pick the next step",
+        "Loop over order items",
+        "Branch on the order total",
+        "Write to inventory DB"
+      ],
+      "answer": 3,
+      "explain": "Anything touching outside systems runs as an Activity; pure decisions stay in the Workflow."
+    },
+    {
+      "id": "h29-15",
+      "topic": "Replay",
+      "area": "Surviving a Crash",
+      "q": "As long as the history is durable, the worker running a Workflow can disappear safely.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Another worker can rebuild the execution from that history later."
+    },
+    {
+      "id": "h29-16",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "Why must Workflow code be deterministic?",
+      "options": [
+        "To allow parallel Activities",
+        "To use less memory",
+        "Replay must match history",
+        "To skip retries"
+      ],
+      "answer": 2,
+      "explain": "Replay matches code to history; a different branch would not match the recorded events.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-17",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "A Workflow branches on the machine clock. It took the same-day branch, crashed, and replays after 5 PM. What goes wrong?",
+      "options": [
+        "The clock resets",
+        "History mismatch",
+        "The charge is refunded",
+        "Nothing goes wrong"
+      ],
+      "answer": 1,
+      "explain": "The history shows a same-day pickup, but replay now asks for next-day: a mismatch."
+    },
+    {
+      "id": "h29-18",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "How should a Workflow read the current time?",
+      "options": [
+        "From the machine clock",
+        "From an NTP server",
+        "Via the SDK",
+        "From the browser"
+      ],
+      "answer": 2,
+      "explain": "The SDK records the time so replay sees the same logical value."
+    },
+    {
+      "id": "h29-19",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "On replay, what does the SDK's time call return?",
+      "options": [
+        "The new worker's clock",
+        "UTC midnight",
+        "The first run's time",
+        "The server boot time"
+      ],
+      "answer": 2,
+      "explain": "It returns the same logical time as the first run, so the same branch is taken."
+    },
+    {
+      "id": "h29-20",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "Which of these is safe to do directly in Workflow code?",
+      "options": [
+        "Call an external API",
+        "Read the system clock",
+        "Query a database",
+        "Branch on a result"
+      ],
+      "answer": 3,
+      "explain": "Branching on recorded results is deterministic; outside calls and clocks are not."
+    },
+    {
+      "id": "h29-21",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "Workflow code can generally call external APIs directly.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Outside calls go in Activities so their results are recorded and replay stays predictable.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-22",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "Replay works only if the Workflow follows the same path from the same what?",
+      "options": [
+        "Server",
+        "Task Queue",
+        "Region",
+        "History"
+      ],
+      "answer": 3,
+      "explain": "Same history in, same decisions out: that is what determinism means here."
+    },
+    {
+      "id": "h29-23",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "Which value would break replay if a Workflow read it directly?",
+      "options": [
+        "An Activity result",
+        "A random number",
+        "A Workflow input",
+        "A Signal payload"
+      ],
+      "answer": 1,
+      "explain": "Random values change each run; the others are recorded in history."
+    },
+    {
+      "id": "h29-24",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "A database query belongs in an Activity, not in Workflow code.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Its result can change between runs, so it must run once and be recorded."
+    },
+    {
+      "id": "h29-25",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "Replay asks to run requestNextDayPickup, but history says RequestSameDayPickupCompleted. What is the cause?",
+      "options": [
+        "A slow Worker",
+        "Nondeterminism",
+        "A full Task Queue",
+        "A missing index"
+      ],
+      "answer": 1,
+      "explain": "The code made a different decision than the first run."
+    },
+    {
+      "id": "h29-26",
+      "topic": "Determinism",
+      "area": "Deterministic Replay",
+      "q": "How does the framework fix the clock problem?",
+      "options": [
+        "Workers sync clocks",
+        "Replays run before 5 PM",
+        "Branches are banned",
+        "Record the time"
+      ],
+      "answer": 3,
+      "explain": "The framework hands out time and records it, so replay gets the same value."
+    },
+    {
+      "id": "h29-27",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "Why not keep a worker sleeping for five days on each order?",
+      "options": [
+        "Timers are inaccurate",
+        "Wasted processes",
+        "Sleep is not allowed",
+        "Disks fill up"
+      ],
+      "answer": 1,
+      "explain": "Most orders are just waiting; a process each would waste huge resources.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-28",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "When a Workflow calls sleep(5 days), what does the framework save?",
+      "options": [
+        "The worker's memory",
+        "The fire time",
+        "A cron job",
+        "A lock on the order"
+      ],
+      "answer": 1,
+      "explain": "It persists the fire time as a TimerStarted event, then stops running the Workflow."
+    },
+    {
+      "id": "h29-29",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "While a durable timer is pending, the Workflow keeps a worker busy.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The Workflow stops running and the worker is freed until the timer fires.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-30",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "How does the scheduler find due timers without checking every waiting Workflow?",
+      "options": [
+        "Sort by deadline",
+        "Random sampling",
+        "One thread per timer",
+        "Polling each Workflow"
+      ],
+      "answer": 0,
+      "explain": "Timers are kept ordered by deadline in durable storage, so due ones are easy to find."
+    },
+    {
+      "id": "h29-31",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "Replay reaches sleep(5 days). History has TimerStarted but no TimerFired. What happens?",
+      "options": [
+        "It continues",
+        "It restarts the timer",
+        "It waits again",
+        "It fails"
+      ],
+      "answer": 2,
+      "explain": "The timer has not fired yet, so the Workflow simply waits again."
+    },
+    {
+      "id": "h29-32",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "In Temporal, which service stores the Timer Task with its deadline?",
+      "options": [
+        "Frontend Service",
+        "Matching Service",
+        "The Worker",
+        "History Service"
+      ],
+      "answer": 3,
+      "explain": "History stores the Timer Task; a background timer processor handles it when due."
+    },
+    {
+      "id": "h29-33",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "What handles due Timer Tasks for many sleeping Workflows?",
+      "options": [
+        "A process per Workflow",
+        "A timer processor",
+        "The client app",
+        "The Matching Service"
+      ],
+      "answer": 1,
+      "explain": "One background timer processor serves many Workflows; no process per sleeping Workflow."
+    },
+    {
+      "id": "h29-34",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "A History Service instance crashes while timers are pending. What happens to them?",
+      "options": [
+        "Another node recovers",
+        "They are lost",
+        "They fire immediately",
+        "The Workflows fail"
+      ],
+      "answer": 0,
+      "explain": "Timers live in storage, so another instance takes over and recovers them."
+    },
+    {
+      "id": "h29-35",
+      "topic": "Timers",
+      "area": "Durable Timers",
+      "q": "An outage can delay a durable timer, but it does not erase it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The timer is durable, so it fires once the system recovers."
+    },
+    {
+      "id": "h29-36",
+      "topic": "Signals",
+      "area": "Signals",
+      "q": "What does a Temporal Signal do?",
+      "options": [
+        "Starts a new cluster",
+        "Kills a Worker",
+        "Retries a failed Activity",
+        "Delivers outside input"
+      ],
+      "answer": 3,
+      "explain": "Another system sends information in; Temporal records it and wakes the Workflow.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-37",
+      "topic": "Signals",
+      "area": "Signals",
+      "q": "Delivery could take one day or seven. Which tool fits waiting for it?",
+      "options": [
+        "A Signal from the carrier",
+        "A fixed 5-day timer",
+        "A polling loop",
+        "A cron job"
+      ],
+      "answer": 0,
+      "explain": "The carrier webhook signals the Workflow when the package actually arrives."
+    },
+    {
+      "id": "h29-38",
+      "topic": "Signals",
+      "area": "Signals",
+      "q": "Where does Temporal put a Signal's information?",
+      "options": [
+        "A Worker's memory only",
+        "The Workflow history",
+        "A log file",
+        "The client cache"
+      ],
+      "answer": 1,
+      "explain": "It is appended to history, so replay sees it and moves on."
+    },
+    {
+      "id": "h29-39",
+      "topic": "Signals",
+      "area": "Signals",
+      "q": "While waiting for a Signal, what is the Workflow doing?",
+      "options": [
+        "Polling the carrier",
+        "Not running",
+        "Holding a Worker thread",
+        "Sleeping in memory"
+      ],
+      "answer": 1,
+      "explain": "It stops running and is woken when the Signal arrives."
+    },
+    {
+      "id": "h29-40",
+      "topic": "Signals",
+      "area": "Signals",
+      "q": "After the delivery Signal is recorded, what happens next?",
+      "options": [
+        "It resumes",
+        "The order is cancelled",
+        "A timer starts",
+        "The history resets"
+      ],
+      "answer": 0,
+      "explain": "The new event wakes the Workflow; replay sees the delivery and sends the email."
+    },
+    {
+      "id": "h29-41",
+      "topic": "Signals",
+      "area": "Signals",
+      "q": "A carrier webhook can Signal a Workflow that a package was delivered.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That lets waitUntilDelivered finish and the review email go out.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-42",
+      "topic": "Signals",
+      "area": "Signals",
+      "q": "When should you use a timer instead of a Signal?",
+      "options": [
+        "You know how long to wait",
+        "You wait for a webhook",
+        "You wait for a user click",
+        "You never know the delay"
+      ],
+      "answer": 0,
+      "explain": "Timers fit fixed waits; Signals fit waiting on an outside event."
+    },
+    {
+      "id": "h29-43",
+      "topic": "Durable Execution",
+      "area": "What Is Temporal",
+      "q": "Temporal is a workflow orchestration system built around what?",
+      "options": [
+        "Stream processing",
+        "In-memory caching",
+        "Durable execution",
+        "Full-text search"
+      ],
+      "answer": 2,
+      "explain": "It keeps a durable history so Workflows survive failures and long waits.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-44",
+      "topic": "Durable Execution",
+      "area": "What Is Temporal",
+      "q": "What does Temporal mainly give a long multi-step process?",
+      "options": [
+        "Caching",
+        "Search",
+        "Sharding",
+        "Recovery"
+      ],
+      "answer": 3,
+      "explain": "It records results durably, so it can replay the Workflow and rebuild its state after a failure."
+    },
+    {
+      "id": "h29-45",
+      "topic": "Durable Execution",
+      "area": "What Is Temporal",
+      "q": "With Temporal, an order flow can look close to plain sequential code.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Charge, reserve, ship, wait, email can be written as simple steps in order."
+    },
+    {
+      "id": "h29-46",
+      "topic": "Durable Execution",
+      "area": "What Is Temporal",
+      "q": "Match the pair: Workflow is to orchestration as Activity is to what?",
+      "options": [
+        "Outside work",
+        "Waiting",
+        "Routing",
+        "Storage"
+      ],
+      "answer": 0,
+      "explain": "Activities do the work that touches the outside world."
+    },
+    {
+      "id": "h29-47",
+      "topic": "Durable Execution",
+      "area": "What Is Temporal",
+      "q": "Timers and Signals both require the Workflow to stay loaded in memory while waiting.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Both let a Workflow wait without keeping a worker alive."
+    },
+    {
+      "id": "h29-48",
+      "topic": "Architecture",
+      "area": "Architecture",
+      "q": "Which Temporal service is the stateless entry point for clients and Workers?",
+      "options": [
+        "History",
+        "Matching",
+        "Frontend",
+        "Persistence"
+      ],
+      "answer": 2,
+      "explain": "Frontend receives requests and routes them to internal services.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-49",
+      "topic": "Architecture",
+      "area": "Architecture",
+      "q": "Which service owns the durable state of Workflow Executions?",
+      "options": [
+        "Frontend",
+        "Matching",
+        "The Worker",
+        "History"
+      ],
+      "answer": 3,
+      "explain": "History processes Activity completions, Signals, timers and Workflow decisions."
+    },
+    {
+      "id": "h29-50",
+      "topic": "Architecture",
+      "area": "Architecture",
+      "q": "Which service manages the Task Queues that feed Workers?",
+      "options": [
+        "History",
+        "Matching",
+        "Frontend",
+        "Scheduler"
+      ],
+      "answer": 1,
+      "explain": "Matching hands queued tasks to Workers polling those queues."
+    },
+    {
+      "id": "h29-51",
+      "topic": "Architecture",
+      "area": "Architecture",
+      "q": "Where does your Activity code run?",
+      "options": [
+        "History Service",
+        "Matching Service",
+        "Your Workers",
+        "Frontend Service"
+      ],
+      "answer": 2,
+      "explain": "Your own Worker processes run the code; Temporal coordinates.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-52",
+      "topic": "Architecture",
+      "area": "Architecture",
+      "q": "How do Workers get work from Temporal?",
+      "options": [
+        "Temporal pushes over SSH",
+        "They poll for it",
+        "Clients call them directly",
+        "Through a CDN"
+      ],
+      "answer": 1,
+      "explain": "Workers poll, run the code, and send results back."
+    },
+    {
+      "id": "h29-53",
+      "topic": "Architecture",
+      "area": "Architecture",
+      "q": "Frontend, History, Matching and Workers can each scale as separate fleets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each part grows on its own as its load grows."
+    },
+    {
+      "id": "h29-54",
+      "topic": "Architecture",
+      "area": "Architecture",
+      "q": "You need deep knowledge of Temporal internals for most system design interviews.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "You will almost never need them; the programming model matters more."
+    },
+    {
+      "id": "h29-55",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "How does Temporal split Workflow Executions across History instances?",
+      "options": [
+        "One machine per Workflow",
+        "Fixed number of shards",
+        "By client IP",
+        "Round-robin per event"
+      ],
+      "answer": 1,
+      "explain": "Each History instance owns a subset of a fixed set of History Shards.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-56",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "If a History instance fails, its shards can move to other instances.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Shard ownership shifts when instances are added, removed or fail."
+    },
+    {
+      "id": "h29-57",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "What is Mutable State?",
+      "options": [
+        "The Workflow code",
+        "A client-side cache",
+        "Current-state view",
+        "A Worker's config"
+      ],
+      "answer": 2,
+      "explain": "It tracks pending Activities, timers and child Workflows right now."
+    },
+    {
+      "id": "h29-58",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "Why keep Mutable State if the Event History has everything?",
+      "options": [
+        "History gets deleted",
+        "For full-text search",
+        "Faster lookups",
+        "To store code"
+      ],
+      "answer": 2,
+      "explain": "Scanning the whole history each time would be costly; Mutable State answers quickly."
+    },
+    {
+      "id": "h29-59",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "What is the durable record that Workflow state is rebuilt from?",
+      "options": [
+        "Mutable State",
+        "Event History",
+        "The Worker cache",
+        "Task Queue"
+      ],
+      "answer": 1,
+      "explain": "Event History is the durable record; Mutable State is a materialized view of it."
+    },
+    {
+      "id": "h29-60",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "An Activity completes. What does History persist together?",
+      "options": [
+        "Event History, Mutable State, Transfer Task",
+        "Event History, Worker cache, Signal",
+        "Mutable State, client cache, Signal",
+        "Worker cache, snapshot, Signal"
+      ],
+      "answer": 0,
+      "explain": "The History update, Mutable State and a Transfer Task are committed together so a crash cannot separate them."
+    },
+    {
+      "id": "h29-61",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "Saving state plus a Transfer Task in one commit is like which pattern?",
+      "options": [
+        "Two-phase commit",
+        "Cache-aside",
+        "Saga pattern",
+        "Transactional outbox"
+      ],
+      "answer": 3,
+      "explain": "The task is stored with the state; a background processor dispatches it later."
+    },
+    {
+      "id": "h29-62",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "History crashes just after committing a state change. How is the next task still sent?",
+      "options": [
+        "The client retries",
+        "The Worker guesses",
+        "Its Transfer Task",
+        "It is lost"
+      ],
+      "answer": 2,
+      "explain": "The persisted Transfer Task is later dispatched to Matching."
+    },
+    {
+      "id": "h29-63",
+      "topic": "State Storage",
+      "area": "How Workflow State Is Stored",
+      "q": "Which database can back self-hosted Temporal?",
+      "options": [
+        "Redis",
+        "Cassandra",
+        "Elasticsearch",
+        "S3"
+      ],
+      "answer": 1,
+      "explain": "Self-hosted Temporal can use PostgreSQL, MySQL or Cassandra."
+    },
+    {
+      "id": "h29-64",
+      "topic": "Replay",
+      "area": "Caching & Sticky Execution",
+      "q": "How do Workers avoid replaying full history on every task?",
+      "options": [
+        "Skipping history",
+        "Storing code in DB",
+        "Pausing Workflows",
+        "Caching state"
+      ],
+      "answer": 3,
+      "explain": "After the first rebuild, the Worker keeps the Workflow in a memory cache.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-65",
+      "topic": "Replay",
+      "area": "Caching & Sticky Execution",
+      "q": "What is sticky execution?",
+      "options": [
+        "Workflows never finish",
+        "Same-Worker routing",
+        "Locking a Task Queue",
+        "Pinning Activities to GPUs"
+      ],
+      "answer": 1,
+      "explain": "Temporal routes later Workflow Tasks to the Worker that has it cached."
+    },
+    {
+      "id": "h29-66",
+      "topic": "Replay",
+      "area": "Caching & Sticky Execution",
+      "q": "Which queues does a Worker poll for sticky execution?",
+      "options": [
+        "Normal and sticky",
+        "Only the sticky queue",
+        "Only the normal queue",
+        "A Kafka topic"
+      ],
+      "answer": 0,
+      "explain": "Cached Workflows get tasks on the Worker-specific sticky queue."
+    },
+    {
+      "id": "h29-67",
+      "topic": "Replay",
+      "area": "Caching & Sticky Execution",
+      "q": "The Worker holding a cached Workflow crashes. What happens next?",
+      "options": [
+        "The Workflow is lost",
+        "Another Worker replays",
+        "It waits for that Worker",
+        "It restarts from scratch"
+      ],
+      "answer": 1,
+      "explain": "The next task goes through the normal queue; another Worker rebuilds from history."
+    },
+    {
+      "id": "h29-68",
+      "topic": "Replay",
+      "area": "Caching & Sticky Execution",
+      "q": "The Workflow cache is needed for correctness.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is only a speed-up; Event History gives correctness."
+    },
+    {
+      "id": "h29-69",
+      "topic": "Replay",
+      "area": "Caching & Sticky Execution",
+      "q": "A Workflow evicted from a Worker's cache can still continue.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Any Worker can rebuild it from durable history."
+    },
+    {
+      "id": "h29-70",
+      "topic": "Replay",
+      "area": "Caching & Sticky Execution",
+      "q": "What provides performance, as opposed to correctness, in Temporal?",
+      "options": [
+        "Event History",
+        "Transfer Tasks",
+        "Durable timers",
+        "Caching and sticky execution"
+      ],
+      "answer": 3,
+      "explain": "History gives correctness; caching and stickiness make it fast."
+    },
+    {
+      "id": "h29-71",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "How does a task reach the right Workers?",
+      "options": [
+        "Worker IP address",
+        "Random choice",
+        "Queue name",
+        "Workflow ID hash"
+      ],
+      "answer": 2,
+      "explain": "Work is given a queue name like payments; Workers poll that same name.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-72",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "What does a Workflow Task tell a Worker to do?",
+      "options": [
+        "Call Stripe",
+        "Decide what happens next",
+        "Send an email",
+        "Resize an image"
+      ],
+      "answer": 1,
+      "explain": "It runs Workflow code to pick the next step."
+    },
+    {
+      "id": "h29-73",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "Sending a review email is which kind of task?",
+      "options": [
+        "Activity Task",
+        "Workflow Task",
+        "Timer Task",
+        "Transfer Task"
+      ],
+      "answer": 0,
+      "explain": "Activity Tasks perform outside operations like emails or payments."
+    },
+    {
+      "id": "h29-74",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "Payment Activities must run in an isolated service. What do you do?",
+      "options": [
+        "Add more History nodes",
+        "A separate Task Queue",
+        "Use a Signal",
+        "Put them in Workflow code"
+      ],
+      "answer": 1,
+      "explain": "A separate queue lets a dedicated Worker fleet handle them."
+    },
+    {
+      "id": "h29-75",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "One Worker process can run both Workflow and Activity code.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Splitting them is optional, done only when it helps."
+    },
+    {
+      "id": "h29-76",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "What does Matching need to know about a Worker?",
+      "options": [
+        "Which queue it polls",
+        "Its programming language",
+        "Its source code",
+        "Its hardware type"
+      ],
+      "answer": 0,
+      "explain": "It just matches tasks to Workers polling the right queue."
+    },
+    {
+      "id": "h29-77",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "A task arrives and no Worker is polling. What does Matching do?",
+      "options": [
+        "Persists it",
+        "Drops it",
+        "Fails the Workflow",
+        "Runs it itself"
+      ],
+      "answer": 0,
+      "explain": "It persists the task until a Worker is available."
+    },
+    {
+      "id": "h29-78",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "When a Worker is already polling, Matching can hand it a task directly.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "No storage round trip is needed in that case."
+    },
+    {
+      "id": "h29-79",
+      "topic": "Task Queues",
+      "area": "Workers & Task Queues",
+      "q": "One Task Queue gets very heavy traffic. How does Temporal handle it?",
+      "options": [
+        "Add a Signal",
+        "Use one bigger Worker",
+        "Partition it",
+        "Move it to Kafka"
+      ],
+      "answer": 2,
+      "explain": "Queues can be split across Matching instances for more throughput."
+    },
+    {
+      "id": "h29-80",
+      "topic": "Scaling",
+      "area": "How the Cluster Scales",
+      "q": "Millions of orders wait for delivery. What do they mainly use?",
+      "options": [
+        "One Worker each",
+        "CPU on Workers",
+        "Open sockets",
+        "Database space"
+      ],
+      "answer": 3,
+      "explain": "Waiting Workflows sit in storage and do not occupy Workers.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-81",
+      "topic": "Scaling",
+      "area": "How the Cluster Scales",
+      "q": "What decides how much Worker compute you need?",
+      "options": [
+        "Work ready to run",
+        "Total open Workflows",
+        "History size",
+        "Number of shards"
+      ],
+      "answer": 0,
+      "explain": "Idle Workflows need no Worker; only runnable work does."
+    },
+    {
+      "id": "h29-82",
+      "topic": "Scaling",
+      "area": "How the Cluster Scales",
+      "q": "A burst of deliveries creates a big backlog of review emails. What do you add?",
+      "options": [
+        "More History shards",
+        "More Frontend nodes",
+        "More email Workers",
+        "More timers"
+      ],
+      "answer": 2,
+      "explain": "The backlog is Activity work, so add Workers for that queue."
+    },
+    {
+      "id": "h29-83",
+      "topic": "Scaling",
+      "area": "How the Cluster Scales",
+      "q": "Workflow state updates are the bottleneck. What helps?",
+      "options": [
+        "More app Workers",
+        "More Task Queues",
+        "Scale History",
+        "Longer timers"
+      ],
+      "answer": 2,
+      "explain": "Workers do not process state updates; History and its database do."
+    },
+    {
+      "id": "h29-84",
+      "topic": "Scaling",
+      "area": "How the Cluster Scales",
+      "q": "API traffic into the Temporal cluster grows. Which part do you scale?",
+      "options": [
+        "Activity Workers",
+        "Task Queues",
+        "Signals",
+        "Frontend"
+      ],
+      "answer": 3,
+      "explain": "More Frontend instances handle more API traffic."
+    },
+    {
+      "id": "h29-85",
+      "topic": "Scaling",
+      "area": "How the Cluster Scales",
+      "q": "More History instances share ownership of the History Shards.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Adding History nodes spreads shards and their work."
+    },
+    {
+      "id": "h29-86",
+      "topic": "When to Use",
+      "area": "When to Use Temporal",
+      "q": "Which is a common sign you need Temporal?",
+      "options": [
+        "Needing full-text search",
+        "Hand-built state machine",
+        "Serving static files",
+        "More reads than writes"
+      ],
+      "answer": 1,
+      "explain": "Tracking steps, scheduling, retrying and recovering yourself means you are building an engine.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-87",
+      "topic": "When to Use",
+      "area": "When to Use Temporal",
+      "q": "You have one independent background job. What is usually enough?",
+      "options": [
+        "Temporal",
+        "A simple queue",
+        "A saga",
+        "Two-phase commit"
+      ],
+      "answer": 1,
+      "explain": "Temporal pays off when coordinating many steps and failures.",
+      "level": "easy"
+    },
+    {
+      "id": "h29-88",
+      "topic": "When to Use",
+      "area": "When to Use Temporal",
+      "q": "Temporal fits multi-step processes that must survive failures or long waits.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is its core use case: ordered steps, retries and waits across crashes."
+    },
+    {
+      "id": "h29-89",
+      "topic": "When to Use",
+      "area": "When to Use Temporal",
+      "q": "A ride match waits for a driver to reply or a timeout. Why does Temporal fit?",
+      "options": [
+        "It streams events",
+        "It caches drivers",
+        "It can wait durably",
+        "It shards by city"
+      ],
+      "answer": 2,
+      "explain": "The process stays open waiting, which Temporal handles without a live worker."
+    },
+    {
+      "id": "h29-90",
+      "topic": "When to Use",
+      "area": "When to Use Temporal",
+      "q": "A worker dies halfway through a video processing DAG. What does Temporal do?",
+      "options": [
+        "Restarts the whole DAG",
+        "Drops the video",
+        "Waits for that worker",
+        "Resumes it"
+      ],
+      "answer": 3,
+      "explain": "It rebuilds the Workflow and keeps scheduling the steps not yet done."
+    },
+    {
+      "id": "h29-91",
+      "topic": "When to Use",
+      "area": "When to Use Temporal",
+      "q": "Temporal decides what to do when a payment fails or a customer cancels.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It preserves history and recovery; your code still decides the business response."
+    },
+    {
+      "id": "h29-92",
+      "topic": "When to Use",
+      "area": "Problem Breakdown Examples",
+      "q": "In a YouTube design, what does Temporal orchestrate?",
+      "options": [
+        "Search ranking",
+        "CDN caching",
+        "A video processing DAG",
+        "Comment storage"
+      ],
+      "answer": 2,
+      "explain": "It splits videos, processes segments in parallel and assembles the results."
+    },
+    {
+      "id": "h29-93",
+      "topic": "When to Use",
+      "area": "Problem Breakdown Examples",
+      "q": "In a flash sale, what can a Temporal timer do?",
+      "options": [
+        "Rank products",
+        "Expire held reservations",
+        "Cache prices",
+        "Shard orders"
+      ],
+      "answer": 1,
+      "explain": "A durable timer releases inventory holds outside the Sale Service."
+    },
+    {
+      "id": "h29-94",
+      "topic": "When to Use",
+      "area": "Problem Breakdown Examples",
+      "q": "Every interviewer will accept Temporal as a box in your design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Not every interviewer allows it, especially when orchestration is the thing to design."
+    },
+    {
+      "id": "h29-95",
+      "topic": "When to Use",
+      "area": "Problem Breakdown Examples",
+      "q": "The interview asks you to design durable workflow orchestration. What should you do?",
+      "options": [
+        "Drop in Temporal",
+        "Use a CDN",
+        "Skip retries",
+        "Design it yourself"
+      ],
+      "answer": 3,
+      "explain": "Temporal there would solve the core problem in one box; use its ideas as your blueprint."
+    },
+    {
+      "id": "h29-96",
+      "topic": "When to Use",
+      "area": "Limitations",
+      "q": "You need to process a continuous high-volume event stream. What fits?",
+      "options": [
+        "Temporal",
+        "A durable timer",
+        "A Signal",
+        "Kafka"
+      ],
+      "answer": 3,
+      "explain": "Temporal is not a streaming platform; use Kafka for continuous high-volume events."
+    },
+    {
+      "id": "h29-97",
+      "topic": "When to Use",
+      "area": "Limitations",
+      "q": "Why might a notification design use a plain queue over Temporal?",
+      "options": [
+        "Queues lose messages",
+        "To show retry design",
+        "Temporal cannot retry",
+        "Queues are durable timers"
+      ],
+      "answer": 1,
+      "explain": "Exposing delivery and retries is the interesting part of that design."
+    },
+    {
+      "id": "h29-98",
+      "topic": "When to Use",
+      "area": "Limitations",
+      "q": "Temporal removes the need for idempotent Activities.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Activities can be retried, so Stripe or database calls may run more than once."
+    },
+    {
+      "id": "h29-99",
+      "topic": "When to Use",
+      "area": "Limitations",
+      "q": "In an interview, when do you have a concrete reason to bring in Temporal?",
+      "options": [
+        "Any background work exists",
+        "Traffic is high",
+        "You need a cache",
+        "You'd hand-build retries"
+      ],
+      "answer": 3,
+      "explain": "If a queue and a worker are enough, keep it simple."
+    },
+    {
+      "id": "h29-100",
+      "topic": "Determinism",
+      "area": "Limitations",
+      "q": "Which is a real limitation of Temporal Workflow code?",
+      "options": [
+        "Must be deterministic",
+        "It cannot use loops",
+        "It cannot branch",
+        "Only JSON definitions"
+      ],
+      "answer": 0,
+      "explain": "Replay requires the same path, so changing values go in Activities."
+    }
+  ]
+}

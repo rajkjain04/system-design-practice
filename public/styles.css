@@ -678,6 +678,11 @@ body[data-view="quiz"] #app {
 .qlist-mark { position: absolute; top: 2px; right: 4px; font-size: 10px; font-weight: 800; line-height: 1; }
 .qlist-row.is-right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
 .qlist-row.is-wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+/* Answered in an earlier round (not yet this round): outlined, so the whole chapter's history shows. */
+.qlist-row.was-right, .qstrip-dot.was-right { border-color: var(--good); color: var(--good); }
+.qlist-row.was-wrong, .qstrip-dot.was-wrong { border-color: var(--bad); color: var(--bad); }
+.qlist-row.was-right .qlist-mark, .qlist-row.was-wrong .qlist-mark { opacity: .7; }
+.panel-legend { margin: -4px 8px 8px; font-size: 11px; color: var(--muted); }
 .qlist-row.is-current { border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-soft); }
 
 .area-row {

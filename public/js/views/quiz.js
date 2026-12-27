@@ -7,9 +7,9 @@
 
 import { displayNumber } from '../data.js';
 import { h } from '../dom.js';
-import { currentId, currentResult, isCurrentAnswered, isLastQuestion, resultFor, tally, validOrder, withOrder } from '../session.js';
+import { currentId, currentResult, isCurrentAnswered, isLastQuestion, resultFor, tally } from '../session.js';
 import { describeOutcome } from '../srs.js';
-import { isTrueFalse, percent, plural, shuffledIndexes } from '../util.js';
+import { percent, plural } from '../util.js';
 
 const AUTO_ADVANCE_MS = 1100;
 // A tap that comes right after the tap that changed the screen was not meant for what is there
@@ -39,6 +39,26 @@ function statusOf(session, id) {
 }
 
 const STATUS_WORD = { right: 'right', wrong: 'wrong', open: 'not answered' };
+const PAST_WORD = { right: 'right last time', wrong: 'wrong last time' };
+
+/** The question's saved result from earlier rounds: 'right' | 'wrong' | null (never answered). */
+function pastOf(progress, id) {
+  const state = progress[id];
+  if (!state || !state.seen) return null;
+  return state.in_mistakes ? 'wrong' : 'right';
+}
+
+/** Classes, label and mark for a question in the list or strip: this round's answer, else its past result. */
+function trackerLook(session, progress, id, index) {
+  const status = statusOf(session, id);
+  const past = status === 'open' ? pastOf(progress, id) : null;
+  let classes = 'is-' + status;
+  if (past) classes += ' was-' + past;
+  if (index === session.pos) classes += ' is-current';
+  const word = past ? 'not answered this round, ' + PAST_WORD[past] : STATUS_WORD[status];
+  const mark = status !== 'open' ? STATUS_MARK[status] : past ? STATUS_MARK[past] : '';
+  return { classes: classes, label: 'Question ' + (index + 1) + ', ' + word, mark: mark };
+}
 const STATUS_MARK = { right: '✓', wrong: '✗', open: '' };
 
 /**
@@ -127,15 +147,9 @@ export function quizView(ctx) {
     return { redirect: '#/' };
   }
 
-  // Options are shuffled every time a question is shown; the order is saved so a reload matches.
-  // True/False questions always read True, then False.
-  let order = validOrder(session, question.options.length);
-  if (isTrueFalse(question)) order = [0, 1];
-  if (!order) {
-    order = shuffledIndexes(question.options.length);
-    session = withOrder(session, order);
-    ctx.saveSession(session);
-  }
+  // Options always appear in the bank's own order (which already spreads the answer over A-D),
+  // so a question looks the same every time: going back, reloading or practising again.
+  const order = question.options.map((option, index) => index);
 
   let answered = false;
   let advanced = false;
@@ -168,19 +182,20 @@ export function quizView(ctx) {
     ctx.goToQuestion(index);
   }
 
+  const progress = ctx.progress();
   const listRows = session.ids.map((id, index) => {
-    const status = statusOf(session, id);
+    const look = trackerLook(session, progress, id, index);
     return h(
       'button',
       {
         type: 'button',
-        class: 'qlist-row is-' + status + (index === session.pos ? ' is-current' : ''),
+        class: 'qlist-row ' + look.classes,
         'aria-current': index === session.pos ? 'true' : null,
-        'aria-label': 'Question ' + (index + 1) + ', ' + STATUS_WORD[status],
+        'aria-label': look.label,
         onclick: () => jump(index),
       },
       h('span', { class: 'qlist-num', 'aria-hidden': 'true', text: String(index + 1) }),
-      h('span', { class: 'qlist-mark', 'aria-hidden': 'true', text: STATUS_MARK[status] })
+      h('span', { class: 'qlist-mark', 'aria-hidden': 'true', text: look.mark })
     );
   });
   const listBox = h('div', { class: 'qlist-items' }, listRows);
@@ -189,16 +204,17 @@ export function quizView(ctx) {
     'aside',
     { class: 'qlist panel', 'aria-label': 'Questions in this round' },
     h('div', { class: 'panel-title' }, h('span', { text: 'Questions' }), listCount),
+    h('p', { class: 'panel-legend' }, 'Filled: this round · outlined: last time'),
     listBox
   );
 
   const stripDots = session.ids.map((id, index) => {
-    const status = statusOf(session, id);
+    const look = trackerLook(session, progress, id, index);
     return h('button', {
       type: 'button',
-      class: 'qstrip-dot is-' + status + (index === session.pos ? ' is-current' : ''),
+      class: 'qstrip-dot ' + look.classes,
       'aria-current': index === session.pos ? 'true' : null,
-      'aria-label': 'Question ' + (index + 1) + ', ' + STATUS_WORD[status],
+      'aria-label': look.label,
       text: String(index + 1),
       onclick: () => jump(index),
     });
@@ -277,7 +293,7 @@ export function quizView(ctx) {
     const latest = ctx.session();
     const status = correct ? 'right' : 'wrong';
     for (const element of [listRows[session.pos], stripDots[session.pos]]) {
-      element.classList.remove('is-open');
+      element.classList.remove('is-open', 'was-right', 'was-wrong');
       element.classList.add('is-' + status);
       element.setAttribute('aria-label', 'Question ' + (session.pos + 1) + ', ' + STATUS_WORD[status]);
     }

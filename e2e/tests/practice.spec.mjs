@@ -120,23 +120,27 @@ test('"Practice new" asks every unanswered question in the chapter once; restart
   await expect(page.locator('.btn[data-kind="all"] .n')).toHaveText(String(chapter.questions.length));
 });
 
-test('options are shuffled each time a question is shown', async ({ page }) => {
+test('options always appear in the same (bank) order: every start, after going back, after a reload', async ({ page }) => {
   await openApp(page);
   const bank = await loadBank(page);
   const chapter = firstChapter(bank);
-  const orders = new Set();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 3; i++) {
     await page.goto('/' + chapterHash(chapter));
     await expectView(page, 'chapter');
     await page.getByRole('button', { name: /Practice all/ }).click();
     const shown = await readQuiz(page);
     expect(shown.id).toBe(chapter.questions[0].id);
-    expect([...shown.options].sort()).toEqual([...chapter.questions[0].options].sort());
-    orders.add(shown.options.join('|'));
+    expect(shown.options).toEqual(chapter.questions[0].options);
     await page.getByRole('button', { name: 'End session' }).click();
     await expectView(page, 'home');
   }
-  expect(orders.size, 'six starts of the same question gave more than one option order').toBeGreaterThan(1);
+  await page.goto('/' + chapterHash(chapter));
+  await page.getByRole('button', { name: /Practice all/ }).click();
+  await page.locator('.qnav-next').click();
+  await page.locator('.qnav-prev').click();
+  expect((await readQuiz(page)).options, 'same order after going back').toEqual(chapter.questions[0].options);
+  await page.reload();
+  expect((await readQuiz(page)).options, 'same order after a reload').toEqual(chapter.questions[0].options);
 });
 
 test('ending early shows results for what was answered; nothing answered just goes home', async ({ page, api }) => {

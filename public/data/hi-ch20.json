@@ -163,6 +163,279 @@
       "explain": "Each side sends a FIN and the other side ACKs it: four packets in total."
     },
     {
+      "id": "h20-101",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which layer handles IP addressing and routing?",
+      "options": [
+        "Network (Layer 3)",
+        "Transport (Layer 4)",
+        "Application (Layer 7)",
+        "Physical (Layer 1)"
+      ],
+      "answer": 0,
+      "explain": "IP sits at Layer 3 and moves packets between networks by address.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-102",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which of these is an application-layer (Layer 7) protocol?",
+      "options": [
+        "TCP",
+        "IP",
+        "ICMP",
+        "HTTP"
+      ],
+      "answer": 3,
+      "explain": "HTTP is Layer 7, like DNS and WebSockets; TCP is Layer 4; IP and ICMP are Layer 3.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-103",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Why does the layered network model help app developers?",
+      "options": [
+        "Makes packets smaller",
+        "Removes the need for IP",
+        "Hides lower-level details",
+        "Guarantees delivery"
+      ],
+      "answer": 2,
+      "explain": "Each layer builds on the one below, so you use HTTP without caring about voltages or routing."
+    },
+    {
+      "id": "h20-104",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which protocol turns a domain name into an IP address?",
+      "options": [
+        "TCP",
+        "HTTP",
+        "UDP",
+        "DNS"
+      ],
+      "answer": 3,
+      "explain": "DNS resolution is the first step of a web request: name in, IP address out.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-105",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "What is the usual order of a simple web request?",
+      "options": [
+        "DNS, handshake, HTTP, teardown",
+        "Handshake, DNS, HTTP, teardown",
+        "DNS, HTTP, handshake, teardown",
+        "HTTP, DNS, handshake, teardown"
+      ],
+      "answer": 0,
+      "explain": "Find the IP, open the TCP connection, send the request and get the reply, then close the connection."
+    },
+    {
+      "id": "h20-106",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "When does the client send its HTTP GET?",
+      "options": [
+        "Before the DNS lookup",
+        "During TCP teardown",
+        "Before the SYN-ACK",
+        "After the TCP handshake"
+      ],
+      "answer": 3,
+      "explain": "HTTP data only flows once the three-way handshake has opened the connection."
+    },
+    {
+      "id": "h20-107",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which packet starts closing a TCP connection?",
+      "options": [
+        "SYN",
+        "FIN",
+        "SYN-ACK",
+        "GET"
+      ],
+      "answer": 1,
+      "explain": "A FIN says \"I am done sending\"; the other side ACKs it and sends its own FIN."
+    },
+    {
+      "id": "h20-108",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "During TCP teardown, how many FIN packets are sent in total?",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "4"
+      ],
+      "answer": 0,
+      "explain": "Each side sends one FIN and ACKs the other side's FIN: 2 FINs and 2 ACKs."
+    },
+    {
+      "id": "h20-109",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Why does opening a new TCP connection per request add delay?",
+      "options": [
+        "Extra round trips first",
+        "Packets get reordered",
+        "DNS is skipped",
+        "HTTP must switch to UDP"
+      ],
+      "answer": 0,
+      "explain": "The handshake costs round trips before any application data can be sent."
+    },
+    {
+      "id": "h20-110",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which transport fits live video, where losing a few packets is fine?",
+      "options": [
+        "TCP",
+        "DNS",
+        "HTTP",
+        "UDP"
+      ],
+      "answer": 3,
+      "explain": "UDP skips setup and retransmits, so it is fast; an occasional lost frame does not matter."
+    },
+    {
+      "id": "h20-111",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which transport protocol do WebSockets run on?",
+      "options": [
+        "UDP",
+        "DNS",
+        "IP only",
+        "TCP"
+      ],
+      "answer": 3,
+      "explain": "WebSockets start as an HTTP request over TCP and keep using that TCP connection."
+    },
+    {
+      "id": "h20-112",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "What does TCP add on top of IP?",
+      "options": [
+        "Domain name lookup",
+        "URL-based routing",
+        "Reliable, ordered delivery",
+        "Packet broadcast"
+      ],
+      "answer": 2,
+      "explain": "IP is best effort; TCP retransmits lost data and puts it back in order."
+    },
+    {
+      "id": "h20-113",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "In the TCP handshake, which side sends the SYN-ACK?",
+      "options": [
+        "The client",
+        "The server",
+        "The DNS resolver",
+        "A router on the path"
+      ],
+      "answer": 1,
+      "explain": "The client sends SYN, the server answers SYN-ACK, and the client finishes with ACK."
+    },
+    {
+      "id": "h20-114",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Which transport suits a payment API that needs every byte in order?",
+      "options": [
+        "UDP",
+        "Raw IP packets",
+        "TCP",
+        "Multicast"
+      ],
+      "answer": 2,
+      "explain": "TCP guarantees correct, in-order delivery; UDP and raw IP do not."
+    },
+    {
+      "id": "h20-115",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "At which layer does WebRTC sit?",
+      "options": [
+        "Transport (Layer 4)",
+        "Network (Layer 3)",
+        "Application (Layer 7)",
+        "Physical (Layer 1)"
+      ],
+      "answer": 2,
+      "explain": "WebRTC is listed with HTTP, DNS and WebSockets as an application protocol."
+    },
+    {
+      "id": "h20-116",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "Both the client and the server must keep state for an open TCP connection.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A TCP connection is state on both ends, which costs memory and resources."
+    },
+    {
+      "id": "h20-117",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "DNS is a transport-layer protocol, like TCP.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "DNS is an application-layer (Layer 7) protocol; TCP and UDP are the transport layer."
+    },
+    {
+      "id": "h20-118",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "An app using HTTP over TCP does not have to resend lost packets itself.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "TCP handles retransmits and ordering below HTTP, so the app never sees lost packets."
+    },
+    {
+      "id": "h20-119",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "UDP tells the sender when a packet is lost.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "UDP has no acks or retries, so lost packets vanish silently. TCP is the one that detects and resends them."
+    },
+    {
+      "id": "h20-120",
+      "topic": "Networking",
+      "area": "Networking 101",
+      "q": "The HTTP response comes back over the same TCP connection as the request.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The request and response share the open connection; teardown only happens after the response."
+    },
+    {
       "id": "h20-11",
       "topic": "Load Balancers",
       "area": "L4 vs L7 Load Balancers",
@@ -228,6 +501,280 @@
       ],
       "answer": 0,
       "explain": "All traffic in that TCP session goes to the same backend."
+    },
+    {
+      "id": "h20-121",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "At which layer does an L4 load balancer work?",
+      "options": [
+        "Application (HTTP)",
+        "Network (IP)",
+        "Physical (cables)",
+        "Transport layer"
+      ],
+      "answer": 3,
+      "explain": "L4 balancers work with TCP/UDP connections, not with HTTP content.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-122",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "What does an L4 load balancer use to pick a server?",
+      "options": [
+        "URL paths",
+        "Cookie values",
+        "HTTP headers",
+        "IPs and ports"
+      ],
+      "answer": 3,
+      "explain": "It sees only network info, never the request content.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-123",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Why are L4 load balancers fast?",
+      "options": [
+        "They cache responses",
+        "Minimal inspection",
+        "They compress traffic",
+        "They skip TCP"
+      ],
+      "answer": 1,
+      "explain": "They don't read the request content, so each packet costs little work."
+    },
+    {
+      "id": "h20-124",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Through an L4 balancer, who handles later requests on the same TCP connection?",
+      "options": [
+        "A random server each time",
+        "The same server",
+        "The least-loaded server",
+        "The DNS server"
+      ],
+      "answer": 1,
+      "explain": "The whole TCP session is pinned to the backend it first reached."
+    },
+    {
+      "id": "h20-125",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "When is an L4 load balancer the typical pick?",
+      "options": [
+        "Routing by URL path",
+        "Sticky sessions by cookie",
+        "Rewriting headers",
+        "Raw performance matters most"
+      ],
+      "answer": 3,
+      "explain": "L4 trades features for speed; the other options need L7."
+    },
+    {
+      "id": "h20-126",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "You want /api to reach API servers and other paths to web servers. Which balancer?",
+      "options": [
+        "Layer 4",
+        "Layer 7",
+        "DNS round-robin",
+        "None needed"
+      ],
+      "answer": 1,
+      "explain": "Only an L7 balancer reads the URL path to route on it.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-127",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "An L7 balancer routing by URL path works much like what?",
+      "options": [
+        "A CDN",
+        "An API gateway",
+        "A message queue",
+        "A read replica"
+      ],
+      "answer": 1,
+      "explain": "Sending different paths to different services is what an API gateway does."
+    },
+    {
+      "id": "h20-128",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "How can an L7 balancer keep a user on the same server?",
+      "options": [
+        "Route by a cookie",
+        "Switch to UDP",
+        "Read the IP TTL",
+        "Turn off keep-alive"
+      ],
+      "answer": 0,
+      "explain": "L7 reads cookies, so it can send every request from one user to one server."
+    },
+    {
+      "id": "h20-129",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Why does an L7 balancer use more CPU than an L4 one?",
+      "options": [
+        "It runs DNS lookups",
+        "It encrypts the database",
+        "It inspects request content",
+        "It opens UDP ports"
+      ],
+      "answer": 2,
+      "explain": "Parsing HTTP for every request is extra work that L4 skips."
+    },
+    {
+      "id": "h20-130",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Your app uses REST and long polling, no WebSockets. Which balancer usually fits?",
+      "options": [
+        "Layer 4",
+        "A Layer 3 router",
+        "No balancer",
+        "Layer 7"
+      ],
+      "answer": 3,
+      "explain": "L7 gives more flexibility for HTTP-based traffic such as long polling."
+    },
+    {
+      "id": "h20-131",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "What is the main job of a load balancer?",
+      "options": [
+        "Turn names into IPs",
+        "Spread load, survive failures",
+        "Store user sessions",
+        "Encrypt the database"
+      ],
+      "answer": 1,
+      "explain": "It spreads requests over many servers for even load and high availability.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-132",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Which list describes an L7 load balancer?",
+      "options": [
+        "Content routing, more CPU",
+        "Minimal inspection, fastest",
+        "Sees only IPs and ports",
+        "No HTTP awareness"
+      ],
+      "answer": 0,
+      "explain": "L7 reads URLs, headers and cookies, which costs more CPU."
+    },
+    {
+      "id": "h20-133",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Which kind of interview topic most often raises the L4 vs L7 choice?",
+      "options": [
+        "Database indexing",
+        "Blob storage",
+        "Password hashing",
+        "Real-time updates"
+      ],
+      "answer": 3,
+      "explain": "Persistent connections like WebSockets make the balancer type matter."
+    },
+    {
+      "id": "h20-134",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Which traffic is an L7 balancer best suited for?",
+      "options": [
+        "HTTP requests",
+        "Raw UDP streams",
+        "Custom binary TCP",
+        "ICMP pings"
+      ],
+      "answer": 0,
+      "explain": "L7 balancers understand HTTP; other protocols are L4 territory."
+    },
+    {
+      "id": "h20-135",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Behind an L7 balancer, what role does the balancer-to-server TCP connection play?",
+      "options": [
+        "Pins the client to one server",
+        "Just carries forwarded requests",
+        "Skips the TCP handshake",
+        "Runs DNS for the client"
+      ],
+      "answer": 1,
+      "explain": "An L7 balancer ends the client's connection; its own connection to the server is just a pipe for forwarded HTTP requests."
+    },
+    {
+      "id": "h20-136",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Some L7 load balancers can also handle WebSocket connections.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Some L7 balancers support WebSockets, though L4 is generally the better fit."
+    },
+    {
+      "id": "h20-137",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "L7 load balancers are usually faster than L4 because they understand HTTP.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Reading HTTP costs CPU; L4 is faster because it inspects less."
+    },
+    {
+      "id": "h20-138",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "Behind an L7 balancer, two HTTP requests from one client can reach different servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "L7 routes each request on its own, unless you add stickiness such as a cookie."
+    },
+    {
+      "id": "h20-139",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "With an L7 load balancer you never need to think about persistent connections.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "If you need a lasting connection to one server, the connection-level reality still matters."
+    },
+    {
+      "id": "h20-140",
+      "topic": "Load Balancers",
+      "area": "L4 vs L7 Load Balancers",
+      "q": "L4 load balancers can balance both TCP and UDP traffic.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "They work at the transport layer, which covers TCP and UDP."
     },
     {
       "id": "h20-16",
@@ -341,6 +888,280 @@
       "explain": "Polling repeats requests even when nothing changed, so it uses more bandwidth."
     },
     {
+      "id": "h20-141",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Many products are fine with updates roughly how often?",
+      "options": [
+        "Every 2-5 ms",
+        "Every 2-5 seconds",
+        "Once a day",
+        "Every 10-20 minutes"
+      ],
+      "answer": 1,
+      "explain": "If a few seconds of delay is fine, plain polling is often enough.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-142",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Before settling on polling in an interview, what should you do?",
+      "options": [
+        "Check it's acceptable",
+        "Add Kafka",
+        "Benchmark UDP",
+        "Ignore latency"
+      ],
+      "answer": 0,
+      "explain": "Propose it first; if a live protocol is expected, better to learn that early."
+    },
+    {
+      "id": "h20-143",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "An interviewer says your polling is too slow. What should you be ready to justify?",
+      "options": [
+        "Your chosen interval",
+        "Your database schema",
+        "Your DNS provider",
+        "Your UDP port"
+      ],
+      "answer": 0,
+      "explain": "Explain why the polling frequency you picked is good enough for the product."
+    },
+    {
+      "id": "h20-144",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "What does the server return on each simple poll?",
+      "options": [
+        "An endless stream",
+        "Nothing until a change",
+        "The current state",
+        "A protocol upgrade"
+      ],
+      "answer": 2,
+      "explain": "It answers right away with what it has; waiting for a change is long polling.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-145",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "10,000 clients each poll every 2 seconds. About how many requests per second?",
+      "options": [
+        "20,000",
+        "2,000",
+        "10,000",
+        "5,000"
+      ],
+      "answer": 3,
+      "explain": "10,000 clients / 2 s = 5,000 requests per second, even when nothing changed."
+    },
+    {
+      "id": "h20-146",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "You cut the polling interval from 5 s to 1 s. What happens to request load?",
+      "options": [
+        "About 5x higher",
+        "About 5x lower",
+        "No change",
+        "About 2x higher"
+      ],
+      "answer": 0,
+      "explain": "Each client now polls 5 times as often, so the server sees 5 times the requests."
+    },
+    {
+      "id": "h20-147",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "What are the two most common objections to polling?",
+      "options": [
+        "Too complex, stateful",
+        "Needs special infra",
+        "Too slow, wasteful",
+        "Breaks HTTP caching"
+      ],
+      "answer": 2,
+      "explain": "Be ready to defend your interval and explain how you cut overhead."
+    },
+    {
+      "id": "h20-148",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Why does it help that polling is stateless?",
+      "options": [
+        "Latency drops to zero",
+        "Servers can push",
+        "Fewer requests are sent",
+        "Any server can answer"
+      ],
+      "answer": 3,
+      "explain": "No server keeps per-client state, so the load balancer can send polls anywhere."
+    },
+    {
+      "id": "h20-149",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Which framing suits proposing polling in an interview?",
+      "options": [
+        "Polling is always enough",
+        "Start simple, upgrade later",
+        "Real-time is never needed",
+        "WebSockets are too hard"
+      ],
+      "answer": 1,
+      "explain": "Say why polling is enough now and leave a path to something richer."
+    },
+    {
+      "id": "h20-150",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Which approach fits a score widget where 5 s of lag is fine?",
+      "options": [
+        "WebRTC",
+        "UDP multicast",
+        "Simple polling",
+        "Raw TCP sockets"
+      ],
+      "answer": 2,
+      "explain": "A few seconds of lag is fine, so the simplest method wins.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-151",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Which polling drawback grows as the number of clients grows?",
+      "options": [
+        "Code complexity",
+        "Server load from requests",
+        "Need for a STUN server",
+        "Message ordering"
+      ],
+      "answer": 1,
+      "explain": "Every client polls on its own timer, so load scales with client count."
+    },
+    {
+      "id": "h20-152",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Why does simple polling waste bandwidth?",
+      "options": [
+        "Responses are streamed",
+        "Many polls bring no news",
+        "It runs over UDP",
+        "Headers get compressed"
+      ],
+      "answer": 1,
+      "explain": "Clients keep asking even when nothing has changed."
+    },
+    {
+      "id": "h20-153",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Which need rules out simple polling?",
+      "options": [
+        "A short update window",
+        "Updates every few seconds",
+        "Very low-latency updates",
+        "Rare changes"
+      ],
+      "answer": 2,
+      "explain": "Polling adds up to a full interval of delay, too slow for true real-time."
+    },
+    {
+      "id": "h20-154",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Which method is the baseline that others are compared against?",
+      "options": [
+        "WebRTC",
+        "Server-Sent Events",
+        "Simple polling",
+        "WebSockets"
+      ],
+      "answer": 2,
+      "explain": "Polling is the simplest option and the contrast for every other method."
+    },
+    {
+      "id": "h20-155",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "You halve the polling interval from 4 s to 2 s. How much does the worst-case wait drop?",
+      "options": [
+        "About 4 s",
+        "About 2 s",
+        "About 1 s",
+        "Not at all"
+      ],
+      "answer": 1,
+      "explain": "Worst case is about one interval plus request time, so it falls from ~4 s to ~2 s."
+    },
+    {
+      "id": "h20-156",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Simple polling counts as true real-time delivery.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Updates wait until the next poll, so polling is not truly real-time.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-157",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "A simple polling design you can finish beats a complex real-time design you cannot.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A less-than-perfect working solution is better than failing to build a complex one."
+    },
+    {
+      "id": "h20-158",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "With a fixed polling interval, the update rate is capped by that interval.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A client can learn of changes at most once per poll."
+    },
+    {
+      "id": "h20-159",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "A longer polling interval lowers server load but raises latency.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Fewer requests means less load, but updates wait longer to be seen."
+    },
+    {
+      "id": "h20-160",
+      "topic": "Polling",
+      "area": "Simple Polling",
+      "q": "Simple polling needs sticky sessions so each client hits the same server.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Polling is stateless; any server can answer any poll."
+    },
+    {
       "id": "h20-24",
       "topic": "Long Polling",
       "area": "Long Polling",
@@ -448,6 +1269,280 @@
       ],
       "answer": 1,
       "explain": "Requests hang open for a long time, which makes monitoring harder."
+    },
+    {
+      "id": "h20-161",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "How does the server treat a long-poll request?",
+      "options": [
+        "Holds it until data arrives",
+        "Answers at once with state",
+        "Upgrades it to WebSocket",
+        "Streams events forever"
+      ],
+      "answer": 0,
+      "explain": "The server waits to respond until it has something new.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-162",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "What does long polling build on?",
+      "options": [
+        "UDP",
+        "WebRTC",
+        "A custom TCP protocol",
+        "Standard HTTP"
+      ],
+      "answer": 3,
+      "explain": "It is ordinary HTTP with slow responses, so it works wherever HTTP does.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-163",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "To the client, a long poll looks like what?",
+      "options": [
+        "A UDP stream",
+        "A WebSocket",
+        "A slow request",
+        "A cron job"
+      ],
+      "answer": 2,
+      "explain": "It is as if the server just takes a long time to process the request."
+    },
+    {
+      "id": "h20-164",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "What does long polling improve over simple polling?",
+      "options": [
+        "Two-way messaging",
+        "Updates arrive sooner",
+        "Peer-to-peer links",
+        "No HTTP needed"
+      ],
+      "answer": 1,
+      "explain": "The response goes out as soon as data exists instead of at the next timer tick.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-165",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "A long-poll request fails with a network error. What should the client do?",
+      "options": [
+        "Retry in a tight loop",
+        "Give up for good",
+        "Switch to UDP",
+        "Wait briefly, then retry"
+      ],
+      "answer": 3,
+      "explain": "A short pause before retrying avoids hammering a struggling server."
+    },
+    {
+      "id": "h20-166",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Long polls are held 30 s, and nothing changes for 2 minutes. About how many requests does one client make?",
+      "options": [
+        "About 120",
+        "About 4",
+        "Just 1",
+        "None"
+      ],
+      "answer": 1,
+      "explain": "Each poll returns empty after 30 s and the client asks again at once: 120 s / 30 s = about 4 requests."
+    },
+    {
+      "id": "h20-167",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "One-way latency is 50 ms; two updates come 10 ms apart. Worst case, when does the second reach the client?",
+      "options": [
+        "About 140 ms after",
+        "About 50 ms after",
+        "About 100 ms after",
+        "About 190 ms after"
+      ],
+      "answer": 0,
+      "explain": "First reply lands at 50 ms; new request reaches the server at 100 ms, reply lands at 150 ms: 140 ms after the update."
+    },
+    {
+      "id": "h20-168",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Which browser limit hurts long polling?",
+      "options": [
+        "Max URL length",
+        "Connections per domain",
+        "Cookie size",
+        "JavaScript memory"
+      ],
+      "answer": 1,
+      "explain": "Browsers cap concurrent connections per domain, so only a few long polls fit."
+    },
+    {
+      "id": "h20-169",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "When is long polling a good choice?",
+      "options": [
+        "Frequent two-way messages",
+        "Video calls",
+        "Peer-to-peer file transfer",
+        "Rare updates, simple setup"
+      ],
+      "answer": 3,
+      "explain": "It suits infrequent updates when you want a simple solution."
+    },
+    {
+      "id": "h20-170",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Simple polling is too slow for your product. What is the easy next step?",
+      "options": [
+        "WebRTC",
+        "Custom UDP",
+        "Long polling",
+        "Sharding the database"
+      ],
+      "answer": 2,
+      "explain": "Long polling cuts latency with little extra complexity.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-171",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "What is a common long-poll hold time?",
+      "options": [
+        "15-30 ms",
+        "15-30 seconds",
+        "10-20 minutes",
+        "1-2 hours"
+      ],
+      "answer": 1,
+      "explain": "15-30 s avoids most timeout trouble along the request path."
+    },
+    {
+      "id": "h20-172",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Even with long polling, what must you still specify?",
+      "options": [
+        "The hold time",
+        "A STUN server",
+        "A pub/sub topic",
+        "A UDP port"
+      ],
+      "answer": 0,
+      "explain": "Be specific about the hold time so every hop is set up for it."
+    },
+    {
+      "id": "h20-173",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Which resource does a held long poll tie up on the server?",
+      "options": [
+        "A database lock",
+        "An open connection",
+        "A disk file",
+        "A UDP port"
+      ],
+      "answer": 1,
+      "explain": "Each waiting client holds a connection, which adds up with many clients."
+    },
+    {
+      "id": "h20-174",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "A file export takes about 20 seconds and finishes once. How should the page learn it is done?",
+      "options": [
+        "Long polling",
+        "WebRTC",
+        "Polling every 100 ms",
+        "UDP broadcast"
+      ],
+      "answer": 0,
+      "explain": "Long polling returns the moment one long job finishes, with plain HTTP."
+    },
+    {
+      "id": "h20-175",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Why does long polling send fewer empty replies than simple polling?",
+      "options": [
+        "The server waits for data",
+        "Clients poll faster",
+        "It runs over UDP",
+        "Replies are cached"
+      ],
+      "answer": 0,
+      "explain": "Instead of answering \"nothing new\" every few seconds, the server holds the request."
+    },
+    {
+      "id": "h20-176",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Long polling carries more HTTP overhead than a single streamed response.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each update ends the request, so a new request with headers follows every update."
+    },
+    {
+      "id": "h20-177",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Long polling can be built with ordinary fetch calls in a loop.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The client just repeats normal HTTP requests; no special library is needed."
+    },
+    {
+      "id": "h20-178",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "In long polling, the server sends many updates on one response before closing it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The server answers once and finishes the request; streaming many events is SSE."
+    },
+    {
+      "id": "h20-179",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Load balancer timeouts must be longer than the long-poll hold time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Otherwise the balancer cuts the request before the server replies."
+    },
+    {
+      "id": "h20-180",
+      "topic": "Long Polling",
+      "area": "Long Polling",
+      "q": "Long polling has lower latency than WebSockets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Long polling has higher latency; each update costs a fresh request before the next."
     },
     {
       "id": "h20-32",
@@ -572,6 +1667,280 @@
       ],
       "answer": 1,
       "explain": "SSE has no polling interval; the server pushes when data is ready."
+    },
+    {
+      "id": "h20-181",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "SSE is built on top of which protocol?",
+      "options": [
+        "UDP",
+        "WebRTC",
+        "Plain HTTP",
+        "A custom TCP protocol"
+      ],
+      "answer": 2,
+      "explain": "SSE is an ordinary HTTP response that stays open and streams data.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-182",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "SSE is best described as an extension of which technique?",
+      "options": [
+        "Long polling",
+        "WebRTC",
+        "Pub/sub",
+        "Consistent hashing"
+      ],
+      "answer": 0,
+      "explain": "Like long polling, the client holds a request open, but the server can send many pieces on it."
+    },
+    {
+      "id": "h20-183",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "How does an SSE server deliver each new event?",
+      "options": [
+        "Writes a chunk, stays open",
+        "Ends the response each time",
+        "Opens a new request to the client",
+        "Sends a UDP packet"
+      ],
+      "answer": 0,
+      "explain": "The server writes a chunk and keeps the same response open for the next one."
+    },
+    {
+      "id": "h20-184",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Which Content-Type does an SSE response use?",
+      "options": [
+        "text/event-stream",
+        "application/json",
+        "multipart/form-data",
+        "text/html"
+      ],
+      "answer": 0,
+      "explain": "SSE responses are sent as text/event-stream, with each event written as a data: line."
+    },
+    {
+      "id": "h20-185",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Why can a proxy in the middle break SSE?",
+      "options": [
+        "It strips the cookies",
+        "It buffers responses",
+        "It blocks all GET requests",
+        "It reorders the headers"
+      ],
+      "answer": 1,
+      "explain": "Some proxies wait for the response to finish before passing it on, which stalls the stream."
+    },
+    {
+      "id": "h20-186",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "A load balancer buffers an SSE response. What does the client see?",
+      "options": [
+        "Events out of order",
+        "Every event twice",
+        "An instant 404 error",
+        "A stalled stream"
+      ],
+      "answer": 3,
+      "explain": "The buffer holds the events back, so the stream looks stuck. This is hard to debug."
+    },
+    {
+      "id": "h20-187",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Why might one browser struggle to hold many SSE streams to the same domain?",
+      "options": [
+        "Connection limits",
+        "SSE needs WebRTC",
+        "EventSource can't reconnect",
+        "Servers reject GET requests"
+      ],
+      "answer": 0,
+      "explain": "Browsers cap concurrent connections per domain, so only a few long-lived streams fit."
+    },
+    {
+      "id": "h20-188",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Which feature does SSE give you for free in browsers?",
+      "options": [
+        "Two-way messaging",
+        "Peer-to-peer links",
+        "Binary frames",
+        "Auto-reconnect"
+      ],
+      "answer": 3,
+      "explain": "EventSource reconnects on its own if the stream drops.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-189",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Why does SSE make monitoring harder?",
+      "options": [
+        "Requests stay open a long time",
+        "Responses have no status code",
+        "Logs need a TURN server",
+        "Events are always encrypted twice"
+      ],
+      "answer": 0,
+      "explain": "Long-lived requests skew request duration metrics and are harder to track."
+    },
+    {
+      "id": "h20-190",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "A live sports page pushes play-by-play to fans who only read. Which fits best?",
+      "options": [
+        "SSE",
+        "WebRTC",
+        "WebSockets",
+        "Simple polling every minute"
+      ],
+      "answer": 0,
+      "explain": "One-way, fast server push is SSE's sweet spot; WebSockets add needless complexity.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-191",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Why does an SSE endpoint send Cache-Control: no-cache?",
+      "options": [
+        "To allow two-way messages",
+        "So the stream isn't cached",
+        "To speed up DNS",
+        "To compress each event"
+      ],
+      "answer": 1,
+      "explain": "Live events must not be stored and replayed from a cache by browsers or proxies."
+    },
+    {
+      "id": "h20-192",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "To honor a client's last event ID, what must the server keep?",
+      "options": [
+        "Each client's IP address",
+        "A TURN relay",
+        "A polling timer",
+        "Recent events by ID"
+      ],
+      "answer": 3,
+      "explain": "The server replays events after that ID, so it needs recent events stored in order."
+    },
+    {
+      "id": "h20-193",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "What kind of data does an SSE event carry natively?",
+      "options": [
+        "UTF-8 text",
+        "Raw binary frames",
+        "Audio and video tracks",
+        "UDP datagrams"
+      ],
+      "answer": 0,
+      "explain": "SSE events are lines of text; binary needs encoding (e.g. Base64) or WebSockets."
+    },
+    {
+      "id": "h20-194",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "For which kind of role should you know SSE infrastructure details well?",
+      "options": [
+        "Database admin roles",
+        "Data science roles",
+        "Frontend-heavy roles",
+        "Hardware roles"
+      ],
+      "answer": 2,
+      "explain": "Most interviews won't probe SSE infra, but frontend-centric roles may."
+    },
+    {
+      "id": "h20-195",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "An SSE client disconnects. What should the server do?",
+      "options": [
+        "Keep writing to a buffer",
+        "Upgrade to a WebSocket",
+        "Restart the process",
+        "Clean up its listener"
+      ],
+      "answer": 3,
+      "explain": "Remove the client's listener so the server doesn't leak resources."
+    },
+    {
+      "id": "h20-196",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "SSE runs over ordinary HTTP, so it adds little new infrastructure to discuss.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It rides on existing HTTP; the main caveat is that every hop must allow streaming.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-197",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Every proxy and load balancer streams SSE responses correctly by default.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Many buffer responses until they finish, which blocks the stream."
+    },
+    {
+      "id": "h20-198",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "Browser support for SSE is a real problem in modern browsers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Limited support is only an issue for old browsers; modern ones have EventSource built in."
+    },
+    {
+      "id": "h20-199",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "The browser's EventSource API can't set custom request headers like Authorization.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "EventSource only takes a URL (plus a credentials flag), so SSE auth usually rides on cookies."
+    },
+    {
+      "id": "h20-200",
+      "topic": "SSE",
+      "area": "Server-Sent Events",
+      "q": "SSE starts with an HTTP upgrade to a new protocol, like WebSockets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SSE is just a long-lived, normal HTTP response; only WebSockets switch protocols."
     },
     {
       "id": "h20-41",
@@ -738,6 +2107,280 @@
       "explain": "Every piece of infrastructure in the path must support WebSocket connections."
     },
     {
+      "id": "h20-201",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "What does full-duplex mean for WebSockets?",
+      "options": [
+        "Only the server sends",
+        "Both sides send anytime",
+        "Only the client sends",
+        "One message per request"
+      ],
+      "answer": 1,
+      "explain": "Client and server can each send messages whenever they like on one connection.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-202",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "What can a WebSocket message contain?",
+      "options": [
+        "Any bytes at all",
+        "Only JSON",
+        "Only HTML pages",
+        "Only audio and video"
+      ],
+      "answer": 0,
+      "explain": "Messages are opaque blobs, so strings, JSON or Protobufs all work."
+    },
+    {
+      "id": "h20-203",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "A WebSocket is best thought of as what?",
+      "options": [
+        "A cached HTTP GET",
+        "A browser-friendly TCP link",
+        "A message queue",
+        "A DNS lookup"
+      ],
+      "answer": 1,
+      "explain": "It behaves like a raw TCP connection, with an HTTP handshake that browsers handle easily."
+    },
+    {
+      "id": "h20-204",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "WebSockets work at home but fail on an office network. Likely cause?",
+      "options": [
+        "The browser is too new",
+        "The server's disk is full",
+        "A short DNS TTL",
+        "A proxy that blocks them"
+      ],
+      "answer": 3,
+      "explain": "Every hop must support WebSockets; corporate proxies often don't."
+    },
+    {
+      "id": "h20-205",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Why is WebSocket support on L7 load balancers spotty?",
+      "options": [
+        "They can't read headers",
+        "No same-TCP guarantee",
+        "They only speak UDP",
+        "They can't do TLS"
+      ],
+      "answer": 1,
+      "explain": "L7 balancers don't promise the same TCP connection per request, but WebSockets need one."
+    },
+    {
+      "id": "h20-206",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Which load balancing strategy helps uneven WebSocket load?",
+      "options": [
+        "Plain round robin",
+        "Least connections",
+        "Random choice",
+        "Hashing the URL path"
+      ],
+      "answer": 1,
+      "explain": "Sending new connections to the least busy server reduces hotspots."
+    },
+    {
+      "id": "h20-207",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "How long does a WebSocket connection stay open?",
+      "options": [
+        "For a single request",
+        "Exactly 30 seconds",
+        "Until closed",
+        "Until the next poll"
+      ],
+      "answer": 2,
+      "explain": "It's persistent until explicitly closed or broken.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-208",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Which job must WebSocket clients code themselves that EventSource does for SSE?",
+      "options": [
+        "Reconnecting",
+        "Parsing JSON",
+        "Opening TCP",
+        "Sending cookies"
+      ],
+      "answer": 0,
+      "explain": "The WebSocket API has no auto-reconnect, so you write the retry logic."
+    },
+    {
+      "id": "h20-209",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "A WebSocket client reconnects after a short drop. What must the design handle?",
+      "options": [
+        "Expired DNS records",
+        "A new TCP port number",
+        "Rewriting its cookies",
+        "Updates it missed"
+      ],
+      "answer": 3,
+      "explain": "Messages sent during the gap are lost unless the client can catch up."
+    },
+    {
+      "id": "h20-210",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Why is it good that a WebSocket gateway service rarely changes?",
+      "options": [
+        "It needs no servers",
+        "It never holds state",
+        "Fewer dropped connections",
+        "It skips the load balancer"
+      ],
+      "answer": 2,
+      "explain": "Every deploy churns connections, so a stable gateway keeps them alive longer."
+    },
+    {
+      "id": "h20-211",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Which is a real downside of WebSockets?",
+      "options": [
+        "Can't send binary data",
+        "No browser support",
+        "One-way only",
+        "Stateful connections"
+      ],
+      "answer": 3,
+      "explain": "Long-lived state makes load balancing and scaling harder.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-212",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "What do strong senior candidates stress when designing with WebSockets?",
+      "options": [
+        "Choosing JSON over XML",
+        "Picking a CSS framework",
+        "Limiting state spread",
+        "Adding more indexes"
+      ],
+      "answer": 2,
+      "explain": "Keeping connection state in one place lets the rest of the system stay stateless."
+    },
+    {
+      "id": "h20-213",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "A trading app streams prices and users place frequent orders. Which fits?",
+      "options": [
+        "WebSockets",
+        "SSE",
+        "Simple polling",
+        "Long polling"
+      ],
+      "answer": 0,
+      "explain": "Frequent reads and writes both ways is exactly what WebSockets are for."
+    },
+    {
+      "id": "h20-214",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Which URL scheme opens a plain, unencrypted WebSocket?",
+      "options": [
+        "http://",
+        "ftp://",
+        "ws://",
+        "sse://"
+      ],
+      "answer": 2,
+      "explain": "ws:// is plain WebSocket; wss:// is the TLS version.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-215",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "Which HTTP status means the WebSocket upgrade succeeded?",
+      "options": [
+        "200",
+        "301",
+        "204",
+        "101"
+      ],
+      "answer": 3,
+      "explain": "101 Switching Protocols tells the client the connection is now a WebSocket."
+    },
+    {
+      "id": "h20-216",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "A WebSocket keeps using the same TCP connection for its whole life.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "After the upgrade, all messages flow over that one connection until it closes."
+    },
+    {
+      "id": "h20-217",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "wss:// is the TLS-encrypted form of a WebSocket URL.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "ws:// is plain, wss:// runs over TLS, like http:// and https://."
+    },
+    {
+      "id": "h20-218",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "WebSockets have narrow browser support.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Browser support is wide; the harder part is proxies and load balancers in between."
+    },
+    {
+      "id": "h20-219",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "WebSockets are simpler to implement than SSE.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They need special infrastructure and stateful connection handling."
+    },
+    {
+      "id": "h20-220",
+      "topic": "WebSockets",
+      "area": "WebSockets",
+      "q": "A WebSocket server can push to the client without the client asking first.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Once open, either side can send at any time."
+    },
+    {
       "id": "h20-53",
       "topic": "WebRTC",
       "area": "WebRTC",
@@ -835,6 +2478,280 @@
       "explain": "Peers must learn about each other and updates, so signaling is a real-time system too."
     },
     {
+      "id": "h20-221",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Once connected, how does WebRTC data travel?",
+      "options": [
+        "Always through a central server",
+        "Through DNS servers",
+        "Directly between peers",
+        "Through the load balancer"
+      ],
+      "answer": 2,
+      "explain": "After setup, peers talk to each other without an intermediary.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-222",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "What do peers exchange through the signaling server?",
+      "options": [
+        "Video frames",
+        "Connection info",
+        "User passwords",
+        "Database rows"
+      ],
+      "answer": 1,
+      "explain": "Signaling shares addresses (ICE candidates) and session info; the media flows peer to peer."
+    },
+    {
+      "id": "h20-223",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Which technique does STUN use to get through NAT?",
+      "options": [
+        "Sharding",
+        "Long polling",
+        "Hole punching",
+        "Consistent hashing"
+      ],
+      "answer": 2,
+      "explain": "STUN opens ports and shares them via signaling so peers can reach each other."
+    },
+    {
+      "id": "h20-224",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Two peers can't connect directly even with STUN. What's the fallback?",
+      "options": [
+        "Signaling server streams video",
+        "Switch to SSE",
+        "Retry DNS",
+        "A TURN relay"
+      ],
+      "answer": 3,
+      "explain": "TURN bounces traffic through a relay server when a direct path fails."
+    },
+    {
+      "id": "h20-225",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "What is the cost of relaying calls through TURN?",
+      "options": [
+        "Calls lose their audio",
+        "Encryption is turned off",
+        "Your servers carry the traffic",
+        "Peers need SSE"
+      ],
+      "answer": 2,
+      "explain": "Relayed media uses server bandwidth, which P2P was meant to avoid."
+    },
+    {
+      "id": "h20-226",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Why is a WebRTC signaling server usually lightweight?",
+      "options": [
+        "It caches all video",
+        "It runs on each client",
+        "It only uses UDP",
+        "Peers carry the media"
+      ],
+      "answer": 3,
+      "explain": "It only helps peers find and reach each other; the heavy media goes direct."
+    },
+    {
+      "id": "h20-227",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "What is the first step in setting up a WebRTC session?",
+      "options": [
+        "Stream audio and video",
+        "Relay through TURN",
+        "Peer discovery",
+        "Write to the database"
+      ],
+      "answer": 2,
+      "explain": "Peers first discover each other and swap connection info."
+    },
+    {
+      "id": "h20-228",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Which browser call grabs the camera and microphone?",
+      "options": [
+        "EventSource",
+        "fetch",
+        "getUserMedia",
+        "WebSocket"
+      ],
+      "answer": 2,
+      "explain": "navigator.mediaDevices.getUserMedia returns the local media stream."
+    },
+    {
+      "id": "h20-229",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Which browser object represents a WebRTC connection?",
+      "options": [
+        "EventSource",
+        "RTCPeerConnection",
+        "XMLHttpRequest",
+        "WebSocket"
+      ],
+      "answer": 1,
+      "explain": "RTCPeerConnection holds the tracks, offer and answer for a peer link."
+    },
+    {
+      "id": "h20-230",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Which is a WebRTC disadvantage?",
+      "options": [
+        "No audio support",
+        "Higher server costs",
+        "Setup delay",
+        "One-way only"
+      ],
+      "answer": 2,
+      "explain": "Signaling and NAT traversal take time before data can flow."
+    },
+    {
+      "id": "h20-231",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Which feature is a great fit for WebRTC?",
+      "options": [
+        "Live sports scores",
+        "Screen sharing",
+        "A stock ticker",
+        "Email alerts"
+      ],
+      "answer": 1,
+      "explain": "Calls, screen sharing and gaming suit peer-to-peer media; the rest are one-way server push.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-232",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Which is a WebRTC advantage?",
+      "options": [
+        "Simple setup",
+        "No server needed",
+        "Native audio/video",
+        "No NAT issues"
+      ],
+      "answer": 2,
+      "explain": "WebRTC streams audio and video natively; its setup is complex and it still needs signaling and NAT help."
+    },
+    {
+      "id": "h20-233",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Which data structure pairs well with peer-to-peer document editing?",
+      "options": [
+        "CRDTs",
+        "B-trees",
+        "Bloom filters",
+        "Geohashes"
+      ],
+      "answer": 0,
+      "explain": "CRDTs merge edits without a central coordinator, which suits P2P."
+    },
+    {
+      "id": "h20-234",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "A problem says the system must run on Raspberry Pis. What might make sense?",
+      "options": [
+        "Bigger central servers",
+        "A peer-to-peer design",
+        "Simple polling only",
+        "A single database"
+      ],
+      "answer": 1,
+      "explain": "Odd constraints like this can justify P2P, but tread carefully."
+    },
+    {
+      "id": "h20-235",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "Even with peer-to-peer links, what do most designs still need?",
+      "options": [
+        "A TURN relay for every call",
+        "Long polling for media",
+        "No backend at all",
+        "Syncing to a central server"
+      ],
+      "answer": 3,
+      "explain": "Data usually still has to be stored or reported to a central service."
+    },
+    {
+      "id": "h20-236",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "In a WebRTC chat, the signaling server forwards every chat message.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Signaling only sets up connections; messages then go peer to peer."
+    },
+    {
+      "id": "h20-237",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "WebRTC is overkill for most real-time update features.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It shines for calls, screen sharing and games, not ordinary server push.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-238",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "A WebRTC app can skip the signaling server once it has STUN.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Peers still need signaling to find each other and swap connection info; STUN only finds public addresses."
+    },
+    {
+      "id": "h20-239",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "WebRTC can lower latency because data skips the server hop.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Peers send directly, so there's no relay in the middle.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-240",
+      "topic": "WebRTC",
+      "area": "WebRTC",
+      "q": "WebRTC setup is more complex than WebSockets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It adds signaling, STUN/TURN and NAT traversal on top of the peer connection."
+    },
+    {
       "id": "h20-60",
       "topic": "Interview Use",
       "area": "Choosing a Protocol",
@@ -887,6 +2804,279 @@
       ],
       "answer": 1,
       "explain": "SSE rides on HTTP; its needs are less invasive than WebSockets'."
+    },
+    {
+      "id": "h20-241",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Which option may need STUN or TURN servers?",
+      "options": [
+        "WebSockets",
+        "SSE",
+        "WebRTC",
+        "Long polling"
+      ],
+      "answer": 2,
+      "explain": "Only WebRTC connects peers directly, so only it needs help getting through NAT."
+    },
+    {
+      "id": "h20-242",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Which option is the simplest to build?",
+      "options": [
+        "SSE",
+        "Polling",
+        "WebSockets",
+        "WebRTC"
+      ],
+      "answer": 1,
+      "explain": "Polling is plain HTTP requests on a timer, with no special infrastructure.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-243",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "A live comments feed has many readers and occasional posts. Which fits?",
+      "options": [
+        "SSE plus HTTP POST",
+        "WebRTC between viewers",
+        "Simple polling every 30 s",
+        "WebSockets via TURN"
+      ],
+      "answer": 0,
+      "explain": "Push comments with SSE and send the rare new comment as a normal request."
+    },
+    {
+      "id": "h20-244",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "An editor syncs cursors through the server many times a second, both ways. Which fits?",
+      "options": [
+        "WebSockets",
+        "SSE",
+        "Simple polling",
+        "Long polling"
+      ],
+      "answer": 0,
+      "explain": "High-frequency two-way traffic is what WebSockets are for."
+    },
+    {
+      "id": "h20-245",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Of these, which needs the most special infrastructure?",
+      "options": [
+        "WebSockets",
+        "Simple polling",
+        "Long polling",
+        "SSE"
+      ],
+      "answer": 0,
+      "explain": "Every hop must support the upgrade and long-lived connections; the others ride on HTTP."
+    },
+    {
+      "id": "h20-246",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Proxies on your path buffer responses and can't stream. Updates must arrive within seconds. Which fits?",
+      "options": [
+        "SSE",
+        "Long polling",
+        "WebRTC",
+        "Hourly simple polling"
+      ],
+      "answer": 1,
+      "explain": "Long polling works anywhere HTTP works; SSE stalls behind buffering proxies."
+    },
+    {
+      "id": "h20-247",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Which pair is hit by per-domain browser connection limits?",
+      "options": [
+        "STUN and TURN",
+        "CRDTs and WebRTC",
+        "DNS and TCP",
+        "Long polling and SSE"
+      ],
+      "answer": 3,
+      "explain": "Both hold requests open, and browsers cap connections per domain."
+    },
+    {
+      "id": "h20-248",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "A burst of updates happens. Which option delivers them slowest?",
+      "options": [
+        "SSE",
+        "WebSockets",
+        "Polling",
+        "WebRTC"
+      ],
+      "answer": 2,
+      "explain": "The client won't see them until its next poll."
+    },
+    {
+      "id": "h20-249",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "You plan simple polling for a real-time feature. What should you do first?",
+      "options": [
+        "Add WebSockets as backup",
+        "Set a 1 ms interval",
+        "Check with the interviewer",
+        "Remove the load balancer"
+      ],
+      "answer": 2,
+      "explain": "Propose it early: if they want WebSockets, SSE or WebRTC, you want to know before you build."
+    },
+    {
+      "id": "h20-250",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Which option sends a fresh HTTP request after every message it receives?",
+      "options": [
+        "Server-Sent Events",
+        "WebSockets",
+        "Long polling",
+        "WebRTC"
+      ],
+      "answer": 2,
+      "explain": "Each long poll ends with one response, so the client must ask again."
+    },
+    {
+      "id": "h20-251",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Polling, SSE, WebSockets and WebRTC are choices for which hop?",
+      "options": [
+        "Server to client",
+        "Source to server",
+        "Database to cache",
+        "Cache to CDN"
+      ],
+      "answer": 0,
+      "explain": "They cover the last hop; getting updates to the right server is a separate problem."
+    },
+    {
+      "id": "h20-252",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Which option never holds a request open waiting for data?",
+      "options": [
+        "Simple polling",
+        "Long polling",
+        "Server-Sent Events",
+        "WebSockets"
+      ],
+      "answer": 0,
+      "explain": "Simple polling gets an answer right away, even if nothing changed."
+    },
+    {
+      "id": "h20-253",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "When nothing changes, which option wastes the most requests?",
+      "options": [
+        "WebRTC",
+        "Simple polling",
+        "WebSockets",
+        "Long polling"
+      ],
+      "answer": 1,
+      "explain": "Polling keeps asking on a timer and mostly gets empty answers.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-254",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Which list goes from simplest to most complex?",
+      "options": [
+        "WebRTC, WebSockets, SSE, Polling",
+        "SSE, Polling, WebRTC, WebSockets",
+        "WebSockets, Polling, SSE, WebRTC",
+        "Polling, SSE, WebSockets, WebRTC"
+      ],
+      "answer": 3,
+      "explain": "Each step adds capability and infrastructure; WebRTC is the heaviest."
+    },
+    {
+      "id": "h20-255",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Which option carries both reads and writes on one persistent connection?",
+      "options": [
+        "WebSockets",
+        "SSE",
+        "Long polling",
+        "Simple polling"
+      ],
+      "answer": 0,
+      "explain": "WebSockets are full-duplex; SSE only pushes from the server."
+    },
+    {
+      "id": "h20-256",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "SSE is a good choice when you only need server-to-client updates.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It's lightweight and fits one-way push well.",
+      "level": "easy"
+    },
+    {
+      "id": "h20-257",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Long polling needs a load balancer that supports WebSockets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Long polling is ordinary HTTP; only timeouts need care."
+    },
+    {
+      "id": "h20-258",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Simple polling needs special load balancer support.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is plain HTTP requests, so standard infrastructure works."
+    },
+    {
+      "id": "h20-259",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Peer-to-peer collaboration with WebRTC rarely comes up in system design interviews.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It can help collaboration, but it's an unusual choice in interviews."
+    },
+    {
+      "id": "h20-260",
+      "topic": "Interview Use",
+      "area": "Choosing a Protocol",
+      "q": "Most interviewers will grill you on SSE infrastructure details.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Most aren't familiar with them and won't ask much; frontend-heavy roles are the exception."
     },
     {
       "id": "h20-64",

@@ -1,6 +1,7 @@
 // Skipping and revisiting questions, the question list with right / wrong marks, and the area tracker.
 import { expect, screenshot, test } from '../helpers/fixtures.mjs';
 import { answer, expectView, loadBank, next, openApp, readQuiz } from '../helpers/app.mjs';
+import { learnedRow, mistakeRow } from '../helpers/seed.mjs';
 
 /** A Hello Interview chapter with areas, its questions in file order, and its area list. */
 async function chapterWithAreas(page, bank, smallest = false) {
@@ -132,4 +133,25 @@ test('the arrow keys skip ahead and go back, answered or not', async ({ page, is
   await page.keyboard.press('ArrowLeft');
   expect(await position(page)).toBe(1);
   await expect(page.locator('.feedback')).toBeVisible();
+});
+
+test('Practice all shows the full overview: past results outlined until answered this round', async ({ page, api }) => {
+  await openApp(page);
+  const bank = await loadBank(page);
+  const chapter = bank.chapters[0];
+  api.seed(learnedRow(chapter.questions[0], Date.now(), 1, 5)); // right last time
+  api.seed(mistakeRow(chapter.questions[1], Date.now())); // wrong last time
+  await page.reload();
+  await page.goto('/#/chapter/' + chapter.book + '/' + chapter.chapter);
+  await expectView(page, 'chapter');
+  await page.getByRole('button', { name: /Practice all/ }).click();
+  expect((await readQuiz(page)).total, 'Practice all includes answered questions').toBe(chapter.questions.length);
+  await expect(page.locator('.qlist-row').nth(0)).toHaveClass(/was-right/);
+  await expect(page.locator('.qlist-row').nth(1)).toHaveClass(/was-wrong/);
+  await expect(page.locator('.qlist-row').nth(2)).not.toHaveClass(/was-/);
+  await expect(page.locator('.qstrip-dot').nth(1)).toHaveClass(/was-wrong/);
+  // Answering this round replaces the past look with this round's result.
+  await answer(page, bank, 'wrong');
+  await expect(page.locator('.qlist-row').nth(0)).toHaveClass(/is-wrong/);
+  await expect(page.locator('.qlist-row').nth(0)).not.toHaveClass(/was-right/);
 });

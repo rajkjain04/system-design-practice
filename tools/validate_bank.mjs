@@ -17,7 +17,7 @@ const MAX_STEM = 320;     // room for a short scenario ("A team does X. What hap
 const MAX_OPTION = 130;   // options may be a full reason or an "X, but Y" trade-off
 const MAX_EXPLAIN = 300;
 const MIN_EXPLAIN = 40;
-const BANK_KEYS = ['book', 'chapter', 'title', 'areas', 'questions'];
+const BANK_KEYS = ['book', 'chapter', 'title', 'mergedChapters', 'areas', 'questions'];
 const QUESTION_KEYS = ['id', 'topic', 'area', 'q', 'options', 'answer', 'explain', 'level'];
 const MAX_AREA = 34;
 const BOOKS_NEEDING_AREAS = ['hi', 'sdi', 'rev']; // Hello Interview chapters are split into the article's sections
@@ -189,8 +189,10 @@ function validateBank(filePath, books, limits) {
   if (limits.max !== null && total > limits.max) error('bank', plural(total, 'question') + ' (maximum ' + limits.max + ')');
 
   // ---- questions ----
+  // A bank that absorbed other chapters ("mergedChapters") keeps their question ids, so saved progress survives.
+  const idChapters = chapterOk ? [bank.chapter].concat(Array.isArray(bank.mergedChapters) ? bank.mergedChapters.filter(Number.isInteger) : []) : [];
   const idPattern = idPrefix !== null && chapterOk
-    ? new RegExp('^' + escapeRegExp(idPrefix) + bank.chapter + '-\\d{2,3}$')
+    ? new RegExp('^' + escapeRegExp(idPrefix) + '(?:' + idChapters.join('|') + ')-\\d{2,3}$')
     : /^[a-z]+\d+-\d{2,3}$/;
   const idExample = (idPrefix !== null ? idPrefix : 'c') + (chapterOk ? bank.chapter : 4) + '-07';
   const seenIds = new Set();

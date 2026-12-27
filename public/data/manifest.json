@@ -168,36 +168,8 @@
           "chapter": 7,
           "title": "Numbers to Know",
           "file": "hi-ch07.json",
-          "count": 20,
-          "hash": "4b41a7e9"
-        },
-        {
-          "chapter": 8,
-          "title": "Numbers: Caching",
-          "file": "hi-ch08.json",
-          "count": 20,
-          "hash": "6b345eb8"
-        },
-        {
-          "chapter": 9,
-          "title": "Numbers: Databases",
-          "file": "hi-ch09.json",
-          "count": 20,
-          "hash": "2e6041ae"
-        },
-        {
-          "chapter": 10,
-          "title": "Numbers: App Servers",
-          "file": "hi-ch10.json",
-          "count": 20,
-          "hash": "b304a69b"
-        },
-        {
-          "chapter": 11,
-          "title": "Numbers: Message Queues",
-          "file": "hi-ch11.json",
-          "count": 20,
-          "hash": "972dc579"
+          "count": 95,
+          "hash": "b2507674"
         },
         {
           "chapter": 12,
@@ -406,17 +378,8 @@
                 2,
                 3,
                 6,
-                5
-              ]
-            },
-            {
-              "title": "Numbers to Know",
-              "chapters": [
-                7,
-                8,
-                9,
-                10,
-                11
+                5,
+                7
               ]
             }
           ]

@@ -225,8 +225,8 @@ function startSession(kind, bookKey, chapterNumber, after) {
     chapter: chapterNumber,
     title: sessionTitle(kind, chapterNumber === null || !data ? chapterNumber : displayNumber(data.books, bookKey, chapterNumber)),
     pool: pool,
-    // "Practice all" and new questions take the whole chapter in one go; the round-size setting applies to review and mistakes.
-    roundSize: kind === 'all' || kind === 'new' ? 'all' : store.get('settings').roundSize,
+    // Every round takes its whole pool: all new questions, the whole chapter, or every mistake.
+    roundSize: 'all',
     offset: offset,
     // Shown in course and area order, except Review, which asks the most overdue question first.
     rank: kind === 'review' ? null : questionRank,

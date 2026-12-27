@@ -1,0 +1,2768 @@
+{
+  "book": "hi",
+  "chapter": 38,
+  "title": "Online Auction",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Post an Auction",
+    "HLD: Place Bids",
+    "HLD: View an Auction",
+    "Deep Dive: Bid Consistency",
+    "Deep Dive: Durable Bids",
+    "Deep Dive: Real-time Max Bid",
+    "Deep Dive: Scaling to 10M Auctions",
+    "Deep Dive: Auction End & Payment",
+    "Expected at Each Level"
+  ],
+  "questions": [
+    {
+      "id": "h38-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which is a core functional requirement?",
+      "options": [
+        "Bid on an item",
+        "Search for items",
+        "Filter by category",
+        "Sort items by price"
+      ],
+      "answer": 0,
+      "explain": "Search, filtering and sorting are below the line; bidding is core.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "When is a new bid accepted?",
+      "options": [
+        "It is the user's first bid",
+        "It beats the highest bid",
+        "The seller approves it",
+        "It matches the start price"
+      ],
+      "answer": 1,
+      "explain": "A bid only counts if it is higher than the current highest bid.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Viewing an item's full bid history is a core requirement.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Auction history is below the line. Core is post, bid, and view the current highest bid."
+    },
+    {
+      "id": "h38-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "\"All users see the same highest bid\" is which non-functional requirement?",
+      "options": [
+        "Eventual consistency",
+        "Low latency",
+        "Strong consistency",
+        "Partition tolerance"
+      ],
+      "answer": 2,
+      "explain": "Everyone must agree on the current highest bid, which is strong consistency.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What does \"fault tolerant and durable\" mean most concretely here?",
+      "options": [
+        "Pages load in 100 ms",
+        "Search works offline",
+        "No bid is lost",
+        "Images are compressed"
+      ],
+      "answer": 2,
+      "explain": "Losing a bid, especially a winning one, is not acceptable."
+    },
+    {
+      "id": "h38-06",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Why must the highest bid update in real time?",
+      "options": [
+        "So bidders know what to beat",
+        "To save storage",
+        "To rank search results",
+        "To speed up auction creation"
+      ],
+      "answer": 0,
+      "explain": "Bidders need the live price they are competing against."
+    },
+    {
+      "id": "h38-07",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What scale target does the design aim for?",
+      "options": [
+        "10K concurrent auctions",
+        "10M concurrent auctions",
+        "1B concurrent auctions",
+        "100 auctions in total"
+      ],
+      "answer": 1,
+      "explain": "The design must support about 10 million auctions running at once.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-08",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Search, filtering by category and sorting by price are out of scope.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "They are listed below the line so time goes to bidding."
+    },
+    {
+      "id": "h38-09",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What should you ask about before listing non-functional requirements?",
+      "options": [
+        "Preferred language",
+        "Database vendor",
+        "Team size",
+        "Expected scale"
+      ],
+      "answer": 3,
+      "explain": "Scale drives the key architecture choices, so ask early."
+    },
+    {
+      "id": "h38-10",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Observability and CI/CD are core non-functional requirements here.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They are below the line. Core is consistency, durability, real-time display and scale."
+    },
+    {
+      "id": "h38-11",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What must a seller give when posting an auction?",
+      "options": [
+        "The winning bidder",
+        "A shipping label",
+        "Price and end date",
+        "A bid increment table"
+      ],
+      "answer": 2,
+      "explain": "Posting needs the item plus a starting price and end date."
+    },
+    {
+      "id": "h38-12",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which is not one of the core entities?",
+      "options": [
+        "Category",
+        "Auction",
+        "Item",
+        "User"
+      ],
+      "answer": 0,
+      "explain": "Core entities are Auction, Item, Bid and User.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-13",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which entity holds an amount, the bidder and the auction?",
+      "options": [
+        "Auction",
+        "Item",
+        "Bid",
+        "User"
+      ],
+      "answer": 2,
+      "explain": "A Bid records who bid how much on which auction.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-14",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Why model Item separately from Auction?",
+      "options": [
+        "Bids load faster",
+        "An item can be relisted",
+        "Bids need no auction link",
+        "SQL requires it"
+      ],
+      "answer": 1,
+      "explain": "A separate Item can be reused if an unsold item is listed again."
+    },
+    {
+      "id": "h38-15",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Embedding item details in the Auction entity is acceptable if you explain why.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Either choice is fine in an interview; the reasoning is what counts."
+    },
+    {
+      "id": "h38-16",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Besides relisting, what does a separate Item entity make easier?",
+      "options": [
+        "Strong bid consistency",
+        "Editing item details",
+        "Fewer API endpoints",
+        "Dropping the bids table"
+      ],
+      "answer": 1,
+      "explain": "Item details can change without touching auction data, and categories or search are easier to add."
+    },
+    {
+      "id": "h38-17",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which endpoint places a bid?",
+      "options": [
+        "GET /auctions/:id/bids",
+        "PUT /auctions/:id",
+        "POST /auctions/:id/bids",
+        "DELETE /bids/:id"
+      ],
+      "answer": 2,
+      "explain": "A bid is a new resource under its auction, so POST to the bids collection.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-18",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "What does POST /auctions return?",
+      "options": [
+        "Only a bid",
+        "The highest bid",
+        "Every bid so far",
+        "Auction and item"
+      ],
+      "answer": 3,
+      "explain": "Creating an auction returns the new auction with its item."
+    },
+    {
+      "id": "h38-19",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "What goes in the POST /auctions body?",
+      "options": [
+        "Item, dates, starting price",
+        "Bid amount and bidder",
+        "Only a user ID",
+        "Winner and final price"
+      ],
+      "answer": 0,
+      "explain": "The seller sends the item, start and end dates, and the starting price."
+    },
+    {
+      "id": "h38-20",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Viewing an auction uses POST /auctions/:auctionId.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Viewing is a read, so it is GET /auctions/:auctionId."
+    },
+    {
+      "id": "h38-21",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Why define the API before the high-level design?",
+      "options": [
+        "It picks the database",
+        "It sizes the servers",
+        "It replaces requirements",
+        "It's the client contract"
+      ],
+      "answer": 3,
+      "explain": "The API is the contract between client and system, built from the functional requirements."
+    },
+    {
+      "id": "h38-22",
+      "topic": "Auction Flow",
+      "area": "HLD: Post an Auction",
+      "q": "Which service handles creating and viewing auctions?",
+      "options": [
+        "Bidding Service",
+        "Notification Service",
+        "Search Service",
+        "Auction Service"
+      ],
+      "answer": 3,
+      "explain": "The Auction Service stores and reads auctions and items.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-23",
+      "topic": "Auction Flow",
+      "area": "HLD: Post an Auction",
+      "q": "Which component does auth, rate limiting and routing?",
+      "options": [
+        "Auction Service",
+        "API Gateway",
+        "Database",
+        "Bidding Service"
+      ],
+      "answer": 1,
+      "explain": "The API Gateway sits in front and routes each request to the right service.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-24",
+      "topic": "Auction Flow",
+      "area": "HLD: Post an Auction",
+      "q": "Early on, the Auction Service is mostly a thin wrapper over the database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It validates the request and stores auction and item data."
+    },
+    {
+      "id": "h38-25",
+      "topic": "Auction Flow",
+      "area": "HLD: Post an Auction",
+      "q": "Where should item images be stored?",
+      "options": [
+        "The items table",
+        "Redis cache",
+        "Blob storage",
+        "Kafka topic"
+      ],
+      "answer": 2,
+      "explain": "Store the image in blob storage and keep its URL on the item row."
+    },
+    {
+      "id": "h38-26",
+      "topic": "Auction Flow",
+      "area": "HLD: Post an Auction",
+      "q": "Why skip images early in the interview?",
+      "options": [
+        "Blob storage can't scale",
+        "Images need strong consistency",
+        "Not the interesting part",
+        "Clients don't show images"
+      ],
+      "answer": 2,
+      "explain": "Call it out and move on; bidding is where the depth is."
+    },
+    {
+      "id": "h38-27",
+      "topic": "Auction Flow",
+      "area": "HLD: Post an Auction",
+      "q": "Creating an auction is essentially what kind of flow?",
+      "options": [
+        "Basic CRUD",
+        "A distributed transaction",
+        "A stream job",
+        "A batch ETL"
+      ],
+      "answer": 0,
+      "explain": "Validate the request, then write the auction and item rows."
+    },
+    {
+      "id": "h38-28",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "Which part of this problem deserves the most time?",
+      "options": [
+        "Bidding",
+        "Auction creation",
+        "Image upload",
+        "User login"
+      ],
+      "answer": 0,
+      "explain": "Bidding has the hard parts: contention, durability and real-time updates.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-29",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "Why give bidding its own service?",
+      "options": [
+        "Scale it independently",
+        "Bids need no database",
+        "Fewer services to run",
+        "Auctions can't be read"
+      ],
+      "answer": 0,
+      "explain": "Bid traffic is far higher than auction creation, so it scales on its own."
+    },
+    {
+      "id": "h38-30",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "Roughly how does bid volume compare to auction creation?",
+      "options": [
+        "About equal",
+        "~100x more bids",
+        "~10x fewer bids",
+        "~2x more bids"
+      ],
+      "answer": 1,
+      "explain": "Each auction gets many bids, around 100x more bids than auctions."
+    },
+    {
+      "id": "h38-31",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "The Bidding Service is tuned for heavy writes, while the Auction Service is tuned for reads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Splitting them lets each be optimized for its own workload."
+    },
+    {
+      "id": "h38-32",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "Which is not a Bidding Service job?",
+      "options": [
+        "Storing item images",
+        "Validating bid amounts",
+        "Storing bid history",
+        "Notifying bid updates"
+      ],
+      "answer": 0,
+      "explain": "It validates bids, updates the max, stores history and notifies. Images go to blob storage."
+    },
+    {
+      "id": "h38-33",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "In the basic flow, what happens to a losing bid?",
+      "options": [
+        "Silently dropped",
+        "Queued for later",
+        "Saved as rejected",
+        "Deleted after a day"
+      ],
+      "answer": 2,
+      "explain": "Every bid is stored with status accepted or rejected.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-34",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "Why keep a bids table instead of only a maxBidPrice field?",
+      "options": [
+        "Faster writes",
+        "Less storage",
+        "An audit trail",
+        "Simpler queries"
+      ],
+      "answer": 2,
+      "explain": "Overwriting the max destroys history needed for audits and disputes."
+    },
+    {
+      "id": "h38-35",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "Overwriting a single max-bid field is fine because old bids never matter.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Old bids matter for audits, disputes and spotting abuse. Don't destroy history."
+    },
+    {
+      "id": "h38-36",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "A user says their winning bid was ignored. What lets you check?",
+      "options": [
+        "The cached max bid",
+        "The full bid history",
+        "The auction end date",
+        "The item description"
+      ],
+      "answer": 1,
+      "explain": "A complete record of every bid is the only way to prove what happened."
+    },
+    {
+      "id": "h38-37",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "Which data principle does the bids table protect?",
+      "options": [
+        "Denormalize everything",
+        "Don't destroy history",
+        "Cache before the DB",
+        "Avoid foreign keys"
+      ],
+      "answer": 1,
+      "explain": "Keep each bid as its own row instead of overwriting one value."
+    },
+    {
+      "id": "h38-38",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "How are bids linked to their auction?",
+      "options": [
+        "A JSON array on the user",
+        "A database per auction",
+        "The item name",
+        "An auctionId column"
+      ],
+      "answer": 3,
+      "explain": "Each row in the bids table carries the auctionId."
+    },
+    {
+      "id": "h38-39",
+      "topic": "Bidding Service",
+      "area": "HLD: Place Bids",
+      "q": "Complex logic like race conditions is one reason to isolate bidding in its own service.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Keeping that logic separate gives clean service boundaries."
+    },
+    {
+      "id": "h38-40",
+      "topic": "Viewing Bids",
+      "area": "HLD: View an Auction",
+      "q": "Which auction suffers most from a stale highest bid?",
+      "options": [
+        "One with no bids",
+        "One that has ended",
+        "A draft listing",
+        "A very active one"
+      ],
+      "answer": 3,
+      "explain": "The more bids arrive, the faster a cached price goes stale."
+    },
+    {
+      "id": "h38-41",
+      "topic": "Viewing Bids",
+      "area": "HLD: View an Auction",
+      "q": "Just browsing vs. about to bid: which needs fresh data?",
+      "options": [
+        "About to bid",
+        "Just browsing",
+        "Both equally",
+        "Neither"
+      ],
+      "answer": 0,
+      "explain": "Browsing is a plain read; bidding needs the current highest bid."
+    },
+    {
+      "id": "h38-42",
+      "topic": "Viewing Bids",
+      "area": "HLD: View an Auction",
+      "q": "What is the simple first way to keep the max bid fresh?",
+      "options": [
+        "Reload the page by hand",
+        "Poll every few seconds",
+        "Email each update",
+        "Never refresh it"
+      ],
+      "answer": 1,
+      "explain": "Basic polling keeps the price reasonably current; deep dives improve it.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-43",
+      "topic": "Viewing Bids",
+      "area": "HLD: View an Auction",
+      "q": "Polling every few seconds fully solves stale max bids.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is a starting point. It is still slow for hot auctions and wastes requests."
+    },
+    {
+      "id": "h38-44",
+      "topic": "Viewing Bids",
+      "area": "HLD: View an Auction",
+      "q": "What does the first GET /auctions/:auctionId return?",
+      "options": [
+        "Only bid history",
+        "A WebSocket",
+        "The seller's payment info",
+        "Auction and item details"
+      ],
+      "answer": 3,
+      "explain": "The page first loads the auction and item details."
+    },
+    {
+      "id": "h38-45",
+      "topic": "Viewing Bids",
+      "area": "HLD: View an Auction",
+      "q": "What happens if the page never refreshes the max bid?",
+      "options": [
+        "Pages load slowly",
+        "Bids get rejected",
+        "Images break",
+        "Users get logged out"
+      ],
+      "answer": 1,
+      "explain": "Users bid against an old price and are told their bid lost."
+    },
+    {
+      "id": "h38-46",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Locking the auction row with SELECT ... FOR UPDATE is which kind of concurrency control?",
+      "options": [
+        "Optimistic",
+        "Eventual consistency",
+        "Pessimistic",
+        "Two-phase commit"
+      ],
+      "answer": 2,
+      "explain": "It takes a lock up front so others wait. OCC is the lock-free alternative that retries on conflict."
+    },
+    {
+      "id": "h38-47",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What do the Redis Lua script and the OCC UPDATE have in common?",
+      "options": [
+        "Both hold row locks",
+        "Both are compare-and-set",
+        "Both need two-phase commit",
+        "Both scan all bids"
+      ],
+      "answer": 1,
+      "explain": "Each writes the new max only if the current max is what it expects."
+    },
+    {
+      "id": "h38-48",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What does SELECT ... FOR UPDATE on an auction's existing bid rows block?",
+      "options": [
+        "All reads of the table",
+        "New bid inserts",
+        "Bids on other auctions",
+        "Changes to those rows"
+      ],
+      "answer": 3,
+      "explain": "It stops others from modifying the locked rows until commit, but new rows can still be inserted."
+    },
+    {
+      "id": "h38-49",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Under the great solution's row lock, do bids on two different auctions wait for each other?",
+      "options": [
+        "Yes, always",
+        "Only at peak",
+        "Only on one shard",
+        "No, different rows"
+      ],
+      "answer": 3,
+      "explain": "Each bid locks only its own auction's row, so other auctions are unaffected."
+    },
+    {
+      "id": "h38-50",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Two OCC bids both read max_bid = $10 and send the conditional UPDATE. How many succeed?",
+      "options": [
+        "Both",
+        "Neither",
+        "Exactly one",
+        "Whichever is higher"
+      ],
+      "answer": 2,
+      "explain": "The first UPDATE changes max_bid, so the second's WHERE max_bid = $10 matches nothing and it retries."
+    },
+    {
+      "id": "h38-51",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the great solution's locked flow, only accepted bids are written to the database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Every bid is written with a status of accepted or rejected; only the max update depends on winning."
+    },
+    {
+      "id": "h38-52",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In OCC, what does checking the 'version' detect?",
+      "options": [
+        "A slow database",
+        "A missing index",
+        "A duplicate user",
+        "A change since your read"
+      ],
+      "answer": 3,
+      "explain": "If the version (here max_bid) changed after you read it, someone else won the race, so you retry."
+    },
+    {
+      "id": "h38-53",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "After row locking on bids, what do most candidates propose next?",
+      "options": [
+        "Sharding the bids table",
+        "A bigger database",
+        "Read replicas",
+        "Caching the max bid"
+      ],
+      "answer": 3,
+      "explain": "They see the cost is recomputing the max under many locks, so they cache the max (e.g. in Redis)."
+    },
+    {
+      "id": "h38-54",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "How does locking the auction row stop B from bidding against a stale $10?",
+      "options": [
+        "B waits until A commits",
+        "B reads from Redis",
+        "B's bid is dropped",
+        "A's bid is undone"
+      ],
+      "answer": 0,
+      "explain": "B can't read the max until A's transaction commits, so B then sees $100 and is rejected."
+    },
+    {
+      "id": "h38-55",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Proposing the Redis cache without seeing its cross-system transaction problem is a typical mid-level gap.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The page names this as a mid-level example: Redis and the database can't commit together."
+    },
+    {
+      "id": "h38-101",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Many users bid on the same auction at once. Which pattern is this?",
+      "options": [
+        "Scaling reads",
+        "Large blobs",
+        "Contention",
+        "Proximity search"
+      ],
+      "answer": 2,
+      "explain": "Everyone competes to update one auction's highest bid at the same moment.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-102",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which part of an online auction design is most critical to get right?",
+      "options": [
+        "Image storage",
+        "Bid consistency",
+        "Auction search",
+        "Seller profiles"
+      ],
+      "answer": 1,
+      "explain": "If two users both think they hold the top bid, the auction is broken.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-103",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "High bid is $10. A bids $100, then B bids $20 after reading a stale $10. What goes wrong?",
+      "options": [
+        "Both bids get rejected",
+        "A's bid is lost",
+        "The auction closes early",
+        "Both bids get accepted"
+      ],
+      "answer": 3,
+      "explain": "B's $20 is compared with the old $10 max, so it passes even though $100 is already in."
+    },
+    {
+      "id": "h38-104",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the $10 / $100 / $20 race, which bid should have been rejected?",
+      "options": [
+        "A's $100 bid",
+        "B's $20 bid",
+        "Both bids",
+        "Neither bid"
+      ],
+      "answer": 1,
+      "explain": "Compared with the true max of $100, B's $20 is too low."
+    },
+    {
+      "id": "h38-105",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why was B's $20 bid wrongly accepted in the race?",
+      "options": [
+        "It arrived before A's bid",
+        "Small bids skip validation",
+        "Redis was down",
+        "It saw a stale max"
+      ],
+      "answer": 3,
+      "explain": "B read the old $10 high bid, not A's new $100."
+    },
+    {
+      "id": "h38-106",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What gap lets two bids both be accepted?",
+      "options": [
+        "Between read and write",
+        "Between auction create and start",
+        "Between client polls",
+        "Between login and bid"
+      ],
+      "answer": 0,
+      "explain": "Another bid can land after you read the max but before you write yours."
+    },
+    {
+      "id": "h38-107",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "After the race, how many users believe they hold the highest bid?",
+      "options": [
+        "One",
+        "Two",
+        "Zero",
+        "Three"
+      ],
+      "answer": 1,
+      "explain": "Both A ($100) and B ($20) were told their bid was accepted.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-108",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the race, User A should still end up winning the auction.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A's $100 is the true highest bid no matter how B's bid was handled.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-109",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the race, B's $20 bid was accepted because it arrived before A's $100 bid.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "B's bid came after A's; it passed only because B checked against the stale $10."
+    },
+    {
+      "id": "h38-110",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Some staff candidates argue strong consistency isn't needed for bids. What do they propose?",
+      "options": [
+        "Reject all concurrent bids",
+        "Accept both, fix it later",
+        "Lock the whole auctions table",
+        "Let the seller pick the winner"
+      ],
+      "answer": 1,
+      "explain": "Later tell B a higher bid exists; the highest bid wins regardless."
+    },
+    {
+      "id": "h38-111",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why does that argument say arrival order mostly doesn't matter?",
+      "options": [
+        "The highest bid wins anyway",
+        "Bids always arrive in order",
+        "Clients never see stale data",
+        "Ties are impossible"
+      ],
+      "answer": 0,
+      "explain": "Whether A or B came first, A's $100 should win."
+    },
+    {
+      "id": "h38-112",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the no-strong-consistency argument, when does arrival order still matter?",
+      "options": [
+        "Equal bid amounts",
+        "Bids over $100",
+        "Two bids from one user",
+        "The first bid placed"
+      ],
+      "answer": 0,
+      "explain": "With equal amounts, the earlier bid should win, so order counts."
+    },
+    {
+      "id": "h38-113",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "With eventually consistent bids, what must happen before users are told who won?",
+      "options": [
+        "The auction row is locked",
+        "Data must settle first",
+        "The seller approves",
+        "All bidders are refunded"
+      ],
+      "answer": 1,
+      "explain": "Notify only after eventual consistency settles, or you may announce the wrong winner."
+    },
+    {
+      "id": "h38-114",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The no-strong-consistency argument is invalid and should be dismissed outright.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It's valid, but it needs careful client rendering and dodges the hard part of the problem."
+    },
+    {
+      "id": "h38-115",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why do most interviewers still ask for strong consistency on bids?",
+      "options": [
+        "Eventual consistency is illegal",
+        "Clients can't show updates",
+        "It dodges the hard part",
+        "Databases can't do it"
+      ],
+      "answer": 2,
+      "explain": "Skipping consistency avoids the contention problem they want to see solved."
+    },
+    {
+      "id": "h38-116",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Accepting both bids and fixing it later needs careful client-side rendering of who is winning.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Users must not be shown a wrong winner while the data settles."
+    },
+    {
+      "id": "h38-117",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which techniques does the contention pattern suggest for auction bids?",
+      "options": [
+        "Sharding, CDNs, or blobs",
+        "OCC, row locks, or caching",
+        "Geohashes or quadtrees",
+        "Fan-out on write"
+      ],
+      "answer": 1,
+      "explain": "These coordinate competing writes to one auction."
+    },
+    {
+      "id": "h38-118",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Strong consistency for bids means every user sees the same highest bid.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That is the non-functional requirement this deep dive solves.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-119",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The double-accept race can only happen when two bids are for the same amount.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It happens with any amounts: $20 was accepted against a stale $10 while $100 was already in."
+    },
+    {
+      "id": "h38-120",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why might B have read a stale $10 after A's $100 was written?",
+      "options": [
+        "A malicious client",
+        "Delayed data propagation",
+        "A Lua script bug",
+        "A row lock"
+      ],
+      "answer": 1,
+      "explain": "Replication or read-consistency delay can serve an old max."
+    },
+    {
+      "id": "h38-121",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What does the bad row-locking solution lock for each new bid?",
+      "options": [
+        "The single auction row",
+        "The whole database",
+        "All its bid rows",
+        "A Redis key"
+      ],
+      "answer": 2,
+      "explain": "It locks every existing bid for that auction, then checks the max.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-122",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which SQL clause takes the row locks in the bad solution?",
+      "options": [
+        "SELECT ... FOR UPDATE",
+        "SELECT ... DISTINCT",
+        "INSERT ... RETURNING",
+        "CREATE INDEX"
+      ],
+      "answer": 0,
+      "explain": "FOR UPDATE locks the rows it reads until the transaction ends.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-123",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "After locking the bid rows, how does the bad solution find the current max?",
+      "options": [
+        "MAX(amount) over the bids",
+        "Reads a max_bid column",
+        "Asks Redis",
+        "Takes the newest row"
+      ],
+      "answer": 0,
+      "explain": "No max is stored, so it scans the auction's bids every time."
+    },
+    {
+      "id": "h38-124",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What is the biggest correctness flaw of locking existing bid rows?",
+      "options": [
+        "Reads get slower",
+        "Rows can't be updated",
+        "Inserts aren't blocked",
+        "It deadlocks on commit"
+      ],
+      "answer": 2,
+      "explain": "FOR UPDATE locks rows that exist; another transaction can still insert a new bid."
+    },
+    {
+      "id": "h38-125",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "SELECT ... FOR UPDATE on existing bids stops other transactions from inserting new bids for that auction.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It only locks existing rows, so concurrent inserts slip through."
+    },
+    {
+      "id": "h38-126",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Under the bad solution, two transactions both read a max of $10. What can happen?",
+      "options": [
+        "Both are rolled back",
+        "Both insert winning bids",
+        "The second insert is rejected",
+        "Neither can read"
+      ],
+      "answer": 1,
+      "explain": "Both pass the check against $10 and both insert: the original race."
+    },
+    {
+      "id": "h38-127",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which extra mechanism would truly serialize bids on one auction?",
+      "options": [
+        "An advisory lock",
+        "A read replica",
+        "A secondary index",
+        "A CDN"
+      ],
+      "answer": 0,
+      "explain": "An advisory lock per auction makes concurrent bidders take turns."
+    },
+    {
+      "id": "h38-128",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Besides an advisory lock, what else can close the bad solution's insert gap?",
+      "options": [
+        "A separate row to lock",
+        "More read replicas",
+        "A lower isolation level",
+        "A bigger connection pool"
+      ],
+      "answer": 0,
+      "explain": "If every bid must lock one shared row first, inserts can't race."
+    },
+    {
+      "id": "h38-129",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why does the bad solution get slower as an auction gets popular?",
+      "options": [
+        "Fewer rows to scan",
+        "Redis memory fills up",
+        "Indexes get dropped",
+        "More bids, more locks"
+      ],
+      "answer": 3,
+      "explain": "Each new bid locks every earlier bid, so the work keeps growing."
+    },
+    {
+      "id": "h38-130",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What user-facing problem does bid-row lock contention cause?",
+      "options": [
+        "Stale item photos",
+        "Slow bids and timeouts",
+        "Lost auction listings",
+        "Duplicate accounts"
+      ],
+      "answer": 1,
+      "explain": "Bids queue behind locks, which is bad in fast, competitive bidding."
+    },
+    {
+      "id": "h38-131",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which two rules should guide row locking?",
+      "options": [
+        "Lock many rows, briefly",
+        "Lock few rows, for long",
+        "Lock the table once",
+        "Lock few rows, briefly"
+      ],
+      "answer": 3,
+      "explain": "Lock as few rows as possible for as short a time as possible."
+    },
+    {
+      "id": "h38-132",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The bad solution breaks both locking rules: it locks many rows and holds them a long time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It locks every bid and holds the locks while it scans for the max."
+    },
+    {
+      "id": "h38-133",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why must the bad solution scan the bids table on every new bid?",
+      "options": [
+        "No stored max",
+        "Old bids expire",
+        "Indexes forbid MAX",
+        "Redis requires it"
+      ],
+      "answer": 0,
+      "explain": "Without a stored max, it recomputes MAX(amount) each time."
+    },
+    {
+      "id": "h38-134",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why wrap the bad solution's steps in a database transaction?",
+      "options": [
+        "For atomicity",
+        "For caching",
+        "For sharding",
+        "For compression"
+      ],
+      "answer": 0,
+      "explain": "The read, check and insert should succeed or fail together.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-135",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What does COALESCE(:max_bid, 0) handle in the bid insert?",
+      "options": [
+        "Negative bids",
+        "Duplicate users",
+        "Expired auctions",
+        "No bids yet"
+      ],
+      "answer": 3,
+      "explain": "With no bids, MAX returns NULL, so 0 is used instead."
+    },
+    {
+      "id": "h38-136",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Locking all bid rows is a fine production choice for quiet, low-traffic auctions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It still lets concurrent inserts slip through, so it's wrong at any traffic level."
+    },
+    {
+      "id": "h38-137",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the bad solution, what comes right after locking the bid rows?",
+      "options": [
+        "Insert the bid",
+        "Commit at once",
+        "Update Redis",
+        "Read the max"
+      ],
+      "answer": 3,
+      "explain": "Lock, read the max, compare, insert, then commit."
+    },
+    {
+      "id": "h38-138",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What happens to bid processing for one auction under the bad solution?",
+      "options": [
+        "It is largely serialized",
+        "It runs fully in parallel",
+        "It is batched hourly",
+        "It moves to Redis"
+      ],
+      "answer": 0,
+      "explain": "Bidders wait on each other's locks, one after another."
+    },
+    {
+      "id": "h38-139",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "A hot auction already has 5,000 bids. Roughly how many rows does the next bid lock?",
+      "options": [
+        "About 1",
+        "About 50",
+        "About 5,000",
+        "Zero rows"
+      ],
+      "answer": 2,
+      "explain": "It locks every existing bid row for the auction: about 5,000."
+    },
+    {
+      "id": "h38-140",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Under the bad solution, bids on a long-running, busy auction get slower than bids on a new one.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Every new bid locks all earlier bids, so lock work grows with the bid count."
+    },
+    {
+      "id": "h38-141",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The bad solution runs the max check and insert in one transaction yet can still double-accept bids.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A transaction alone doesn't block new rows from other transactions.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-142",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Where does the good solution keep the current max bid?",
+      "options": [
+        "In the bids table only",
+        "On the client",
+        "In a CDN",
+        "In Redis"
+      ],
+      "answer": 3,
+      "explain": "It caches each auction's max bid in memory in Redis.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-143",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which bad-solution problem does caching the max bid in Redis fix?",
+      "options": [
+        "Losing bid history",
+        "Slow image loads",
+        "Auth failures",
+        "Wide, long locks"
+      ],
+      "answer": 3,
+      "explain": "No more scanning and locking every bid row to find the max."
+    },
+    {
+      "id": "h38-144",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What is the step order in the good Redis solution?",
+      "options": [
+        "Write bid, read cache, update cache",
+        "Lock rows, read cache, commit",
+        "Read cache, update cache, write bid",
+        "Update cache, read cache, write bid"
+      ],
+      "answer": 2,
+      "explain": "Check the cached max, raise it if beaten, then record the bid."
+    },
+    {
+      "id": "h38-145",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the Redis solution, what gets written to the database for each bid?",
+      "options": [
+        "Only accepted bids",
+        "Only the new max",
+        "Nothing until auction end",
+        "The bid with its status"
+      ],
+      "answer": 3,
+      "explain": "Every bid is stored as accepted or rejected to keep history."
+    },
+    {
+      "id": "h38-146",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What new problem does the Redis solution create?",
+      "options": [
+        "Row lock contention",
+        "Missing bid history",
+        "Cache-DB consistency",
+        "Slow polling"
+      ],
+      "answer": 2,
+      "explain": "The cache and the database can now disagree."
+    },
+    {
+      "id": "h38-147",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why must the Redis read and write of the max bid be atomic?",
+      "options": [
+        "The race returns",
+        "Redis requires it",
+        "To save memory",
+        "To shard keys"
+      ],
+      "answer": 0,
+      "explain": "Two bids could both read the old max and both win."
+    },
+    {
+      "id": "h38-148",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What makes Redis commands run one at a time?",
+      "options": [
+        "It uses 2PC",
+        "It's single-threaded",
+        "It locks rows",
+        "It's eventually consistent"
+      ],
+      "answer": 1,
+      "explain": "One thread runs commands in order, so a script can't be interleaved.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-149",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "How do you make Redis compare-and-set on the max bid atomic?",
+      "options": [
+        "MULTI/EXEC alone",
+        "Two GET calls",
+        "A Lua script",
+        "A TTL"
+      ],
+      "answer": 2,
+      "explain": "A Lua script runs read, compare and write as one step.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-150",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why doesn't Redis MULTI/EXEC alone work for the max-bid check?",
+      "options": [
+        "It isn't atomic at all",
+        "It's too slow",
+        "It needs 2PC",
+        "Can't branch on a read"
+      ],
+      "answer": 3,
+      "explain": "It queues commands; it can't read a value and decide whether to write."
+    },
+    {
+      "id": "h38-151",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "A Lua compare-and-set also keeps Redis in sync with the database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It only makes the Redis read-and-write atomic. Keeping Redis and the database in agreement is a separate problem."
+    },
+    {
+      "id": "h38-152",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The Lua script uses GET(key) or '0' as the current max. With no key yet, which bid passes?",
+      "options": [
+        "Only the starting price",
+        "Any bid above 0",
+        "No bid at all",
+        "Only the seller's bid"
+      ],
+      "answer": 1,
+      "explain": "A missing key falls back to 0, so any positive bid is accepted."
+    },
+    {
+      "id": "h38-153",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What does the compare-and-set Lua script return when the bid isn't higher?",
+      "options": [
+        "true",
+        "false",
+        "The new bid",
+        "An error"
+      ],
+      "answer": 1,
+      "explain": "It only SETs and returns true when the bid beats the max."
+    },
+    {
+      "id": "h38-154",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The Lua script gets a bid equal to the current max. What happens?",
+      "options": [
+        "It is accepted",
+        "It is rejected",
+        "It is a tie win",
+        "It is queued"
+      ],
+      "answer": 1,
+      "explain": "The check is strictly greater than, so an equal bid fails."
+    },
+    {
+      "id": "h38-155",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Redis shows a $50 max, but that bid never reached the database. What is this?",
+      "options": [
+        "A Redis lost update",
+        "Lock contention",
+        "Cache-DB inconsistency",
+        "A deadlock"
+      ],
+      "answer": 2,
+      "explain": "The cache and database disagree, e.g. after a failed DB write."
+    },
+    {
+      "id": "h38-156",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "If Redis is the source of truth during the auction, how is the database written?",
+      "options": [
+        "In the same transaction",
+        "Never",
+        "Before Redis",
+        "Asynchronously"
+      ],
+      "answer": 3,
+      "explain": "The DB is updated in the background, trading consistency for speed."
+    },
+    {
+      "id": "h38-157",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What does making Redis the source of truth during the auction trade?",
+      "options": [
+        "Speed for consistency",
+        "Reads for writes",
+        "Consistency for speed",
+        "Cost for simplicity"
+      ],
+      "answer": 2,
+      "explain": "Fast bids, but the DB can lag behind Redis."
+    },
+    {
+      "id": "h38-158",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Caching the max bid in Redis fully solves bid consistency with no new trade-offs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It moves the problem: Redis and the database can now disagree."
+    },
+    {
+      "id": "h38-159",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "You update Redis first, then the database. If the DB write fails, what do you do?",
+      "options": [
+        "Roll back the cache",
+        "Retry forever",
+        "Ignore it",
+        "Delete the auction"
+      ],
+      "answer": 0,
+      "explain": "Undo the cache change so Redis doesn't show a bid the DB lacks."
+    },
+    {
+      "id": "h38-160",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The bid is saved to the database, but refreshing Redis errors out. What now?",
+      "options": [
+        "Invalidate the key",
+        "Roll back the database",
+        "Drop the bid",
+        "Restart Redis"
+      ],
+      "answer": 0,
+      "explain": "Delete the stale key so it's rebuilt from the database."
+    },
+    {
+      "id": "h38-161",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "After the max-bid key is invalidated, how does Redis get the right value back?",
+      "options": [
+        "The seller re-enters it",
+        "Copied from a client",
+        "Reloaded on next read",
+        "It stays empty"
+      ],
+      "answer": 2,
+      "explain": "The next read misses and reloads the max from the database."
+    },
+    {
+      "id": "h38-162",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Redis supports two-phase commit, so it can join a database transaction.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Redis doesn't support 2PC, so there's no clean way to commit both together."
+    },
+    {
+      "id": "h38-163",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why can't Redis and Postgres be kept transactionally consistent cleanly?",
+      "options": [
+        "Postgres lacks transactions",
+        "Redis lacks 2PC",
+        "Redis lacks Lua",
+        "Bids are too big"
+      ],
+      "answer": 1,
+      "explain": "No distributed transaction protocol spans both."
+    },
+    {
+      "id": "h38-164",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Your design needs atomic writes across Redis and a database. What is the advice?",
+      "options": [
+        "Add a third system",
+        "Keep it in one system",
+        "Add more replicas",
+        "Raise timeouts"
+      ],
+      "answer": 1,
+      "explain": "Restructure so the data that must agree lives in one place."
+    },
+    {
+      "id": "h38-165",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "With a Lua compare-and-set, two concurrent bids can't both pass the Redis max check.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The script runs atomically, so the second bid sees the first one's new max."
+    },
+    {
+      "id": "h38-166",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why is Redis a natural home for the cached max bid?",
+      "options": [
+        "Built-in SQL joins",
+        "Cheap disk storage",
+        "Fast, atomic operations",
+        "Full bid history"
+      ],
+      "answer": 2,
+      "explain": "In-memory speed plus single-threaded atomic scripts.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-167",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The Redis solution still writes a bids table. Why?",
+      "options": [
+        "To compute the max",
+        "To lock rows",
+        "To keep history",
+        "To store images"
+      ],
+      "answer": 2,
+      "explain": "History is needed for audits and disputes; the max lives in Redis."
+    },
+    {
+      "id": "h38-168",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the Redis solution, the database still computes MAX(amount) for every bid.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The max comes from Redis; the DB just records each bid."
+    },
+    {
+      "id": "h38-169",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Where does the great solution store the max bid?",
+      "options": [
+        "In Redis",
+        "In each bid row",
+        "On the client",
+        "On the auction row"
+      ],
+      "answer": 3,
+      "explain": "A max_bid column on the Auction table acts as the cache.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-170",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Keeping max_bid on the auction row fixes which two earlier problems?",
+      "options": [
+        "Search and images",
+        "Auth and rate limits",
+        "Sharding and replication",
+        "Wide locks, cache drift"
+      ],
+      "answer": 3,
+      "explain": "One small lock, and no separate cache to fall out of sync."
+    },
+    {
+      "id": "h38-171",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "With pessimistic locking, how many rows does the great solution lock per bid?",
+      "options": [
+        "Every bid row",
+        "The whole table",
+        "One",
+        "Two per user"
+      ],
+      "answer": 2,
+      "explain": "Just the auction row, not every bid on it.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-172",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which row does the great solution lock?",
+      "options": [
+        "The newest bid row",
+        "The user row",
+        "The auction row",
+        "The item row"
+      ],
+      "answer": 2,
+      "explain": "All bids on an auction contend on that one row."
+    },
+    {
+      "id": "h38-173",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "After locking the auction row, what is the great solution's order?",
+      "options": [
+        "Write bid, commit, read max, update max",
+        "Update max, commit, read max, write bid",
+        "Read max, commit, write bid, update max",
+        "Read max, write bid, update max, commit"
+      ],
+      "answer": 3,
+      "explain": "Everything happens inside one transaction before commit."
+    },
+    {
+      "id": "h38-174",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why is the great solution's lock cheap?",
+      "options": [
+        "Many rows, held briefly",
+        "One row, held briefly",
+        "One row, held for minutes",
+        "It needs no transaction"
+      ],
+      "answer": 1,
+      "explain": "It follows both locking rules: few rows, short time."
+    },
+    {
+      "id": "h38-175",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why does the great solution avoid cache consistency problems?",
+      "options": [
+        "Redis is replicated",
+        "Max is in the same DB",
+        "Clients cache bids",
+        "It uses two-phase commit"
+      ],
+      "answer": 1,
+      "explain": "Bid and max are written in one database transaction."
+    },
+    {
+      "id": "h38-176",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the great solution, recording the bid and raising the max happen in one database transaction.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "So they can't disagree, unlike Redis plus a database."
+    },
+    {
+      "id": "h38-177",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "You want to avoid pessimistic locks on the auction row. What do you use?",
+      "options": [
+        "Optimistic concurrency",
+        "Two-phase commit",
+        "Table-level locks",
+        "Read replicas"
+      ],
+      "answer": 0,
+      "explain": "OCC updates only if the max hasn't changed, and retries if it has.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-178",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why does optimistic concurrency control suit auction bids?",
+      "options": [
+        "Conflicts are constant",
+        "Bids never retry",
+        "Reads are rare",
+        "Conflicts are rare"
+      ],
+      "answer": 3,
+      "explain": "Most bids don't hit the same auction at the same instant.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-179",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In this OCC design, what acts as the version?",
+      "options": [
+        "A timestamp column",
+        "The bid ID",
+        "The max bid",
+        "The user ID"
+      ],
+      "answer": 2,
+      "explain": "The update only succeeds if max_bid still equals what you read."
+    },
+    {
+      "id": "h38-180",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What does the OCC UPDATE's WHERE clause check besides the auction id?",
+      "options": [
+        "max_bid is unchanged",
+        "The bid is positive",
+        "The user is the seller",
+        "The row is locked"
+      ],
+      "answer": 0,
+      "explain": "WHERE max_bid = :original_max_bid makes it a compare-and-set."
+    },
+    {
+      "id": "h38-181",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The OCC update on the auction row matches 0 rows. What next?",
+      "options": [
+        "Accept the bid anyway",
+        "Retry from the read",
+        "Lock the table",
+        "Drop the auction"
+      ],
+      "answer": 1,
+      "explain": "Someone else changed the max; re-read and check again."
+    },
+    {
+      "id": "h38-182",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the OCC flow, when is the bid record written?",
+      "options": [
+        "Before reading the max",
+        "Only at auction end",
+        "After the update",
+        "Before validation"
+      ],
+      "answer": 2,
+      "explain": "Only once max_bid is safely updated is the bid written."
+    },
+    {
+      "id": "h38-183",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What is the cost of using OCC for bids?",
+      "options": [
+        "Long-held locks",
+        "Lost bid history",
+        "Cache drift",
+        "Occasional retries"
+      ],
+      "answer": 3,
+      "explain": "No locks, but a conflicting bid must retry.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-184",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "OCC keeps bids consistent without holding a lock between reading and updating max_bid.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It reads, then does a conditional UPDATE and retries on conflict, instead of holding a lock across the check."
+    },
+    {
+      "id": "h38-185",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "OCC is a poor fit for auctions because most bids hit the same auction at the same instant.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Conflicts are rare, which is exactly why OCC fits."
+    },
+    {
+      "id": "h38-186",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Max is $10. A and B both read $10; A sets it to $100 first. What happens to B's update?",
+      "options": [
+        "Overwrites it to $20",
+        "Succeeds; both win",
+        "It fails and retries",
+        "Locks the row"
+      ],
+      "answer": 2,
+      "explain": "max_bid is no longer $10, so B's conditional update fails."
+    },
+    {
+      "id": "h38-187",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "B retries after that failed OCC update. What happens now?",
+      "options": [
+        "Reads $10; $20 wins",
+        "Reads $20; it's a tie",
+        "Reads $100; $20 is rejected",
+        "It errors out"
+      ],
+      "answer": 2,
+      "explain": "On retry B sees $100, and $20 fails validation."
+    },
+    {
+      "id": "h38-188",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Before trying the OCC update, what must the service check?",
+      "options": [
+        "The auction row is locked",
+        "Redis is up",
+        "The user's bid count",
+        "The new bid beats the max"
+      ],
+      "answer": 3,
+      "explain": "Validate the bid against the max you read, then do the conditional update."
+    },
+    {
+      "id": "h38-189",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the great solution, the bids table is no longer needed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "max_bid is only a shortcut; the bids table keeps the full history."
+    },
+    {
+      "id": "h38-190",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "In the great solution, what plays the role Redis played in the good solution?",
+      "options": [
+        "The Auction table",
+        "The bids table",
+        "A Kafka topic",
+        "The client"
+      ],
+      "answer": 0,
+      "explain": "The Auction table's max_bid acts as the cache, in the same database as the bids."
+    },
+    {
+      "id": "h38-191",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which lock does the pessimistic great solution take?",
+      "options": [
+        "FOR UPDATE on all bid rows",
+        "LOCK TABLE bids",
+        "FOR UPDATE on the auction",
+        "An advisory lock per user"
+      ],
+      "answer": 2,
+      "explain": "One row lock on the auction, not on every bid."
+    },
+    {
+      "id": "h38-192",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Locking the auction row closes the insert gap because every bid must lock that same row first.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It's the 'separate row to lock' that the bad solution was missing."
+    },
+    {
+      "id": "h38-193",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Which approach is the recommended way to keep bids consistent?",
+      "options": [
+        "Max bid on auction row",
+        "Lock all bid rows",
+        "Keep max only in Redis",
+        "Accept every bid"
+      ],
+      "answer": 0,
+      "explain": "Store max_bid in the Auction table, with a short lock or OCC.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-194",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Rank the three solutions from bad to great.",
+      "options": [
+        "Redis, bid-row locks, auction row",
+        "Bid-row locks, Redis, auction row",
+        "Auction row, Redis, bid-row locks",
+        "Bid-row locks, auction row, Redis"
+      ],
+      "answer": 1,
+      "explain": "Bad: lock all bids. Good: cache max in Redis. Great: max on the auction row."
+    },
+    {
+      "id": "h38-195",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "The great solution no longer runs MAX(amount) over the bids table on every bid.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It reads the stored max_bid on the auction row instead.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-196",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "To find the current max, what does the great solution read?",
+      "options": [
+        "Every bid row",
+        "A Redis key",
+        "A Kafka topic",
+        "One column on one row"
+      ],
+      "answer": 3,
+      "explain": "Just max_bid on the auction row, not a scan of every bid."
+    },
+    {
+      "id": "h38-197",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "Why is it safe to overwrite max_bid on the auction row?",
+      "options": [
+        "Disputes never happen",
+        "Bids table has history",
+        "Redis keeps a copy",
+        "Old bids are worthless"
+      ],
+      "answer": 1,
+      "explain": "The max is a shortcut; every bid is still stored for audits."
+    },
+    {
+      "id": "h38-198",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "With OCC, a bid that loses the conflict is silently dropped without retrying.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It retries from the read; then it's accepted or rejected against the new max."
+    },
+    {
+      "id": "h38-199",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "OCC here is a compare-and-set on the auction's max_bid.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Update only if max_bid still equals the value you read."
+    },
+    {
+      "id": "h38-200",
+      "topic": "Bid Consistency",
+      "area": "Deep Dive: Bid Consistency",
+      "q": "What is the main downside of locking the auction row versus OCC?",
+      "options": [
+        "Bids can be lost",
+        "Bids queue up",
+        "The cache can drift",
+        "History is erased"
+      ],
+      "answer": 1,
+      "explain": "Concurrent bids queue behind the row lock; OCC avoids waiting."
+    },
+    {
+      "id": "h38-56",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "What is the best way to make sure no bid is lost?",
+      "options": [
+        "A bigger Bid Service",
+        "Durable queue",
+        "Client retries only",
+        "An in-memory buffer"
+      ],
+      "answer": 1,
+      "explain": "Write each bid to a durable queue as soon as it arrives.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-57",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "When should a bid be written to the queue?",
+      "options": [
+        "After the DB write",
+        "When the auction ends",
+        "As soon as it arrives",
+        "After a nightly batch"
+      ],
+      "answer": 2,
+      "explain": "The sooner it is in durable storage, the less can go wrong."
+    },
+    {
+      "id": "h38-58",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "The Bid Service crashes after Kafka acked a bid. What happens?",
+      "options": [
+        "It waits in Kafka",
+        "The bid is lost",
+        "The user must rebid",
+        "The auction is canceled"
+      ],
+      "answer": 0,
+      "explain": "The message survives the crash and is processed when the consumer recovers."
+    },
+    {
+      "id": "h38-59",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Thousands of bids/s arrive in an auction's final minutes. How does the queue help?",
+      "options": [
+        "Drops extra bids",
+        "Buffers the spike",
+        "Rejects late bids",
+        "Speeds up the DB"
+      ],
+      "answer": 1,
+      "explain": "The queue holds bids until the Bid Service can catch up."
+    },
+    {
+      "id": "h38-60",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Without a queue, a big spike means dropping bids, crashing, or heavy over-provisioning.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A queue avoids all three by absorbing the burst."
+    },
+    {
+      "id": "h38-61",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Which key should the bids topic be partitioned by?",
+      "options": [
+        "auctionId",
+        "userId",
+        "bidId",
+        "Random"
+      ],
+      "answer": 0,
+      "explain": "Same auction, same partition, so its bids stay in order.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-62",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Why partition bids by auctionId?",
+      "options": [
+        "Even load per user",
+        "Smaller messages",
+        "Per-auction order",
+        "Fewer consumers"
+      ],
+      "answer": 2,
+      "explain": "Kafka orders messages only within a partition."
+    },
+    {
+      "id": "h38-63",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Two users bid the same amount. Who should win?",
+      "options": [
+        "The later bid",
+        "The richer user",
+        "A random pick",
+        "The earlier bid"
+      ],
+      "answer": 3,
+      "explain": "Ordered processing per auction lets the first equal bid win.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-64",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Kafka guarantees ordering across all partitions of a topic.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Ordering holds only within one partition, which is why we key by auctionId."
+    },
+    {
+      "id": "h38-65",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "When can the user be told their bid was received?",
+      "options": [
+        "After the DB write",
+        "Once Kafka acks it",
+        "When the auction ends",
+        "Before it is sent"
+      ],
+      "answer": 1,
+      "explain": "The bid is durable once Kafka acknowledges the write."
+    },
+    {
+      "id": "h38-66",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "About how much latency does the queue add normally?",
+      "options": [
+        "2-10 ms",
+        "1-2 seconds",
+        "100-500 ms",
+        "Over a minute"
+      ],
+      "answer": 0,
+      "explain": "A few milliseconds is a fair price for durability."
+    },
+    {
+      "id": "h38-67",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Which Kafka property most directly protects bids?",
+      "options": [
+        "Lua scripting",
+        "SQL joins",
+        "TTL eviction",
+        "Replicated log"
+      ],
+      "answer": 3,
+      "explain": "Messages are written to disk and can be copied to other brokers."
+    },
+    {
+      "id": "h38-68",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "RabbitMQ or SQS could also work; Kafka is picked for throughput, durability and partitioning.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Kafka is a good fit, not the only option."
+    },
+    {
+      "id": "h38-69",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Besides ordering, what does partitioning by auctionId give?",
+      "options": [
+        "Parallel consumers",
+        "Global ordering",
+        "No consumers needed",
+        "Skipped validation"
+      ],
+      "answer": 0,
+      "explain": "Different consumers handle different auctions at the same time."
+    },
+    {
+      "id": "h38-70",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "What are the two problems with regular polling?",
+      "options": [
+        "Lost and duplicated bids",
+        "Inconsistent writes",
+        "Hard to secure",
+        "Slow and wasteful"
+      ],
+      "answer": 3,
+      "explain": "Updates lag for hot auctions, and most polls return an unchanged price.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-71",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "With polling, most requests return a max bid that hasn't changed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That wasted load on the database is one reason to move to push."
+    },
+    {
+      "id": "h38-72",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "How does long polling work?",
+      "options": [
+        "Server holds it open",
+        "Client polls every 100 ms",
+        "Server pushes over UDP",
+        "Client opens a socket per bid"
+      ],
+      "answer": 0,
+      "explain": "The request stays open until the max bid changes or it times out."
+    },
+    {
+      "id": "h38-73",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "What is a typical long-poll timeout?",
+      "options": [
+        "1-2 ms",
+        "30-60 seconds",
+        "10 minutes",
+        "24 hours"
+      ],
+      "answer": 1,
+      "explain": "After the timeout, the client simply opens the next request."
+    },
+    {
+      "id": "h38-74",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "A long poll just returned. What does the client do?",
+      "options": [
+        "Starts the next one",
+        "Waits a minute",
+        "Reloads the page",
+        "Stops listening"
+      ],
+      "answer": 0,
+      "explain": "Starting right away keeps a near-continuous connection."
+    },
+    {
+      "id": "h38-75",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "A hot auction gets a bid and every long-poll client reconnects at once. What is this?",
+      "options": [
+        "Split brain",
+        "Thundering herd",
+        "Write skew",
+        "Lost update"
+      ],
+      "answer": 1,
+      "explain": "Many clients hitting the server at the same moment after one event."
+    },
+    {
+      "id": "h38-76",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "What is the long-poll timeout trade-off?",
+      "options": [
+        "Short: more requests",
+        "Short: fewer requests",
+        "Long: fresher data",
+        "There is none"
+      ],
+      "answer": 0,
+      "explain": "Shorter timeouts cost more requests; longer ones can delay updates."
+    },
+    {
+      "id": "h38-77",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "What is the great solution for pushing the max bid?",
+      "options": [
+        "Short polling",
+        "Email alerts",
+        "A nightly batch",
+        "Server-Sent Events"
+      ],
+      "answer": 3,
+      "explain": "SSE keeps one open server-to-client stream per viewer.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-78",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Why choose SSE over WebSockets here?",
+      "options": [
+        "SSE is bidirectional",
+        "Updates flow one way",
+        "WebSockets can't scale",
+        "SSE stores the bids"
+      ],
+      "answer": 1,
+      "explain": "Bid updates only go server to client, and SSE is lighter."
+    },
+    {
+      "id": "h38-79",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "With SSE, the client must send a new request after every update.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "One SSE connection stays open and the server pushes each update on it."
+    },
+    {
+      "id": "h38-80",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Which browser API opens an SSE stream?",
+      "options": [
+        "EventSource",
+        "WebRTC",
+        "IndexedDB",
+        "Service Worker"
+      ],
+      "answer": 0,
+      "explain": "new EventSource(url) opens the stream and fires onmessage per update."
+    },
+    {
+      "id": "h38-81",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "What does the server keep per auction for SSE?",
+      "options": [
+        "A copy of all bids",
+        "A Lua script",
+        "Its open connections",
+        "A cron job"
+      ],
+      "answer": 2,
+      "explain": "On a new bid it writes the update to each connection for that auction."
+    },
+    {
+      "id": "h38-82",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "User 1 is on Server A, User 2 on Server B. A bid lands on A. What goes wrong?",
+      "options": [
+        "Both see the update",
+        "The bid is lost",
+        "Server A crashes",
+        "User 2 sees stale data"
+      ],
+      "answer": 3,
+      "explain": "Server A only knows its own connections, so B never hears of the bid."
+    },
+    {
+      "id": "h38-83",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "WebSockets would also work for live bid updates.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "They work, but SSE is simpler since traffic is one-way."
+    },
+    {
+      "id": "h38-84",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "When scaling, what do you ask of each component first?",
+      "options": [
+        "Which vendor is cheapest",
+        "Whether to remove it",
+        "Who owns it",
+        "What it needs at peak"
+      ],
+      "answer": 3,
+      "explain": "Check peak storage, compute and bandwidth, then whether the design meets it."
+    },
+    {
+      "id": "h38-85",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "10M concurrent auctions, ~100 bids each, one week long. About how many bids per day?",
+      "options": [
+        "~140M",
+        "~14M",
+        "~1.4B",
+        "~1M"
+      ],
+      "answer": 0,
+      "explain": "10M auctions x 100 bids = 1B bids per week, or about 140M per day.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-86",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "About how many bids per second is 140M per day?",
+      "options": [
+        "~1,400",
+        "~14",
+        "~14,000",
+        "~140,000"
+      ],
+      "answer": 0,
+      "explain": "140M / 86,400 s is about 1,600; rounding a day to 100K seconds gives the quick estimate of ~1,400."
+    },
+    {
+      "id": "h38-87",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Average load is ~1,400 bids/s. What peak should you design for?",
+      "options": [
+        "~1.5K bids/s",
+        "~150K bids/s",
+        "~1.5M bids/s",
+        "~15K bids/s"
+      ],
+      "answer": 3,
+      "explain": "Plan for about 10x average to cover endings and evening surges."
+    },
+    {
+      "id": "h38-88",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Handling ~15K bids/s at peak needs hundreds of Kafka brokers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A modest number of partitions handles that comfortably."
+    },
+    {
+      "id": "h38-89",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "How should the Bid and Auction services scale?",
+      "options": [
+        "One bigger server",
+        "Shard by user",
+        "Put Redis in front",
+        "More servers, auto-scaling"
+      ],
+      "answer": 3,
+      "explain": "They are stateless, so add instances based on CPU or memory."
+    },
+    {
+      "id": "h38-90",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Auction 1 KB, bid 500 B, 100 bids each, 520M auctions a year. Yearly storage?",
+      "options": [
+        "~2.5 TB",
+        "~25 TB",
+        "~250 TB",
+        "~250 GB"
+      ],
+      "answer": 1,
+      "explain": "520M x (1 KB + 50 KB of bids) is about 26 TB, roughly 25 TB a year."
+    },
+    {
+      "id": "h38-91",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "What is the main database pressure at this scale?",
+      "options": [
+        "Storage size",
+        "Write throughput",
+        "Complex joins",
+        "Image size"
+      ],
+      "answer": 1,
+      "explain": "~15K writes/s is past a single Postgres instance; 25 TB/year is manageable."
+    },
+    {
+      "id": "h38-92",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "What should the database be sharded by?",
+      "options": [
+        "User ID",
+        "Bid amount",
+        "Auction ID",
+        "Creation date"
+      ],
+      "answer": 2,
+      "explain": "All reads and writes for one auction then hit one shard.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-93",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Sharding by auction ID forces scatter-gather queries to check one auction's bids.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "All of one auction's data lives on one shard, so there is no scatter-gather."
+    },
+    {
+      "id": "h38-94",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "How do servers share new bids so every SSE viewer gets them?",
+      "options": [
+        "DNS round robin",
+        "A shared disk",
+        "A cron job",
+        "Pub/Sub"
+      ],
+      "answer": 3,
+      "explain": "Each server publishes new bids and all servers subscribe."
+    },
+    {
+      "id": "h38-95",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "A server gets a Pub/Sub bid for an auction none of its clients watch. What does it do?",
+      "options": [
+        "Writes it to the DB",
+        "Publishes it again",
+        "Ignores it",
+        "Opens new connections"
+      ],
+      "answer": 2,
+      "explain": "It only pushes to its own clients watching that auction."
+    },
+    {
+      "id": "h38-96",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Which technology fits that broadcast layer?",
+      "options": [
+        "Blob storage",
+        "Redis Pub/Sub",
+        "A load balancer",
+        "A cron job"
+      ],
+      "answer": 1,
+      "explain": "Redis Pub/Sub or Kafka can fan bids out to all servers.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-97",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "An auction should end one hour after the last bid. What is the simple approach?",
+      "options": [
+        "Lock the row for an hour",
+        "Bump end time + cron",
+        "Trust a client timer",
+        "Delete old bids"
+      ],
+      "answer": 1,
+      "explain": "Update end time on each bid and let a periodic job close expired auctions."
+    },
+    {
+      "id": "h38-98",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "A delayed task fires an hour after a bid. What must it check?",
+      "options": [
+        "Is that bid still the latest?",
+        "Is the server up?",
+        "Has the seller paid?",
+        "Is Redis empty?"
+      ],
+      "answer": 0,
+      "explain": "Only end the auction if no newer bid has arrived."
+    },
+    {
+      "id": "h38-99",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "If the winner doesn't pay in time, the item can go to the next highest bidder.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Email the winner, wait N time, then move down the list."
+    },
+    {
+      "id": "h38-100",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "Senior candidates should drive toward solving bid consistency and real-time updates.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Those two are central; seniors should lead there even if scale gets less time."
+    }
+  ]
+}

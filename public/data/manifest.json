@@ -352,6 +352,13 @@
           "file": "hi-ch37.json",
           "count": 100,
           "hash": "ba8f5007"
+        },
+        {
+          "chapter": 38,
+          "title": "Online Auction",
+          "file": "hi-ch38.json",
+          "count": 200,
+          "hash": "f9d3cc08"
         }
       ],
       "sections": [
@@ -417,7 +424,8 @@
               "title": "Dealing with Contention",
               "chapters": [
                 28,
-                16
+                16,
+                38
               ]
             },
             {

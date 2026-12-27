@@ -2340,6 +2340,349 @@
       "explain": "Different consumers handle different auctions at the same time."
     },
     {
+      "id": "h38-201",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Why is losing even one bid so damaging for an auction site?",
+      "options": [
+        "The disk fills up",
+        "Searches get slower",
+        "Users stop trusting it",
+        "Images fail to load"
+      ],
+      "answer": 2,
+      "explain": "Telling someone their winning bid vanished destroys trust in the platform.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-202",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "What does the fault-tolerance requirement for bids demand?",
+      "options": [
+        "Every bid under 1 ms",
+        "No bid is ever lost",
+        "One global bid order",
+        "No server ever fails"
+      ],
+      "answer": 1,
+      "explain": "Every bid must be recorded and processed, even when parts of the system fail.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-203",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Which three benefits does a durable bid queue bring?",
+      "options": [
+        "Durability, buffering, order",
+        "Caching, search, auth",
+        "Locking, sharding, CDN",
+        "Compression, indexes, TTL"
+      ],
+      "answer": 0,
+      "explain": "Bids survive crashes, spikes are absorbed, and each auction's bids stay in order.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-204",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "In the queue design, what first writes an incoming bid to Kafka?",
+      "options": [
+        "The Bid Service after validation",
+        "The database",
+        "A producer behind the gateway",
+        "The bidder's browser"
+      ],
+      "answer": 2,
+      "explain": "The gateway routes the bid to a producer that writes it to Kafka right away, before any processing."
+    },
+    {
+      "id": "h38-205",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "A Kafka ack means the bid beat the current highest bid.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The ack only means the bid is stored safely. The Bid Service checks it against the max later."
+    },
+    {
+      "id": "h38-206",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Which service consumes bids from the Kafka topic?",
+      "options": [
+        "API Gateway",
+        "Bid Service",
+        "Auction Service",
+        "Database"
+      ],
+      "answer": 1,
+      "explain": "The Bid Service reads bids at its own pace, validates them, and saves valid ones.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-207",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "What is the right order for handling a new bid?",
+      "options": [
+        "Validate, save, Kafka, ack",
+        "Kafka, ack, validate, save",
+        "Save, Kafka, validate, ack",
+        "Ack, validate, save, Kafka"
+      ],
+      "answer": 1,
+      "explain": "Write to Kafka, tell the user it was received, then the Bid Service validates and saves it."
+    },
+    {
+      "id": "h38-208",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "In the queue design, who decides how fast queued bids get processed?",
+      "options": [
+        "The bidders",
+        "The API Gateway",
+        "The Bid Service",
+        "The database"
+      ],
+      "answer": 2,
+      "explain": "The Bid Service consumes from Kafka at its own pace; the queue holds the rest."
+    },
+    {
+      "id": "h38-209",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "The Bid Service reads a bid from Kafka that is below the current max. What happens?",
+      "options": [
+        "It is rejected",
+        "It becomes the new max",
+        "It is retried forever",
+        "The auction closes"
+      ],
+      "answer": 0,
+      "explain": "The consumer runs the normal check; a bid that doesn't beat the max loses."
+    },
+    {
+      "id": "h38-210",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "With the queue in place, bid processing becomes asynchronous.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The user hears 'received' on the Kafka ack; validation happens later in the Bid Service."
+    },
+    {
+      "id": "h38-211",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Bids are processed after the Kafka ack. How does the bidder later see the outcome?",
+      "options": [
+        "The Kafka ack",
+        "A next-day email",
+        "Only a manual reload",
+        "A pushed bid update"
+      ],
+      "answer": 3,
+      "explain": "Broadcasting new bids to viewers solves this async notification problem."
+    },
+    {
+      "id": "h38-212",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "The Bid Service holds pending bids in an in-memory list. What's the risk?",
+      "options": [
+        "Lost on a crash",
+        "Too slow to read",
+        "Bids get reordered",
+        "Kafka overflows"
+      ],
+      "answer": 0,
+      "explain": "Memory is wiped when the process dies; a durable queue keeps them."
+    },
+    {
+      "id": "h38-213",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Kafka keeps messages only in memory, so a broker restart loses them.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Kafka writes messages to disk and can replicate them to other brokers."
+    },
+    {
+      "id": "h38-214",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Which requirement is the main reason to add Kafka in front of the Bid Service?",
+      "options": [
+        "Low bid latency",
+        "Durability",
+        "Strong consistency",
+        "Fast item search"
+      ],
+      "answer": 1,
+      "explain": "The queue exists so no bid is ever lost, even if the Bid Service crashes."
+    },
+    {
+      "id": "h38-215",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Roughly what message rate can Kafka handle?",
+      "options": [
+        "Millions per second",
+        "About 100 per second",
+        "A few thousand per day",
+        "About 10 per second"
+      ],
+      "answer": 0,
+      "explain": "That headroom is why Kafka suits bursty bidding periods."
+    },
+    {
+      "id": "h38-216",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "When does an auction usually see its biggest burst of bids?",
+      "options": [
+        "In its first minute",
+        "In its final minutes",
+        "Overnight",
+        "After it ends"
+      ],
+      "answer": 1,
+      "explain": "Bidders pile in as the end approaches, sometimes thousands of bids per second.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-217",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "What is the downside of handling bid spikes by over-provisioning servers?",
+      "options": [
+        "It loses bids",
+        "It breaks ordering",
+        "It adds latency",
+        "It's expensive"
+      ],
+      "answer": 3,
+      "explain": "You pay for lots of idle capacity just for rare peaks."
+    },
+    {
+      "id": "h38-218",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "A queue means the Bid Service needn't be sized for the very top of a spike.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Extra bids wait in the queue until the Bid Service catches up."
+    },
+    {
+      "id": "h38-219",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Bids arrive faster than the Bid Service can process them. What is the cost?",
+      "options": [
+        "Later results",
+        "Lost bids",
+        "Wrong winners",
+        "Double charges"
+      ],
+      "answer": 0,
+      "explain": "Bids wait safely in a backlog, so results arrive later but nothing is lost."
+    },
+    {
+      "id": "h38-220",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Bids are keyed randomly. Two equal bids hit one auction close together. What's the risk?",
+      "options": [
+        "Both are dropped",
+        "Kafka rejects one",
+        "Nothing changes",
+        "Later bid wins"
+      ],
+      "answer": 3,
+      "explain": "They can land on different partitions and be processed out of order."
+    },
+    {
+      "id": "h38-221",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "What does the bid queue trade away for durability?",
+      "options": [
+        "Bid ordering",
+        "Some latency",
+        "Data safety",
+        "Throughput"
+      ],
+      "answer": 1,
+      "explain": "Each bid takes a few extra milliseconds, which is usually worth it."
+    },
+    {
+      "id": "h38-222",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "With a queue, one pattern keeps the UI responsive with no trade-offs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "There are several patterns, each with its own consistency and latency trade-offs."
+    },
+    {
+      "id": "h38-223",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "The bid database is briefly down. Where do new bids wait?",
+      "options": [
+        "In the browser",
+        "In Redis",
+        "Nowhere; they're lost",
+        "In Kafka"
+      ],
+      "answer": 3,
+      "explain": "The Bid Service can't save them yet, so they stay in Kafka to be retried."
+    },
+    {
+      "id": "h38-224",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Why put the queue in front of the Bid Service rather than after it?",
+      "options": [
+        "To speed up validation",
+        "To skip the database",
+        "So no bid is lost",
+        "To sort bids by amount"
+      ],
+      "answer": 2,
+      "explain": "Bids are durable before any processing that might fail."
+    },
+    {
+      "id": "h38-225",
+      "topic": "Durability",
+      "area": "Deep Dive: Durable Bids",
+      "q": "Partitioning by auctionId puts all of one auction's bids on the same partition.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The same key always maps to the same partition, so one auction's bids keep their order."
+    },
+    {
       "id": "h38-70",
       "topic": "Real-time Updates",
       "area": "Deep Dive: Real-time Max Bid",
@@ -2532,6 +2875,363 @@
       "explain": "They work, but SSE is simpler since traffic is one-way."
     },
     {
+      "id": "h38-226",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Which requirement does live max-bid updating serve?",
+      "options": [
+        "Never lose a bid",
+        "Scale to 10M auctions",
+        "Show the top bid in real time",
+        "Post items for auction"
+      ],
+      "answer": 2,
+      "explain": "Users must see the current highest bid so they know what to beat.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-227",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Why is polling every few seconds too slow for a hot auction?",
+      "options": [
+        "Polls lose bids",
+        "Price changes between polls",
+        "Polls lock rows",
+        "Polls overload Kafka"
+      ],
+      "answer": 1,
+      "explain": "Several bids can land between two polls, so users see an old price."
+    },
+    {
+      "id": "h38-228",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "10,000 viewers each poll every 2 seconds. About how many requests per second?",
+      "options": [
+        "5,000",
+        "20,000",
+        "500",
+        "2,000"
+      ],
+      "answer": 0,
+      "explain": "10,000 / 2 s = 5,000 requests per second, mostly for an unchanged price."
+    },
+    {
+      "id": "h38-229",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Which option sits between regular polling and SSE for live bids?",
+      "options": [
+        "WebRTC",
+        "Nightly batch",
+        "Long polling",
+        "Manual refresh"
+      ],
+      "answer": 2,
+      "explain": "Long polling is the good option; SSE is the great one.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-230",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Why is long polling better than regular polling?",
+      "options": [
+        "Fewer connections",
+        "Faster updates",
+        "No server state",
+        "Free cross-server scale"
+      ],
+      "answer": 1,
+      "explain": "Clients get the new max right away instead of waiting for the next poll."
+    },
+    {
+      "id": "h38-231",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "In long polling, when does the server answer a waiting request?",
+      "options": [
+        "Immediately",
+        "Bid change or timeout",
+        "Every 100 ms",
+        "Only when the auction ends"
+      ],
+      "answer": 1,
+      "explain": "It holds the request until the max bid changes or the timeout hits."
+    },
+    {
+      "id": "h38-232",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "For long polling, what does the server track per auction?",
+      "options": [
+        "Every past bid",
+        "Lua scripts",
+        "Open requests",
+        "Database locks"
+      ],
+      "answer": 2,
+      "explain": "It keeps a map of pending requests so it can answer them all on a new bid."
+    },
+    {
+      "id": "h38-233",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "A new bid is accepted. Which long-poll requests get answered?",
+      "options": [
+        "All waiting on that auction",
+        "Only the bidder's",
+        "Only the oldest one",
+        "All requests on every auction"
+      ],
+      "answer": 0,
+      "explain": "Everyone watching that auction gets the new max at once."
+    },
+    {
+      "id": "h38-234",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "What is a resource cost of long polling for a popular auction?",
+      "options": [
+        "Many row locks",
+        "Huge Kafka topics",
+        "Heavy disk use",
+        "Open connections"
+      ],
+      "answer": 3,
+      "explain": "The server must hold a connection open for every watcher."
+    },
+    {
+      "id": "h38-235",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "A bid lands just after a client's long poll timed out. What does that user see?",
+      "options": [
+        "A late update",
+        "Never the update",
+        "A duplicate bid",
+        "An error page"
+      ],
+      "answer": 0,
+      "explain": "They get it once their next request completes; a small delay."
+    },
+    {
+      "id": "h38-236",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Coordinating long polls across servers with Redis adds what downside?",
+      "options": [
+        "Lost bids",
+        "Global table locks",
+        "Slower database",
+        "More complexity"
+      ],
+      "answer": 3,
+      "explain": "Extra infrastructure means more moving parts and failure points."
+    },
+    {
+      "id": "h38-237",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "With SSE, how many connections does a viewer's browser open for live bids?",
+      "options": [
+        "One",
+        "One per bid",
+        "One per poll",
+        "None"
+      ],
+      "answer": 0,
+      "explain": "A single SSE connection carries every new max bid.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-238",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Which long-polling problem does SSE avoid?",
+      "options": [
+        "Cross-server coordination",
+        "Reconnects after updates",
+        "Holding open connections",
+        "Per-auction server state"
+      ],
+      "answer": 1,
+      "explain": "The stream stays open, but SSE still needs open connections and cross-server coordination."
+    },
+    {
+      "id": "h38-239",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "An SSE server gets a new max bid for auction X. Who does it push to?",
+      "options": [
+        "All its viewers",
+        "Only the bidder",
+        "Every other server",
+        "Its viewers of auction X"
+      ],
+      "answer": 3,
+      "explain": "It writes the event to each of its open connections for that auction."
+    },
+    {
+      "id": "h38-240",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "What is the main challenge of the SSE solution?",
+      "options": [
+        "Scaling across servers",
+        "Browser support",
+        "Two-way traffic",
+        "Storing bid history"
+      ],
+      "answer": 0,
+      "explain": "Each server only knows its own connections, so viewers elsewhere miss updates.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-241",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Why does a stale max bid frustrate bidders?",
+      "options": [
+        "They pay twice",
+        "Auctions end early",
+        "Their bids are lost",
+        "Bids get rejected"
+      ],
+      "answer": 3,
+      "explain": "They bid against an old price and are told their bid wasn't high enough."
+    },
+    {
+      "id": "h38-242",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Clients also needed to send messages over the live channel. Which fits better?",
+      "options": [
+        "SSE",
+        "WebSockets",
+        "Long polling",
+        "Regular polling"
+      ],
+      "answer": 1,
+      "explain": "SSE is one-way; WebSockets carry traffic in both directions."
+    },
+    {
+      "id": "h38-243",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Rank the live max-bid options from worst to best.",
+      "options": [
+        "SSE, long polling, polling",
+        "Long polling, polling, SSE",
+        "Polling, SSE, long polling",
+        "Polling, long polling, SSE"
+      ],
+      "answer": 3,
+      "explain": "Polling is slow and wasteful, long polling is good, SSE is great."
+    },
+    {
+      "id": "h38-244",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Why do long polling and SSE need cross-server coordination, but regular polling doesn't?",
+      "options": [
+        "They skip the database",
+        "They use UDP",
+        "They hold connections",
+        "They store bids"
+      ],
+      "answer": 2,
+      "explain": "A server can only push to clients connected to it; each poll reads fresh from the DB."
+    },
+    {
+      "id": "h38-245",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "For one-way bid updates, SSE is usually lighter and simpler than WebSockets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Updates only flow server to client, so SSE is the lighter, easier fit."
+    },
+    {
+      "id": "h38-246",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Pushing the live max bid to viewers is an example of the real-time updates pattern.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Keeping clients current on the highest bid is a textbook real-time updates case."
+    },
+    {
+      "id": "h38-247",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "An SSE connection also lets the browser send its bids to the server.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SSE is one-way, server to client. Bids still go in as normal POST requests."
+    },
+    {
+      "id": "h38-248",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "SSE pushes a new max bid to viewers as soon as it's accepted.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "No waiting for a poll; the server writes the update to the open stream.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-249",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Polling every few seconds guarantees users never bid against a stale max.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Polling is imperfect: the max can change between polls, so some bids still get rejected."
+    },
+    {
+      "id": "h38-250",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "Switching from long polling to SSE removes the need for cross-server coordination.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "SSE servers still only know their own connections, so a pub/sub layer is needed."
+    },
+    {
+      "id": "h38-297",
+      "topic": "Real-time Updates",
+      "area": "Deep Dive: Real-time Max Bid",
+      "q": "How do you show a user an auction's bid history in real time?",
+      "options": [
+        "Same as live max-bid updates",
+        "A nightly batch job",
+        "A full-text search index",
+        "Client polls the DB each second"
+      ],
+      "answer": 0,
+      "explain": "It is the same problem as pushing the max bid, so reuse SSE plus Pub/Sub."
+    },
+    {
       "id": "h38-84",
       "topic": "Scaling",
       "area": "Deep Dive: Scaling to 10M Auctions",
@@ -2713,6 +3413,349 @@
       "level": "easy"
     },
     {
+      "id": "h38-251",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Why can the Bid and Auction services scale by just adding servers?",
+      "options": [
+        "They are sharded by user",
+        "They run on one thread",
+        "They are stateless",
+        "They cache pages at a CDN"
+      ],
+      "answer": 2,
+      "explain": "Stateless services keep no local data, so any server can take any request; add more behind a load balancer.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-252",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "What signal drives auto-scaling of the Bid Service?",
+      "options": [
+        "Total auctions ever posted",
+        "CPU or memory use",
+        "Database disk size",
+        "Number of sellers"
+      ],
+      "answer": 1,
+      "explain": "Auto-scaling adds or removes servers based on load, measured by CPU or memory usage."
+    },
+    {
+      "id": "h38-253",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Which resources do you size at peak for each component?",
+      "options": [
+        "Storage, compute, bandwidth",
+        "Shards, replicas, caches",
+        "Users, auctions, bids",
+        "Latency, cost, uptime"
+      ],
+      "answer": 0,
+      "explain": "For each component, ask what storage, compute and bandwidth it needs at peak, then whether the design meets it."
+    },
+    {
+      "id": "h38-254",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "When planning scale, walk through each component of the design from left to right.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Go component by component: needs at peak, does it cope, and if not, how to scale it."
+    },
+    {
+      "id": "h38-255",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Why design for about 10x the average bid rate?",
+      "options": [
+        "Kafka writes each bid ten times",
+        "Every bid is retried ten times",
+        "Auction endings and evening surges",
+        "Each bid hits ten shards"
+      ],
+      "answer": 2,
+      "explain": "Bids bunch up when popular auctions end and in the evening, so peak is far above average."
+    },
+    {
+      "id": "h38-256",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "For quick math, a day is rounded to about how many seconds?",
+      "options": [
+        "10,000",
+        "100,000",
+        "1,000,000",
+        "36,000"
+      ],
+      "answer": 1,
+      "explain": "A day has 86,400 seconds; rounding to 100,000 makes division easy.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-257",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "In the bids-per-day estimate, why divide 10M x 100 bids by 7?",
+      "options": [
+        "Kafka has 7 partitions",
+        "Auctions run about a week",
+        "There are 7 database shards",
+        "Users bid once a week"
+      ],
+      "answer": 1,
+      "explain": "The 1B bids of all current auctions spread over their ~7-day life: 1B / 7 = ~140M bids per day."
+    },
+    {
+      "id": "h38-258",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Rounding a day to 100,000 seconds makes the bids-per-second estimate a bit low.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Exact math: 140M / 86,400 is about 1,620/s, versus ~1,400/s. Close enough, and peak gets 10x headroom anyway."
+    },
+    {
+      "id": "h38-259",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "An auction row is ~1 KB and each of its ~100 bids is ~500 B. Storage per auction?",
+      "options": [
+        "~1.5 KB",
+        "~500 KB",
+        "~51 KB",
+        "~5 MB"
+      ],
+      "answer": 2,
+      "explain": "1 KB + 100 x 0.5 KB = 51 KB per auction, bids included."
+    },
+    {
+      "id": "h38-260",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Where does \"520M auctions per year\" come from?",
+      "options": [
+        "10M x 52 weeks",
+        "10M x 365 days",
+        "10M x 12 months",
+        "100M users x 5"
+      ],
+      "answer": 0,
+      "explain": "Auctions last a week, so 10M concurrent auctions turn over 52 times a year."
+    },
+    {
+      "id": "h38-261",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Kafka could carry the bid broadcast between Bid Service servers instead of Redis Pub/Sub.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Redis Pub/Sub, Kafka or a custom system can all broadcast new bids to every server."
+    },
+    {
+      "id": "h38-262",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Why is ~25 TB of storage per year not alarming?",
+      "options": [
+        "Bids are deleted after a week",
+        "Kafka keeps the data instead",
+        "Bids compress 100x",
+        "Modern SSDs hold 100+ TB"
+      ],
+      "answer": 3,
+      "explain": "A single modern SSD can hold 100+ TB, so storage is not the bottleneck; still add replication."
+    },
+    {
+      "id": "h38-263",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Storage fits easily. What basic should the database still have?",
+      "options": [
+        "Hot replicas",
+        "A single copy",
+        "Nightly table locks",
+        "Client-side storage"
+      ],
+      "answer": 0,
+      "explain": "Even when capacity is fine, keep hot replication so a failed node does not lose bids."
+    },
+    {
+      "id": "h38-264",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "After sharding by auction ID, why does the max-bid consistency check still work?",
+      "options": [
+        "Shards share one lock",
+        "Kafka orders all shards",
+        "Each shard holds all bids",
+        "One auction lives on one shard"
+      ],
+      "answer": 3,
+      "explain": "All reads and writes for one auction hit one shard, so the single-auction check needs no cross-shard work."
+    },
+    {
+      "id": "h38-265",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "~15K writes per second at peak is more than one well-provisioned Postgres instance comfortably handles.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That peak write rate is why the database is sharded by auction ID to spread the load."
+    },
+    {
+      "id": "h38-266",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Why does sharding the database by auction ID help at ~15K writes/s?",
+      "options": [
+        "It spreads writes across instances",
+        "It shrinks each bid",
+        "It removes the need for Kafka",
+        "It caches reads at the edge"
+      ],
+      "answer": 0,
+      "explain": "One Postgres can't take ~15K writes/s; shards split the write load across machines."
+    },
+    {
+      "id": "h38-267",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Every Bid Service instance must read every Kafka partition to keep bids ordered.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Each partition goes to one consumer in the group. Different consumers handle different auctions in parallel, and order holds per partition."
+    },
+    {
+      "id": "h38-268",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "With 100M users watching auctions, up to how many SSE connections might be open?",
+      "options": [
+        "~10M",
+        "~100M",
+        "~10K",
+        "~1B"
+      ],
+      "answer": 1,
+      "explain": "Roughly one open connection per viewing user, so up to ~100M.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-269",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Peak is ~15K bids/s and each bid is ~500 B. About how much bid data per second?",
+      "options": [
+        "~75 KB/s",
+        "~750 MB/s",
+        "~7.5 GB/s",
+        "~7.5 MB/s"
+      ],
+      "answer": 3,
+      "explain": "15,000 x 500 B = 7.5 MB/s, a small bandwidth load."
+    },
+    {
+      "id": "h38-270",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Which Bid Service instances subscribe to the bid broadcast channel?",
+      "options": [
+        "All of them",
+        "Only the leader",
+        "Only the one that got the bid",
+        "None; clients subscribe"
+      ],
+      "answer": 0,
+      "explain": "Every instance subscribes, then forwards a bid only to its own clients watching that auction."
+    },
+    {
+      "id": "h38-271",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Adding more Bid Service servers alone fixes real-time fan-out at scale.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "More servers spread connections out, which is the problem. They need Pub/Sub to share each new bid."
+    },
+    {
+      "id": "h38-272",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Why must SSE connections spread across many servers?",
+      "options": [
+        "SSE is bidirectional",
+        "Browsers require it",
+        "Kafka requires it",
+        "Too many for one server"
+      ],
+      "answer": 3,
+      "explain": "Up to ~100M open connections cannot fit on a single server.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-273",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "Which component needs sharding, not just more servers?",
+      "options": [
+        "The Bid Service",
+        "The database",
+        "The Auction Service",
+        "The API gateway"
+      ],
+      "answer": 1,
+      "explain": "The services are stateless and scale out; the database holds state and must be sharded for write load."
+    },
+    {
+      "id": "h38-274",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "520M auctions a year with ~100 bids each. About how many bids per year?",
+      "options": [
+        "~5.2B",
+        "~520B",
+        "~520M",
+        "~52B"
+      ],
+      "answer": 3,
+      "explain": "520M auctions x ~100 bids each = ~52B bids a year."
+    },
+    {
+      "id": "h38-275",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scaling to 10M Auctions",
+      "q": "What takes up most of the storage for one auction?",
+      "options": [
+        "The auction row",
+        "Item images",
+        "Its bids",
+        "Seller profile"
+      ],
+      "answer": 2,
+      "explain": "~100 bids x 500 B = 50 KB, versus ~1 KB for the auction row. Images live in blob storage.",
+      "level": "easy"
+    },
+    {
       "id": "h38-97",
       "topic": "Auction End",
       "area": "Deep Dive: Auction End & Payment",
@@ -2751,6 +3794,294 @@
       ],
       "answer": 0,
       "explain": "Email the winner, wait N time, then move down the list."
+    },
+    {
+      "id": "h38-276",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "An auction that closes one hour after the last bid has what kind of end time?",
+      "options": [
+        "Dynamic",
+        "Fixed",
+        "Sealed",
+        "Reserve"
+      ],
+      "answer": 0,
+      "explain": "Its end keeps moving with each new bid, unlike a fixed end date set at posting.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-277",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "What is the main drawback of ending auctions with a periodic cron job?",
+      "options": [
+        "Bids can be lost",
+        "It needs two-phase commit",
+        "End times are imprecise",
+        "It breaks bid order"
+      ],
+      "answer": 2,
+      "explain": "Cron only checks every so often, so an auction can stay open until the next run."
+    },
+    {
+      "id": "h38-278",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "The cron job runs at 3:00 and 3:10. An auction's end time is 3:01. When does it close?",
+      "options": [
+        "Around 3:10",
+        "Exactly 3:01",
+        "At 3:00",
+        "Never"
+      ],
+      "answer": 0,
+      "explain": "Nothing checks between runs, so it closes at the next run, about 3:10."
+    },
+    {
+      "id": "h38-279",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "Dynamic auction endings are no harder to build than fixed end times.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Fixed ends are simple; dynamic ends need care with clock drift, concurrent closes and delayed bids."
+    },
+    {
+      "id": "h38-280",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "What does the cron job look for on each run?",
+      "options": [
+        "Auctions with the most bids",
+        "Unpaid sellers",
+        "Auctions past end time",
+        "New auctions to index"
+      ],
+      "answer": 2,
+      "explain": "It scans for auctions whose stored end time has passed and ends them.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-281",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "For most interviews, updating the end time on each bid plus a cron job is likely good enough.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is simple and only slightly imprecise. Go to a delayed task scheduler only if precision is required.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-282",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "When is a delayed task scheduler worth adding?",
+      "options": [
+        "Bids must be durable",
+        "Exact ends are needed",
+        "Storage is running low",
+        "Users need search"
+      ],
+      "answer": 1,
+      "explain": "It ends auctions exactly on time, at the cost of more moving parts than a cron job."
+    },
+    {
+      "id": "h38-283",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "With a delayed task scheduler, when is an end task scheduled?",
+      "options": [
+        "Only when posted",
+        "On every new bid",
+        "Every minute",
+        "When the winner pays"
+      ],
+      "answer": 1,
+      "explain": "Each new bid schedules a task to fire one hour later."
+    },
+    {
+      "id": "h38-284",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "At staff level, how should auction-ending problems come up?",
+      "options": [
+        "Only if the interviewer asks",
+        "Raised by the candidate unprompted",
+        "Skipped as out of scope",
+        "Covered in requirements only"
+      ],
+      "answer": 1,
+      "explain": "A strong staff candidate surfaces adjacent problems like auction completion without being asked."
+    },
+    {
+      "id": "h38-285",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "Which Redis structure can hold delayed end tasks ordered by time?",
+      "options": [
+        "HyperLogLog",
+        "Sorted set",
+        "Pub/Sub channel",
+        "Plain string"
+      ],
+      "answer": 1,
+      "explain": "A sorted set scored by timestamp lets a worker pull every task that is due."
+    },
+    {
+      "id": "h38-286",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "In a Redis sorted set of end tasks, what is each task's score?",
+      "options": [
+        "The bid amount",
+        "The bidder's ID",
+        "The view count",
+        "Its fire time"
+      ],
+      "answer": 3,
+      "explain": "Scoring by timestamp keeps tasks in time order, so due ones are a simple range query."
+    },
+    {
+      "id": "h38-287",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "Which AWS feature can act as the delayed task?",
+      "options": [
+        "Step Functions Wait state",
+        "S3 lifecycle rule",
+        "CloudFront TTL",
+        "IAM policy"
+      ],
+      "answer": 0,
+      "explain": "A Step Functions workflow can wait an hour, then run the \"is this bid still latest?\" check."
+    },
+    {
+      "id": "h38-288",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "A database-backed job queue can serve as the delayed task scheduler.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A DB job queue, a Redis sorted set, or Step Functions with a Wait state all work."
+    },
+    {
+      "id": "h38-289",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "A delayed task scheduler is the simple, imprecise option; a cron job is the precise one.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is the reverse: cron plus a stored end time is simple and imprecise; delayed tasks are precise."
+    },
+    {
+      "id": "h38-290",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "The auction is over. How is the winner asked to pay?",
+      "options": [
+        "Auto-charge all bidders",
+        "The seller phones them",
+        "They paid when bidding",
+        "An email to pay"
+      ],
+      "answer": 3,
+      "explain": "Send the winner an email after the auction ends, with a deadline to pay.",
+      "level": "easy"
+    },
+    {
+      "id": "h38-291",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "What must the purchase step set for the winner?",
+      "options": [
+        "A new start price",
+        "A payment deadline",
+        "A second auction",
+        "A bid cap"
+      ],
+      "answer": 1,
+      "explain": "The winner gets N minutes, hours or days to pay before the item moves on."
+    },
+    {
+      "id": "h38-292",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "Falling back to the runner-up works because every bid is kept, not just the max.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The bids table keeps full history, so the next highest bidder is easy to find."
+    },
+    {
+      "id": "h38-293",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "Staff level: which problem do dynamic auction endings raise?",
+      "options": [
+        "Image upload size",
+        "Search ranking",
+        "Clock drift",
+        "CDN cache misses"
+      ],
+      "answer": 2,
+      "explain": "Servers' clocks can disagree, so \"one hour after the last bid\" needs careful handling."
+    },
+    {
+      "id": "h38-294",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "Two workers try to close the same auction at once. What must the design prevent?",
+      "options": [
+        "Losing its images",
+        "Closing it twice",
+        "Slow searches",
+        "Extra SSE streams"
+      ],
+      "answer": 1,
+      "explain": "Concurrent termination attempts must not end the auction twice or pick two winners."
+    },
+    {
+      "id": "h38-295",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "A bid placed before the deadline is still in Kafka when the end task fires. Which concern is this?",
+      "options": [
+        "Clock drift",
+        "Thundering herd",
+        "Delayed valid bids",
+        "Hot partitions"
+      ],
+      "answer": 2,
+      "explain": "A valid bid can arrive late through the queue; ending must not wrongly drop it."
+    },
+    {
+      "id": "h38-296",
+      "topic": "Auction End",
+      "area": "Deep Dive: Auction End & Payment",
+      "q": "Which tool could back a dedicated auction-ending scheduler?",
+      "options": [
+        "Elasticsearch",
+        "Memcached",
+        "A CDN",
+        "Airflow"
+      ],
+      "answer": 3,
+      "explain": "Airflow, or a custom queue-based service, can manage auction completions reliably."
     },
     {
       "id": "h38-100",

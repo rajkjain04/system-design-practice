@@ -359,6 +359,13 @@
           "file": "hi-ch38.json",
           "count": 297,
           "hash": "a197b8e4"
+        },
+        {
+          "chapter": 39,
+          "title": "FB News Feed",
+          "file": "hi-ch39.json",
+          "count": 100,
+          "hash": "3a193f60"
         }
       ],
       "sections": [
@@ -449,6 +456,17 @@
                 36,
                 35,
                 37
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Put It All Together",
+          "groups": [
+            {
+              "title": "Final Designs",
+              "chapters": [
+                39
               ]
             }
           ]

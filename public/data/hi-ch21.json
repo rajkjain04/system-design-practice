@@ -11,7 +11,8 @@
     "Deep Dive: Real-time Push",
     "Deep Dive: Server Coordination",
     "Deep Dive: Mega-Streams",
-    "Deep Dive: Disconnections"
+    "Deep Dive: Disconnections",
+    "Expected at Each Level"
   ],
   "questions": [
     {
@@ -125,6 +126,121 @@
       "explain": "Content integrity and auth are below the line for this design."
     },
     {
+      "id": "h21-76",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "A viewer opens a live video 30 minutes after it started. Which core requirement covers what they should see first?",
+      "options": [
+        "Seeing comments made before they joined",
+        "Replaying the video from the start",
+        "Reacting to pinned comments",
+        "Getting a digest of top replies"
+      ],
+      "answer": 0,
+      "explain": "Late joiners need the earlier comments as well as the live ones. That is the third core functional requirement.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-77",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "How many concurrent live videos should a Facebook-scale live comments system support?",
+      "options": [
+        "Hundreds",
+        "Thousands",
+        "Millions",
+        "Exactly one at a time"
+      ],
+      "answer": 2,
+      "explain": "The target is millions of concurrent videos, each with up to thousands of comments per second.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-78",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "\"Under 200 ms\" is the latency target for live comments. Between which two points is it measured?",
+      "options": [
+        "From page load to the first video frame",
+        "From the API receiving it to the database write",
+        "From login to the first comment typed",
+        "From posting to appearing for viewers"
+      ],
+      "answer": 3,
+      "explain": "It is an end-to-end target: the comment must be broadcast to viewers in under 200 ms under typical network conditions."
+    },
+    {
+      "id": "h21-79",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "During a network partition, one region cannot confirm it has the newest comments. What should live comments do there?",
+      "options": [
+        "Block posting worldwide",
+        "Keep serving, possibly slightly stale",
+        "Close every viewer connection",
+        "Reject reads until regions agree"
+      ],
+      "answer": 1,
+      "explain": "Availability is preferred over consistency. A slightly late comment does little harm, but a dead feed is obvious."
+    },
+    {
+      "id": "h21-80",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Two viewers of the same stream see the same two comments in a different order for a moment. How serious is this?",
+      "options": [
+        "It breaks a core requirement",
+        "It means comments were lost",
+        "It requires distributed transactions",
+        "Acceptable under eventual consistency"
+      ],
+      "answer": 3,
+      "explain": "The system favours availability, so views may differ briefly as long as they converge."
+    },
+    {
+      "id": "h21-81",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which pair is out of scope as functional features for a basic live comments design?",
+      "options": [
+        "Replies and reactions",
+        "Posting and viewing comments",
+        "Posting and loading history",
+        "Live updates and history"
+      ],
+      "answer": 0,
+      "explain": "Replying and reacting are listed below the line. Posting, live viewing and history are the three core features.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-82",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "In a live comments interview, how should \"only authorized users can post\" be handled?",
+      "options": [
+        "Design a full identity provider",
+        "Name it, then mark it out of scope",
+        "Skip it silently",
+        "Make it the first deep dive"
+      ],
+      "answer": 1,
+      "explain": "Security is a real need but sits below the line, so mention it and spend the time on real-time delivery at scale."
+    },
+    {
+      "id": "h21-83",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which non-functional requirement most directly rules out polling every few seconds?",
+      "options": [
+        "Millions of concurrent videos",
+        "Integrity checks on comments",
+        "Latency under 200 ms",
+        "Availability over consistency"
+      ],
+      "answer": 2,
+      "explain": "A poll every few seconds leaves a new comment unseen for up to that long, far above 200 ms."
+    },
+    {
       "id": "h21-09",
       "topic": "API Design",
       "area": "Core Entities & API",
@@ -207,6 +323,121 @@
       "explain": "A body field can be edited by the client; a validated token cannot be faked."
     },
     {
+      "id": "h21-84",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "In a live comments system, which roles can a User play?",
+      "options": [
+        "Producer or dispatcher",
+        "Viewer or broadcaster",
+        "Primary or replica",
+        "Publisher or subscriber"
+      ],
+      "answer": 1,
+      "explain": "One User entity covers both people who watch and people who broadcast.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-85",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "The Live Video entity is owned by another team. Why list it as a core entity anyway?",
+      "options": [
+        "Comments must integrate with it",
+        "It replaces the User entity",
+        "It holds the session tokens",
+        "The comment service stores the video files"
+      ],
+      "answer": 0,
+      "explain": "Every comment belongs to a live video, so the design has to reference it even though another team manages it."
+    },
+    {
+      "id": "h21-86",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "POST /comments/:liveVideoId carries only {\"message\": \"...\"} in its body. Where does the server get the video id?",
+      "options": [
+        "The message text",
+        "The JWT",
+        "The URL path",
+        "A session cookie"
+      ],
+      "answer": 2,
+      "explain": "liveVideoId is a path parameter. The user comes from the token, and only the message is in the body.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-87",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "A client tampers with a live comment request and adds \"userId\": \"someone_else\" to the body. What should the server do?",
+      "options": [
+        "Use it only for the first comment",
+        "Trust it if the id exists",
+        "Post under both users",
+        "Ignore it and use the token's user"
+      ],
+      "answer": 3,
+      "explain": "Identity is taken from the validated token. Anything the client writes in the body can be forged."
+    },
+    {
+      "id": "h21-88",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Before using the userId from a JWT on a comment POST, what must the server do?",
+      "options": [
+        "Look up the last comment",
+        "Ask the client to resend the id",
+        "Open an SSE connection",
+        "Validate the token"
+      ],
+      "answer": 3,
+      "explain": "The server validates the token and then extracts the userId. An unchecked token could itself be forged."
+    },
+    {
+      "id": "h21-89",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "What does sort=desc do in GET /comments/:liveVideoId?cursor=X&pageSize=10&sort=desc?",
+      "options": [
+        "Returns comments by author name",
+        "Returns shortest comments first",
+        "Returns newest comments first",
+        "Returns oldest comments first"
+      ],
+      "answer": 2,
+      "explain": "Descending order lets the client load the most recent comments first and page back to older ones.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-90",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "What does the cursor hold in GET /comments/:liveVideoId?cursor=X&pageSize=10?",
+      "options": [
+        "The id of the last comment loaded",
+        "The viewer's session token",
+        "The number of rows to skip",
+        "The total number of pages"
+      ],
+      "answer": 0,
+      "explain": "The cursor marks a specific comment, so the next page starts right after it in the sort order."
+    },
+    {
+      "id": "h21-91",
+      "topic": "API Design",
+      "area": "Core Entities & API",
+      "q": "Why does the GET endpoint for a live video's comments need pagination from the start?",
+      "options": [
+        "GET requests cannot return JSON arrays",
+        "A video can have a huge number of comments",
+        "Broadcasters limit who can read",
+        "JWTs expire after one page"
+      ],
+      "answer": 1,
+      "explain": "A busy video gathers far too many comments for one response, so the client loads them in small pages."
+    },
+    {
       "id": "h21-15",
       "topic": "Data Storage",
       "area": "HLD: Posting Comments",
@@ -260,6 +491,91 @@
       ],
       "answer": 1,
       "explain": "Postgres or MySQL would also work here. DynamoDB is just a good fit."
+    },
+    {
+      "id": "h21-92",
+      "topic": "Data Storage",
+      "area": "HLD: Posting Comments",
+      "q": "Which component creates comments and also queries them for viewers in the first simple design?",
+      "options": [
+        "Comment Management Service",
+        "Live Video Service",
+        "CDN edge cache",
+        "Dispatcher Service"
+      ],
+      "answer": 0,
+      "explain": "At first a single Comment Management Service handles both creating comments and reading them from the database.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-93",
+      "topic": "Data Storage",
+      "area": "HLD: Posting Comments",
+      "q": "What is the commenter client responsible for when posting?",
+      "options": [
+        "Choosing the pub/sub channel",
+        "Sending the comment with the user's token",
+        "Writing straight to the comments database",
+        "Pushing the comment to each viewer"
+      ],
+      "answer": 1,
+      "explain": "The web or mobile client handles sign-in, keeps the token and sends it with the comment. Validation, storage and fan-out happen on the server."
+    },
+    {
+      "id": "h21-94",
+      "topic": "Data Storage",
+      "area": "HLD: Posting Comments",
+      "q": "Put the basic posting flow in order: (1) service stores the comment, (2) user drafts it, (3) client sends a POST.",
+      "options": [
+        "2, 1, 3",
+        "1, 2, 3",
+        "3, 2, 1",
+        "2, 3, 1"
+      ],
+      "answer": 3,
+      "explain": "The user drafts the comment, the client POSTs it to the service, and the service validates and stores it.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-95",
+      "topic": "Data Storage",
+      "area": "HLD: Posting Comments",
+      "q": "A team already runs PostgreSQL well and wants to store live comments in it. What is the best response?",
+      "options": [
+        "Only if comments are never paginated",
+        "Impossible; SQL cannot store text feeds",
+        "It works; comments are simple records",
+        "Only if each video gets its own database"
+      ],
+      "answer": 2,
+      "explain": "DynamoDB is a good fit, but Postgres or MySQL would also work. The data has no complex relationships."
+    },
+    {
+      "id": "h21-96",
+      "topic": "Data Storage",
+      "area": "HLD: Posting Comments",
+      "q": "Which feature would weaken the case for DynamoDB as the comments store?",
+      "options": [
+        "High write volume",
+        "Complex relationships and joins",
+        "A need for high availability",
+        "Lookup by video id"
+      ],
+      "answer": 1,
+      "explain": "DynamoDB suits simple records fetched by key. Rich joins and complex transactions favour a relational database."
+    },
+    {
+      "id": "h21-97",
+      "topic": "Data Storage",
+      "area": "HLD: Posting Comments",
+      "q": "In the basic posting flow, a comment is saved to the database through the service, not by the client writing to the database directly.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The client only calls the POST endpoint. The Comment Management Service validates the request and stores the comment.",
+      "level": "easy"
     },
     {
       "id": "h21-19",
@@ -327,6 +643,91 @@
       ],
       "answer": 1,
       "explain": "If you know the better design, jump to it and justify the trade-offs. Starting simple is fine when the problem is new to you."
+    },
+    {
+      "id": "h21-98",
+      "topic": "Polling",
+      "area": "HLD: Seeing New Comments",
+      "q": "A viewer polls with since=c50 and the server has comments c1 to c53. What comes back?",
+      "options": [
+        "c1 to c50",
+        "c50 only",
+        "c1 to c53",
+        "c51 to c53"
+      ],
+      "answer": 3,
+      "explain": "\"since\" returns the comments posted after the given id, and the client appends them to its list.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-99",
+      "topic": "Polling",
+      "area": "HLD: Seeing New Comments",
+      "q": "What does a polling client do with the comments returned by GET /comments/:liveVideoId?since=X?",
+      "options": [
+        "Appends them to the displayed list",
+        "Forwards them to other viewers",
+        "Posts them back for ordering",
+        "Replaces its whole history"
+      ],
+      "answer": 0,
+      "explain": "The response holds only what is new since X, so the client adds it to what is already shown."
+    },
+    {
+      "id": "h21-100",
+      "topic": "Polling",
+      "area": "HLD: Seeing New Comments",
+      "q": "1 million viewers each poll for new comments every 5 seconds. About how many requests per second is that?",
+      "options": [
+        "5,000,000",
+        "1,000,000",
+        "20,000",
+        "200,000"
+      ],
+      "answer": 3,
+      "explain": "1,000,000 / 5 = 200,000 requests per second, and on quiet videos most of them return nothing."
+    },
+    {
+      "id": "h21-101",
+      "topic": "Polling",
+      "area": "HLD: Seeing New Comments",
+      "q": "A live comments team cuts the polling interval from 5 s to 500 ms. What happens to request load?",
+      "options": [
+        "It grows about 10x",
+        "It stays the same",
+        "It halves",
+        "It grows about 2x"
+      ],
+      "answer": 0,
+      "explain": "Each viewer now sends ten times as many requests. Latency improves, but database load rises just as fast."
+    },
+    {
+      "id": "h21-102",
+      "topic": "Polling",
+      "area": "HLD: Seeing New Comments",
+      "q": "What is the benefit of starting a live comments design with polling when the problem is new to you?",
+      "options": [
+        "It removes the need for a database",
+        "It scales to millions of viewers",
+        "It gives a working base to improve on",
+        "It already meets the 200 ms target"
+      ],
+      "answer": 2,
+      "explain": "A simple working solution sets a foundation. The deep dives then replace it with a push model."
+    },
+    {
+      "id": "h21-103",
+      "topic": "Polling",
+      "area": "HLD: Seeing New Comments",
+      "q": "You skip polling and go straight to a push model for live comments. What should you still do?",
+      "options": [
+        "Avoid naming the simpler option",
+        "Justify it and explain the trade-offs",
+        "Drop the history requirement",
+        "Build polling as well"
+      ],
+      "answer": 1,
+      "explain": "Jumping to the better solution is fine if you know it, as long as you justify the choice."
     },
     {
       "id": "h21-24",
@@ -439,6 +840,188 @@
       ],
       "answer": 0,
       "explain": "It is cheaper than offset, but each page is still a query, which adds up at high traffic."
+    },
+    {
+      "id": "h21-104",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "What two things does a viewer need when joining a live video midway?",
+      "options": [
+        "Live new comments and recent history",
+        "A cursor and an offset",
+        "Every past comment and all replies",
+        "A poll result and a viewer count"
+      ],
+      "answer": 0,
+      "explain": "They should start receiving new comments immediately and also see comments posted before they joined.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-105",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "A viewer has loaded comments c91 to c100 and scrolls up. Which cursor loads the next older page?",
+      "options": [
+        "c1",
+        "c91",
+        "c100",
+        "c101"
+      ],
+      "answer": 1,
+      "explain": "History moves backwards, so the cursor is the oldest comment loaded and the query asks for ids below it."
+    },
+    {
+      "id": "h21-106",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "A request for old comments uses offset=9990 and pagesize=10, and returns 10 rows. How many must the database step over first?",
+      "options": [
+        "1,000",
+        "999",
+        "9,990",
+        "10"
+      ],
+      "answer": 2,
+      "explain": "Offset pagination counts through every row before the offset, so deep pages get slower and slower."
+    },
+    {
+      "id": "h21-107",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "You loaded the newest 10 comments with offset 0. Then 3 new comments arrive and you request offset 10. What do you see?",
+      "options": [
+        "An empty page",
+        "A clean next page",
+        "A gap of 3 missed comments",
+        "3 comments you already saw"
+      ],
+      "answer": 3,
+      "explain": "The new comments push everything down by 3, so the last 3 from the first page appear again."
+    },
+    {
+      "id": "h21-108",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "You loaded the newest 10 comments with offset 0. Then 2 of them are deleted and you request offset 10. What goes wrong?",
+      "options": [
+        "Nothing changes",
+        "The request fails",
+        "2 comments are skipped",
+        "2 comments repeat"
+      ],
+      "answer": 2,
+      "explain": "Deletions pull later rows up by 2, so two comments move into the range you already passed and are never shown."
+    },
+    {
+      "id": "h21-109",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "New comments keep arriving while a viewer pages back with a cursor. Why is the next page still right?",
+      "options": [
+        "The server locks the comments table",
+        "The cursor points at a comment, not a position",
+        "The client recounts all rows",
+        "New comments are paused while scrolling"
+      ],
+      "answer": 1,
+      "explain": "A comment id does not shift when rows are added elsewhere, so cursor pagination is stable."
+    },
+    {
+      "id": "h21-110",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "In a DynamoDB comments query, what does ScanIndexForward: false do?",
+      "options": [
+        "Reads the sort key in descending order",
+        "Skips deleted comments",
+        "Scans the whole table",
+        "Turns off the index"
+      ],
+      "answer": 0,
+      "explain": "Results come back from the highest sort key down, which gives the newest comments first."
+    },
+    {
+      "id": "h21-111",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "A DynamoDB query uses \"liveVideoId = :v AND commentId < :cursor\". What does the second condition do?",
+      "options": [
+        "Keeps only comments newer than the cursor",
+        "Limits the page size",
+        "Picks which video to read",
+        "Keeps only comments older than the cursor"
+      ],
+      "answer": 3,
+      "explain": "With ids that sort by time, \"less than the cursor\" means older. The first condition selects the video."
+    },
+    {
+      "id": "h21-112",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "Paging comments with \"commentId < :cursor\" returns older comments only if comment ids have which property?",
+      "options": [
+        "They are random",
+        "They sort in time order",
+        "They contain the user's name",
+        "They are encrypted"
+      ],
+      "answer": 1,
+      "explain": "The comparison follows id order. With random ids, a smaller id would say nothing about when the comment was posted."
+    },
+    {
+      "id": "h21-113",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "Which part of a DynamoDB comments query sets how many comments come back per page?",
+      "options": [
+        "Limit",
+        "KeyConditionExpression",
+        "TableName",
+        "ScanIndexForward"
+      ],
+      "answer": 0,
+      "explain": "Limit is set to the page size. The key condition picks the video and the cursor range.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-114",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "What does cursor pagination need in the database to stay fast on deep pages?",
+      "options": [
+        "A full table scan",
+        "A cached row count",
+        "An index on the cursor field",
+        "A lock on the video"
+      ],
+      "answer": 2,
+      "explain": "With an index, the database jumps straight to the cursor instead of counting the rows before it."
+    },
+    {
+      "id": "h21-115",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "What remains a cost of cursor pagination for a very popular video?",
+      "options": [
+        "New comments shift the pages",
+        "The client must know the page count",
+        "Deep pages get slower and slower",
+        "Each new page is still a database query"
+      ],
+      "answer": 3,
+      "explain": "Cursor paging fixes speed and stability, but many viewers loading history still send many queries."
+    },
+    {
+      "id": "h21-116",
+      "topic": "Pagination",
+      "area": "HLD: Comment History",
+      "q": "With an indexed cursor, loading very old comments takes about as long as loading recent ones.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The database seeks directly to the cursor, so performance stays consistent as the comment count grows."
     },
     {
       "id": "h21-32",
@@ -562,6 +1145,175 @@
       ],
       "answer": 1,
       "explain": "SSE is one-way, server to client. The client sends with regular HTTP requests."
+    },
+    {
+      "id": "h21-117",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "How does a push model change who starts the delivery of a new comment?",
+      "options": [
+        "The broadcaster forwards it",
+        "The client asks more often",
+        "The database emails the viewer",
+        "The server sends it as soon as it exists"
+      ],
+      "answer": 3,
+      "explain": "With polling the client guesses when to ask. With push the server sends the comment when it is created.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-118",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "What read/write pattern do live comments have?",
+      "options": [
+        "Few writes, very many reads",
+        "About equal reads and writes",
+        "Many writes, few reads",
+        "Writes only"
+      ],
+      "answer": 0,
+      "explain": "Most viewers never post, yet every viewer receives every comment. That imbalance favours one-way push.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-119",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "Which app is a better match for WebSockets than live comments is?",
+      "options": [
+        "A live sports score ticker",
+        "A news headline stream",
+        "A one-to-one chat app",
+        "A stock price banner"
+      ],
+      "answer": 2,
+      "explain": "Chat has a balanced read/write ratio, so both directions of the socket are used. The others mostly flow one way."
+    },
+    {
+      "id": "h21-120",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "Which protocol does SSE run over?",
+      "options": [
+        "A custom binary protocol",
+        "Standard HTTP",
+        "Raw UDP",
+        "SMTP"
+      ],
+      "answer": 1,
+      "explain": "SSE is a long-lived HTTP response, which makes it simpler to adopt than a protocol that needs an upgrade.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-121",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "SSE comments work locally, but in production they arrive in bursts every 30 seconds. What is the likely cause?",
+      "options": [
+        "The JWT has expired",
+        "The sort key is wrong",
+        "A proxy is buffering the stream",
+        "The browser is polling"
+      ],
+      "answer": 2,
+      "explain": "Some proxies and load balancers do not support streaming responses and hold the data back."
+    },
+    {
+      "id": "h21-122",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "Over HTTP/1.1, a user opens many live videos from one site in separate tabs, and the later tabs never get comments. What is the likely cause?",
+      "options": [
+        "The database ran out of partitions",
+        "The server ran out of port numbers",
+        "The cursor index is missing",
+        "The browser's SSE limit per domain"
+      ],
+      "answer": 3,
+      "explain": "Browsers cap connections per domain (about 6 on HTTP/1.1), so extra tabs are left waiting. HTTP/2 shares one connection and eases this."
+    },
+    {
+      "id": "h21-123",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "Why are SSE connections harder to monitor and debug than normal requests?",
+      "options": [
+        "They stay open for a long time",
+        "They hide the client IP",
+        "They run only on mobile",
+        "They carry no data"
+      ],
+      "answer": 0,
+      "explain": "Normal requests finish quickly and are easy to log and time. A long-lived stream has no such neat end."
+    },
+    {
+      "id": "h21-124",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "In the single-server SSE design, a comment has just been saved. What happens next?",
+      "options": [
+        "It is sent to viewers of every video",
+        "It is held until the stream ends",
+        "It is sent to viewers of that video",
+        "It waits for the next client poll"
+      ],
+      "answer": 2,
+      "explain": "The Comment Management Service sends it over SSE to all connected clients watching that live video."
+    },
+    {
+      "id": "h21-125",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "A viewer on SSE posts a comment. How many directions does the SSE connection carry data in?",
+      "options": [
+        "None while posting",
+        "One: server to client",
+        "Two: both ways",
+        "One: client to server"
+      ],
+      "answer": 1,
+      "explain": "The POST travels as a separate HTTP request. The SSE stream only carries server-to-client events."
+    },
+    {
+      "id": "h21-126",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "An interviewer asks why you rejected WebSockets for live comments. What is the strongest reason?",
+      "options": [
+        "Two-way channels go mostly unused",
+        "WebSockets lose messages by design",
+        "WebSockets need polling as well",
+        "WebSockets cannot push data to clients"
+      ],
+      "answer": 0,
+      "explain": "WebSockets would work, but paying for a two-way channel per viewer is wasteful when most only read."
+    },
+    {
+      "id": "h21-127",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "WebSockets cannot deliver live comments in real time, which is why SSE is preferred.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "WebSockets can do it and are a good solution. SSE is preferred because the traffic is mostly one-way."
+    },
+    {
+      "id": "h21-128",
+      "topic": "Push Protocols",
+      "area": "Deep Dive: Real-time Push",
+      "q": "A team moves live comments from polling to SSE on a quiet video. What improves most?",
+      "options": [
+        "Comments become strongly consistent",
+        "No connections stay open",
+        "Empty requests disappear",
+        "History loads without queries"
+      ],
+      "answer": 2,
+      "explain": "Nothing is sent when there is nothing new. The cost is that each viewer now holds an open connection."
     },
     {
       "id": "h21-41",
@@ -756,6 +1508,261 @@
       "explain": "The database keeps every comment, and the reconnect catch-up covers brief misses."
     },
     {
+      "id": "h21-129",
+      "topic": "Scaling Connections",
+      "area": "Deep Dive: Server Coordination",
+      "q": "Each server holds about 100k SSE connections. Roughly how many servers do 10 million concurrent viewers need?",
+      "options": [
+        "100",
+        "1,000",
+        "10,000",
+        "10"
+      ],
+      "answer": 0,
+      "explain": "10,000,000 / 100,000 = 100 servers, before any spare capacity.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-130",
+      "topic": "Scaling Connections",
+      "area": "Deep Dive: Server Coordination",
+      "q": "What uniquely identifies a TCP connection?",
+      "options": [
+        "The session token",
+        "Source and destination IPs and ports",
+        "The client IP alone",
+        "The server port alone"
+      ],
+      "answer": 1,
+      "explain": "All four values together identify it, so many clients can share the same server port."
+    },
+    {
+      "id": "h21-131",
+      "topic": "Scaling Connections",
+      "area": "Deep Dive: Server Coordination",
+      "q": "Where does the number 65,535 come from in talks about connection limits?",
+      "options": [
+        "The DynamoDB item limit",
+        "The SSE specification",
+        "The maximum RAM of a server",
+        "The range of port numbers"
+      ],
+      "answer": 3,
+      "explain": "Ports are 16-bit numbers. That does not cap how many clients can connect to one listening port."
+    },
+    {
+      "id": "h21-132",
+      "topic": "Scaling Connections",
+      "area": "Deep Dive: Server Coordination",
+      "q": "Users A and B watch the same video on Servers 1 and 2. A comment reaches only Server 1. What happens without coordination?",
+      "options": [
+        "Both see it",
+        "B sees it, A does not",
+        "Neither sees it",
+        "A sees it, B does not"
+      ],
+      "answer": 3,
+      "explain": "Server 1 has no connection to B and no way to tell Server 2, so B misses the comment.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-133",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "What does a Realtime Messaging Server keep in local memory?",
+      "options": [
+        "Which SSE connections watch each video",
+        "The latest comment ids per user",
+        "The page cursor of each viewer",
+        "Which servers host each video"
+      ],
+      "answer": 0,
+      "explain": "It maps liveVideoId to its SSE connections, so it knows whom to send each comment to."
+    },
+    {
+      "id": "h21-134",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "How does a Realtime Messaging Server learn which video a new connection is for?",
+      "options": [
+        "It guesses from the client IP",
+        "The broadcaster registers each viewer",
+        "The client tells it on connecting",
+        "It scans the comments database"
+      ],
+      "answer": 2,
+      "explain": "On connecting, the client says which live video it is watching, and the server adds it to its map."
+    },
+    {
+      "id": "h21-135",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "In the pub/sub design for live comments, who publishes and who subscribes?",
+      "options": [
+        "Viewers publish; the database subscribes",
+        "Comment service publishes; realtime servers subscribe",
+        "Load balancer publishes; viewers subscribe",
+        "Realtime servers publish; comment service subscribes"
+      ],
+      "answer": 1,
+      "explain": "The comment service publishes each new comment, and the realtime servers pass it on to their viewers over SSE.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-136",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "With one shared pub/sub channel, a server's viewers all watch Video 1. A comment arrives for Video 2. What happens on that server?",
+      "options": [
+        "It writes it to the database again",
+        "It processes the comment, then drops it",
+        "It never receives the comment",
+        "It shows it to Video 1 viewers"
+      ],
+      "answer": 1,
+      "explain": "Every server gets every comment, even with no viewers for that video. That wasted work is the flaw of one channel."
+    },
+    {
+      "id": "h21-137",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "Comments are hashed into channels with hash(liveVideoId) % N. Two videos land on the same channel. What is the effect?",
+      "options": [
+        "One video loses its comments",
+        "The two videos show each other's comments",
+        "Servers get some comments they do not need",
+        "The hash must be recomputed per comment"
+      ],
+      "answer": 2,
+      "explain": "Sharing a channel adds a little waste. The server still filters by liveVideoId, so viewers see the right comments."
+    },
+    {
+      "id": "h21-138",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "Channels are partitioned by video, but connections are still spread round-robin. Why does the waste remain?",
+      "options": [
+        "Each server ends up needing most channels",
+        "Channels can hold only one video",
+        "Round-robin drops connections under heavy load",
+        "Hashing stops working"
+      ],
+      "answer": 0,
+      "explain": "Round-robin mixes viewers of many videos on each server, so each server must subscribe to many channels."
+    },
+    {
+      "id": "h21-139",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "What does an L7 load balancer read to keep viewers of one video together?",
+      "options": [
+        "The server's free memory",
+        "The comment text",
+        "The TCP sequence number",
+        "The request path or headers"
+      ],
+      "answer": 3,
+      "explain": "Layer 7 sees HTTP, so NGINX or Envoy can take the liveVideoId from the path or headers and hash it."
+    },
+    {
+      "id": "h21-140",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "Compared with consistent hashing at the load balancer, what does a video-to-server map in ZooKeeper give you?",
+      "options": [
+        "No need for realtime servers",
+        "Less flexible routing, less to operate",
+        "Strong ordering of comments",
+        "More flexible routing, more to operate"
+      ],
+      "answer": 3,
+      "explain": "A dynamic map lets you place videos where you like, but you must run and maintain the coordination service."
+    },
+    {
+      "id": "h21-141",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "The last viewer of Video 7 leaves a realtime server, and no other video there uses its channel. What should the server do?",
+      "options": [
+        "Subscribe to every channel",
+        "Close all its other connections",
+        "Unsubscribe from that channel",
+        "Delete Video 7's comments"
+      ],
+      "answer": 2,
+      "explain": "Subscriptions should follow the server's current viewers. Otherwise it keeps handling comments nobody there needs."
+    },
+    {
+      "id": "h21-142",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "Why is Kafka an awkward fit for realtime servers whose viewers keep switching videos?",
+      "options": [
+        "It handles changing subscriptions poorly",
+        "It is limited to one consumer",
+        "It cannot store messages",
+        "It has no fault tolerance"
+      ],
+      "answer": 0,
+      "explain": "Kafka is scalable and fault-tolerant, but frequent subscribe and unsubscribe patterns do not suit it."
+    },
+    {
+      "id": "h21-143",
+      "topic": "Pub/Sub",
+      "area": "Deep Dive: Server Coordination",
+      "q": "A Redis pub/sub message is lost while a realtime server restarts. Why is the comment not gone for good?",
+      "options": [
+        "Redis pub/sub retries forever",
+        "It was saved in the database",
+        "Viewers re-post it",
+        "The CDN keeps every message"
+      ],
+      "answer": 1,
+      "explain": "Redis pub/sub is fire-and-forget, but comments are persisted, so the catch-up mechanism can recover them."
+    },
+    {
+      "id": "h21-144",
+      "topic": "Dispatcher",
+      "area": "Deep Dive: Server Coordination",
+      "q": "How does a Dispatcher Service learn which realtime servers serve which videos?",
+      "options": [
+        "Reading viewers' cookies",
+        "Scanning the comments table",
+        "Asking the CDN edge",
+        "Registration and heartbeats"
+      ],
+      "answer": 3,
+      "explain": "Servers register and send heartbeats, so the map is updated as they join, leave or fail."
+    },
+    {
+      "id": "h21-145",
+      "topic": "Dispatcher",
+      "area": "Deep Dive: Server Coordination",
+      "q": "Several Dispatcher instances run behind a load balancer. How do they give consistent answers?",
+      "options": [
+        "Only one is allowed to run",
+        "They share coordination data in ZooKeeper or etcd",
+        "They vote on every comment",
+        "Each keeps its own separate map"
+      ],
+      "answer": 1,
+      "explain": "All instances consult the same coordination data. Cached copies must still be invalidated together."
+    },
+    {
+      "id": "h21-146",
+      "topic": "Dispatcher",
+      "area": "Deep Dive: Server Coordination",
+      "q": "A stream goes viral and viewers flood in within seconds. Why is this hard for a Dispatcher Service?",
+      "options": [
+        "It needs a WebSocket per viewer",
+        "It cannot route to two servers",
+        "Its server map goes stale quickly",
+        "It must store every comment"
+      ],
+      "answer": 2,
+      "explain": "The video-to-server map changes fast, so the Dispatcher must refresh often or it will route to the wrong servers."
+    },
+    {
       "id": "h21-55",
       "topic": "Mega-Streams",
       "area": "Deep Dive: Mega-Streams",
@@ -935,6 +1942,188 @@
       "explain": "Clients poll the CDN about every second instead of holding an open stream."
     },
     {
+      "id": "h21-147",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "What makes a World Cup final different from a typical live video for the comment system?",
+      "options": [
+        "Huge numbers watch one stream",
+        "Comments are longer",
+        "Viewers stop posting",
+        "History is not needed"
+      ],
+      "answer": 0,
+      "explain": "With hundreds of millions of viewers and thousands of comments per second on one video, coordination alone is not enough.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-148",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "Which goals matter less once a stream gets 5,000 comments per second?",
+      "options": [
+        "Readable display and crowd energy",
+        "Availability and low cost",
+        "Low latency and delivering every comment",
+        "Showing your own comment at once"
+      ],
+      "answer": 2,
+      "explain": "Nobody can read that fast, so missing or slightly late comments go unnoticed. The feel of the crowd is what counts."
+    },
+    {
+      "id": "h21-149",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "A stream gets 100 comments per second and is sampled at 50%. It then jumps to 5,000 per second. Which rate keeps the feed about the same?",
+      "options": [
+        "10%",
+        "1%",
+        "50%",
+        "25%"
+      ],
+      "answer": 1,
+      "explain": "100 x 50% = 50 per second. 5,000 x 1% = 50 per second, so viewers see a steady flow."
+    },
+    {
+      "id": "h21-150",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "A server samples a busy comment stream separately for each viewer. Which comments are good to favour over a purely random pick?",
+      "options": [
+        "Those from people the viewer follows",
+        "The oldest ones",
+        "The longest ones",
+        "Those from new accounts"
+      ],
+      "answer": 0,
+      "explain": "Followed users, comments getting reactions and verified accounts are more likely to interest the viewer."
+    },
+    {
+      "id": "h21-151",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "Sampling cuts the comments sent on a mega-stream. Which cost stays high?",
+      "options": [
+        "Storing the video files",
+        "Scanning rows with offsets",
+        "Checking JWTs on each comment shown",
+        "Holding millions of open connections"
+      ],
+      "answer": 3,
+      "explain": "Fewer comments are pushed, but each viewer still keeps a persistent SSE connection."
+    },
+    {
+      "id": "h21-152",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "About how many recent comments does the server's ring buffer hold for a mega-stream snapshot?",
+      "options": [
+        "100 to 200",
+        "1 to 5",
+        "10,000 to 20,000",
+        "Every comment so far"
+      ],
+      "answer": 0,
+      "explain": "Only the latest 100 to 200 are kept. New ones overwrite the oldest, so memory stays fixed."
+    },
+    {
+      "id": "h21-153",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "Why is a comment snapshot of a mega-stream so easy for a CDN to serve?",
+      "options": [
+        "It bypasses the edge cache",
+        "It never changes",
+        "It is different for each viewer",
+        "Every viewer gets the same content"
+      ],
+      "answer": 3,
+      "explain": "CDNs are built to serve one cached item to millions of people. A shared snapshot is just another such item."
+    },
+    {
+      "id": "h21-154",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "With CDN snapshots, how do mega-stream viewers get new comments?",
+      "options": [
+        "They wait for a page reload",
+        "They query the database directly",
+        "They poll the CDN about once a second",
+        "The CDN pushes over WebSockets"
+      ],
+      "answer": 2,
+      "explain": "It is a pull model. The client asks the CDN for the latest snapshot about every second.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-155",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "Polling the database was rejected for live comments, yet polling a CDN works for mega-streams. Why?",
+      "options": [
+        "The CDN stores every comment forever",
+        "Edge caches absorb the requests",
+        "Mega-streams have few viewers",
+        "CDN polling gives under 10 ms delay"
+      ],
+      "answer": 1,
+      "explain": "The same cached snapshot answers all viewers at the edge, so the origin and database see little of the load."
+    },
+    {
+      "id": "h21-156",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "A client gets a new snapshot each second. What can it use to make comments appear at a natural pace?",
+      "options": [
+        "The comments' timestamps",
+        "The CDN's cache headers",
+        "The viewer's time zone",
+        "The comments' lengths"
+      ],
+      "answer": 0,
+      "explain": "Spacing comments by their real timing over the polling interval makes the feed look like a continuous stream."
+    },
+    {
+      "id": "h21-157",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "You post on a CDN-served mega-stream. When should you and other viewers see your comment?",
+      "options": [
+        "Everyone at the same instant",
+        "Others at once; you 1-2 s later",
+        "You only after a refresh",
+        "You at once; others 1-2 s later"
+      ],
+      "answer": 3,
+      "explain": "Your client inserts it locally right away. Others get it with a later snapshot."
+    },
+    {
+      "id": "h21-158",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "A stream switches to CDN delivery above 100,000 viewers. Which rule for switching back avoids flapping?",
+      "options": [
+        "Return to SSE below 120,000",
+        "Return to SSE below 80,000",
+        "Return to SSE after each snapshot",
+        "Return to SSE below 100,000"
+      ],
+      "answer": 1,
+      "explain": "A lower return threshold leaves a gap, so small swings around 100,000 do not flip the mode. That is hysteresis."
+    },
+    {
+      "id": "h21-159",
+      "topic": "Mega-Streams",
+      "area": "Deep Dive: Mega-Streams",
+      "q": "Sending mega-stream comments through a CDN keeps delivery under 200 ms for all viewers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "CDN snapshots add up to 1-2 seconds of delay. That is accepted because nobody can follow single comments at that rate."
+    },
+    {
       "id": "h21-68",
       "topic": "Reconnection",
       "area": "Deep Dive: Disconnections",
@@ -1042,6 +2231,230 @@
       ],
       "answer": 1,
       "explain": "Disconnect on background, save the position, and catch up on return. It saves battery, and the OS throttles background connections anyway."
+    },
+    {
+      "id": "h21-160",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "When an SSE connection drops, what does the browser do by default?",
+      "options": [
+        "Reconnects by itself",
+        "Reloads the page",
+        "Switches to WebSockets",
+        "Waits for the user to retry"
+      ],
+      "answer": 0,
+      "explain": "Automatic reconnection is built into SSE, and the last event ID received is sent along with it.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-161",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "A server receives an SSE connection with Last-Event-ID: c200. What should it do first?",
+      "options": [
+        "Replay comments before c200",
+        "Reject the connection",
+        "Replay comments after c200",
+        "Send only brand-new comments"
+      ],
+      "answer": 2,
+      "explain": "The header marks the last comment the client received. The server fills the gap, then resumes the live stream."
+    },
+    {
+      "id": "h21-162",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "Where can a web client keep its last seen comment id, so it can ask for catch-up itself?",
+      "options": [
+        "The pub/sub channel",
+        "localStorage",
+        "The CDN origin",
+        "The load balancer"
+      ],
+      "answer": 1,
+      "explain": "Web clients can use localStorage, and mobile apps can use app storage.",
+      "level": "easy"
+    },
+    {
+      "id": "h21-163",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "Last-Event-ID already allows replay. Why might a client also catch up explicitly over HTTP?",
+      "options": [
+        "SSE cannot send event ids",
+        "HTTP removes the need for ids",
+        "It avoids storing comments",
+        "It controls how the gap is shown"
+      ],
+      "answer": 3,
+      "explain": "With its own request the client can animate missed comments, or show a count and an option to jump to live."
+    },
+    {
+      "id": "h21-164",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "A viewer returns after missing 47 comments. Which experience is best?",
+      "options": [
+        "Dump all 47 on screen at once",
+        "Reload the video from the start",
+        "Show the count, with a jump-to-live option",
+        "Hide that anything was missed"
+      ],
+      "answer": 2,
+      "explain": "Telling the viewer what they missed, or replaying it smoothly at 2-3x speed, beats a sudden flood."
+    },
+    {
+      "id": "h21-165",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "A mobile app is about to go to the background. What is the best way to handle its SSE stream?",
+      "options": [
+        "Disconnect and save the position",
+        "Forget the position and start fresh",
+        "Keep it open and buffer comments",
+        "Switch to faster polling"
+      ],
+      "answer": 0,
+      "explain": "Mobile systems throttle background connections anyway. Disconnecting saves battery, and the app catches up later."
+    },
+    {
+      "id": "h21-166",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "A viewer was offline for an hour on a busy stream. How should catch-up work?",
+      "options": [
+        "Refuse the reconnection",
+        "Replay a recent window only",
+        "Replay the hour at 2x speed",
+        "Replay the full hour in order"
+      ],
+      "answer": 1,
+      "explain": "Thousands of stale comments would overwhelm them. Replay about the last 5 minutes and degrade gracefully beyond that."
+    },
+    {
+      "id": "h21-167",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "After a reconnect, why can replay not rely on comments held in the old realtime server's memory?",
+      "options": [
+        "The JWT names the old server",
+        "The cursor resets to zero",
+        "Servers delete comments once they are sent",
+        "They may land on a different server"
+      ],
+      "answer": 3,
+      "explain": "Load balancing often picks another server, which cannot read the old one's memory. A shared Redis cache lets any server replay."
+    },
+    {
+      "id": "h21-168",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "Comment c310 arrives over SSE while an HTTP catch-up response also contains c310. What should the client do?",
+      "options": [
+        "Drop both copies",
+        "Restart the catch-up",
+        "Show it once, matched by its id",
+        "Show it twice"
+      ],
+      "answer": 2,
+      "explain": "The two sources can overlap. The client removes duplicates by comment id and merges the rest in order."
+    },
+    {
+      "id": "h21-169",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "A viewer's WiFi drops for 5 seconds during a big play and nothing is replayed. What is the effect?",
+      "options": [
+        "Duplicate comments in the feed",
+        "A visible gap in the comment feed",
+        "Lost comments for all viewers",
+        "A slower database"
+      ],
+      "answer": 1,
+      "explain": "Ignoring disconnections hurts most at exciting moments, when many reactions fall in the gap."
+    },
+    {
+      "id": "h21-170",
+      "topic": "Reconnection",
+      "area": "Deep Dive: Disconnections",
+      "q": "With SSE, a client that reconnects will always receive every missed comment, however long it was away.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Last-Event-ID only says where the client stopped. The server must do the replay, and it should limit how far back it goes."
+    },
+    {
+      "id": "h21-171",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "In an FB Live Comments interview, what is a mid-level candidate expected to notice without help?",
+      "options": [
+        "Polling has limits, so push is needed",
+        "CDN snapshots suit mega-streams",
+        "Hysteresis stops mode flapping",
+        "Dispatchers need cache invalidation"
+      ],
+      "answer": 0,
+      "explain": "Mid-level candidates should see the limits of polling and move towards push. Hints on pub/sub are fine."
+    },
+    {
+      "id": "h21-172",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "How should a senior candidate split time in an FB Live Comments interview?",
+      "options": [
+        "Even time on every component",
+        "Most time on entities and API",
+        "Quick high-level design, then scaling",
+        "Most time on requirements"
+      ],
+      "answer": 2,
+      "explain": "Seniors are expected to speed through the first design and discuss scaling in detail."
+    },
+    {
+      "id": "h21-173",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "What sets a staff+ answer apart on the pub/sub design for live comments?",
+      "options": [
+        "Naming pub/sub after several hints",
+        "Explaining REST in detail",
+        "Drawing more boxes",
+        "Raising its limits unprompted, with fixes"
+      ],
+      "answer": 3,
+      "explain": "Staff+ candidates call out reliability and scalability limits themselves and suggest solutions."
+    },
+    {
+      "id": "h21-174",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "Which idea for mega-streams best shows staff-level thinking?",
+      "options": [
+        "Delivery must stay under 200 ms",
+        "The requirements change at extreme scale",
+        "Kafka should replace Redis pub/sub",
+        "Adding servers solves the load"
+      ],
+      "answer": 1,
+      "explain": "Switching to CDN snapshots makes sense only once you see that latency and completeness matter less at that scale."
+    },
+    {
+      "id": "h21-175",
+      "topic": "Interview Levels",
+      "area": "Expected at Each Level",
+      "q": "Hello Interview gives a rough breadth/depth split per level. Which one is for a senior candidate?",
+      "options": [
+        "60% breadth, 40% depth",
+        "40% breadth, 60% depth",
+        "20% breadth, 80% depth",
+        "80% breadth, 20% depth"
+      ],
+      "answer": 0,
+      "explain": "Mid-level is about 80/20, senior 60/40, and staff+ 40/60 in favour of depth."
     }
   ]
 }

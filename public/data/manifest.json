@@ -366,6 +366,13 @@
           "file": "hi-ch39.json",
           "count": 100,
           "hash": "3a193f60"
+        },
+        {
+          "chapter": 40,
+          "title": "ChatGPT",
+          "file": "hi-ch40.json",
+          "count": 150,
+          "hash": "099b80b9"
         }
       ],
       "sections": [
@@ -484,7 +491,8 @@
             {
               "title": "Problem Breakdowns",
               "chapters": [
-                31
+                31,
+                40
               ]
             }
           ]

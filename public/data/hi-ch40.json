@@ -5,2121 +5,2012 @@
   "areas": [
     "Requirements",
     "Core Entities & API",
-    "HLD: Sending a Prompt",
+    "HLD: Send a Prompt",
     "HLD: Past Chats & Context",
     "Deep Dive: Streaming Tokens",
-    "Deep Dive: Reconnects & Deploys",
+    "Deep Dive: Surviving Reconnects",
     "Deep Dive: GPU Scheduling",
-    "Deep Dive: Fairness & Paid Tiers",
-    "Deep Dive: Long Chats & Cost",
-    "Deep Dive: Cancelling a Run"
+    "Deep Dive: Fairness & Tiers",
+    "Deep Dive: Long-Chat Cost",
+    "Deep Dive: Cancelling a Run",
+    "Deep Dive: Other Directions"
   ],
   "questions": [
     {
-      "id": "h40-01",
+      "id": "h40-151",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "When designing a ChatGPT-like service, how is the language model itself usually treated?",
+      "q": "Which latency matters most for a chat assistant?",
       "options": [
-        "As a part you can leave out",
-        "As a black box you call",
-        "As a model you must train",
-        "As a database you must shard"
+        "Total completion time",
+        "Time to first token",
+        "Database write time",
+        "Login time"
       ],
       "answer": 1,
-      "explain": "The design is about the serving system around the model: streaming, scheduling scarce GPUs and controlling cost.",
+      "explain": "A blank screen feels broken, so the first token must show fast (under ~500 ms).",
       "level": "easy"
     },
     {
-      "id": "h40-02",
+      "id": "h40-152",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "Which is a core functional requirement for a basic ChatGPT design?",
+      "q": "Which feature is in scope?",
       "options": [
-        "Resuming a past conversation",
-        "Sharing a chat with a friend",
-        "Editing an earlier message",
-        "Searching across all chats"
+        "Resuming a past chat",
+        "Editing old messages",
+        "Image input",
+        "Searching all chats"
       ],
       "answer": 0,
-      "explain": "The two core needs are sending a prompt to get a response, and returning to past chats with their context.",
+      "explain": "Resume with context is core; editing, images and search are below the line.",
       "level": "easy"
     },
     {
-      "id": "h40-03",
+      "id": "h40-153",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "Which latency matters most to someone who just pressed Enter in a chat assistant?",
-      "options": [
-        "Time to save the chat",
-        "Time to the last token",
-        "Time to the first token",
-        "Time to load the sidebar"
-      ],
-      "answer": 2,
-      "explain": "A blank screen feels broken. Once words start to appear, users will happily read along while the rest is generated."
-    },
-    {
-      "id": "h40-04",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "A response takes 8 seconds in total. Which version feels fastest to the user?",
-      "options": [
-        "All of the words together at 8 s",
-        "First words at 5 s, then a quick finish",
-        "A progress bar until the text shows at 8 s",
-        "First words at 0.5 s, then a steady flow"
-      ],
-      "answer": 3,
-      "explain": "Total time is the same, but early output shows the system is working and gives the user something to read."
-    },
-    {
-      "id": "h40-05",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "A chat service gets 20,000 prompts per second and each response streams for 6 seconds. How many responses are streaming at once?",
-      "options": [
-        "1,200,000",
-        "20,000",
-        "120,000",
-        "3,300"
-      ],
-      "answer": 2,
-      "explain": "Concurrency = arrival rate x duration: 20,000 x 6 = 120,000 active streams."
-    },
-    {
-      "id": "h40-06",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "Responses get twice as long to generate while prompt traffic stays the same. What happens to the number of open streams?",
-      "options": [
-        "It doubles",
-        "It stays the same",
-        "It grows fourfold",
-        "It halves"
-      ],
-      "answer": 0,
-      "explain": "Open streams equal arrival rate times duration, so doubling the duration doubles the concurrency."
-    },
-    {
-      "id": "h40-07",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "Which resource is the scarcest and most expensive in a ChatGPT-like system?",
-      "options": [
-        "Network links",
-        "Disk space",
-        "Load balancers",
-        "GPU time"
-      ],
-      "answer": 3,
-      "explain": "Text is tiny to store, but generating it ties up costly accelerators. Much of the design protects that capacity.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-08",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "Leaving images and audio out of a first ChatGPT design mainly does what?",
-      "options": [
-        "Lets chats go unsaved",
-        "Keeps the focus on serving text",
-        "Removes the need for GPUs",
-        "Makes streaming unnecessary"
-      ],
-      "answer": 1,
-      "explain": "Text in and text out already raises the hard problems: streaming, scheduling and growing context."
-    },
-    {
-      "id": "h40-09",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Which entities cover the basics of a ChatGPT-like product?",
-      "options": [
-        "User, Chat, Message",
-        "User, Order, Symbol",
-        "User, Video, Comment",
-        "User, Post, Follow"
-      ],
-      "answer": 0,
-      "explain": "A user owns chats, and each chat is an ordered list of messages from the user and the assistant.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-10",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Why model one generation as its own \"run\" record, apart from the message?",
-      "options": [
-        "It lets the model skip old turns",
-        "It makes message rows smaller",
-        "It has its own status and lifetime",
-        "It keeps old messages in the browser"
-      ],
-      "answer": 2,
-      "explain": "A run can be queued, running, done, failed or cancelled. Tracking that apart from the text makes recovery simpler."
-    },
-    {
-      "id": "h40-11",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "What does the \"role\" field on a chat message record?",
-      "options": [
-        "Whether the chat was archived yet",
-        "Which plan the user pays for",
-        "Which GPU generated the text",
-        "Who wrote it: user or assistant"
-      ],
-      "answer": 3,
-      "explain": "The model needs to know who said what when earlier turns are sent back as context.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-12",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Which request fits sending a new prompt in an existing chat?",
-      "options": [
-        "PUT /users/:id/prompt",
-        "POST /chats/:id/messages",
-        "DELETE /chats/:id",
-        "PATCH /chats/:id/messages"
-      ],
-      "answer": 1,
-      "explain": "Sending a prompt creates a new message in that chat, so it is a POST on the chat's messages.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-13",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "How should the API know which user is sending a prompt?",
-      "options": [
-        "From a userId in the body",
-        "From the validated auth token",
-        "From the title of the chat",
-        "From the first message"
-      ],
-      "answer": 1,
-      "explain": "A body field can be forged. The server takes the user from the token and checks that they own the chat."
-    },
-    {
-      "id": "h40-14",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "A client retries a prompt request after a timeout. What stops the prompt from being answered twice?",
-      "options": [
-        "A larger page size",
-        "A longer prompt text from the user",
-        "An idempotency key from the client",
-        "A new chat for each retry"
-      ],
-      "answer": 2,
-      "explain": "The server sees the same key again and returns the existing run instead of spending GPU time on a second one."
-    },
-    {
-      "id": "h40-15",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Which endpoint would fill the sidebar of a chat app?",
-      "options": [
-        "GET /chats, paginated by recency",
-        "POST /chats with no body at all",
-        "GET /messages for every chat",
-        "GET /runs for all of the users"
-      ],
-      "answer": 0,
-      "explain": "The sidebar needs titles and dates of recent chats, not their messages. Users can have very many, so page through them."
-    },
-    {
-      "id": "h40-16",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Sending a prompt returns a run ID right away. What does that ID make possible later?",
-      "options": [
-        "Skipping the login on every new device",
-        "Editing the prompt while tokens stream",
-        "Moving the generation to a chosen GPU",
-        "Rejoining or cancelling that generation"
-      ],
-      "answer": 3,
-      "explain": "With a handle on the generation, the client can reconnect to its stream or ask for it to stop."
-    },
-    {
-      "id": "h40-17",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "Put the basic prompt flow in order: (1) call the model, (2) save the user's message, (3) save the reply.",
-      "options": [
-        "2, 3, 1",
-        "2, 1, 3",
-        "1, 2, 3",
-        "3, 1, 2"
-      ],
-      "answer": 1,
-      "explain": "Save the prompt first so it survives a failure, then generate, then store the finished reply.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-18",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "What is gained by storing a prompt before any generation starts?",
-      "options": [
-        "It removes the need for a reply",
-        "It makes the tokens arrive faster",
-        "The model reads only from the database",
-        "A failed call does not lose the prompt"
-      ],
-      "answer": 3,
-      "explain": "Generation is slow and can fail. With the prompt stored, the system or the user can retry."
-    },
-    {
-      "id": "h40-19",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "What does a chat service do in a ChatGPT-like design?",
-      "options": [
-        "Runs the model on its own CPU cores",
-        "Stores the model weights for all the clients",
-        "Handles requests, history and model calls",
-        "Trains the model on each new chat"
-      ],
-      "answer": 2,
-      "explain": "It checks the user, loads the chat, calls the inference layer and saves the results. GPUs live elsewhere."
-    },
-    {
-      "id": "h40-20",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "Why keep the chat service separate from the GPU inference workers?",
-      "options": [
-        "They scale on very different resources",
-        "They must be written in different languages",
-        "They cannot share a network",
-        "They serve different users"
-      ],
-      "answer": 0,
-      "explain": "Chat servers are cheap and mostly wait on I/O. GPU workers are expensive and compute-bound, so each scales alone."
-    },
-    {
-      "id": "h40-21",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "A chat server spends nearly all of a 6-second request waiting for tokens. Which server model suits this?",
-      "options": [
-        "One machine for each user",
-        "Async I/O, many requests per thread",
-        "One thread for each token",
-        "One operating system process per request"
-      ],
-      "answer": 1,
-      "explain": "The work is waiting, not computing. Non-blocking I/O lets one server hold many thousands of open requests."
-    },
-    {
-      "id": "h40-22",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "What is the weakness of returning the whole answer in one HTTP response?",
-      "options": [
-        "The answer cannot be saved",
-        "The model gives much worse answers",
-        "The user stares at a blank screen",
-        "The request needs no login"
-      ],
-      "answer": 2,
-      "explain": "Nothing is visible until generation ends, which can take many seconds. Request timeouts become a risk as well."
-    },
-    {
-      "id": "h40-23",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "The model call fails halfway through a reply. What is a sensible result for the user?",
-      "options": [
-        "Keep the partial text and offer a retry",
-        "Delete the chat and start over with a new one",
-        "Remove the prompt they typed in",
-        "Show the partial text as complete"
-      ],
-      "answer": 0,
-      "explain": "The prompt is saved and the run is marked failed, so the user can try again without losing anything."
-    },
-    {
-      "id": "h40-24",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "When should an assistant reply be written to the main message store?",
-      "options": [
-        "After each separate token",
-        "Once the client confirms it was shown",
-        "Before the model is called",
-        "When it finishes, plus on early stops"
-      ],
-      "answer": 3,
-      "explain": "A write per token would be thousands of tiny updates. Save the final text, and the partial text if the run ends early."
-    },
-    {
-      "id": "h40-25",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "A service updates the reply's database row after each token. What is the main problem?",
-      "options": [
-        "The row can no longer be read back",
-        "The model needs a new prompt each time",
-        "Tokens lose their original order",
-        "Huge write load for little benefit"
-      ],
-      "answer": 3,
-      "explain": "A 500-token reply becomes 500 writes, and 120,000 concurrent streams would swamp the database. Buffer tokens elsewhere and write the reply once."
-    },
-    {
-      "id": "h40-26",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "What does a model return as it generates text?",
-      "options": [
-        "The whole answer in one step",
-        "One small piece of text at a time",
-        "A ranked list of web pages",
-        "A list of finished sentences"
-      ],
-      "answer": 1,
-      "explain": "Language models produce tokens one after another, which is what makes streaming possible.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-27",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "Roughly what is a token in a language model?",
-      "options": [
-        "A word or part of a word",
-        "A user's login session",
-        "A full paragraph of text",
-        "A single pixel of an image"
-      ],
-      "answer": 0,
-      "explain": "Common words are often one token, and longer words split into several. Cost and limits are counted in tokens.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-28",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "20,000 prompts arrive per second but GPUs can start only 15,000. With no admission control or load shedding, what happens?",
-      "options": [
-        "GPUs speed up to match the demand",
-        "Extra prompts run on the client",
-        "Waits grow until requests time out",
-        "Replies become shorter on their own"
-      ],
-      "answer": 2,
-      "explain": "Demand above capacity has to go somewhere. A bounded queue and clear limits beat uncontrolled overload."
-    },
-    {
-      "id": "h40-29",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "What does an API gateway typically do in front of a chat service?",
-      "options": [
-        "Long-term storage of chat messages",
-        "Authentication, routing, rate limits",
-        "Summaries of older chat turns",
-        "Token generation and sampling"
-      ],
-      "answer": 1,
-      "explain": "It handles shared request concerns before traffic reaches the services."
-    },
-    {
-      "id": "h40-30",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "A chat server crashes while waiting for the model. The prompt was saved but no reply was. How can the system notice?",
-      "options": [
-        "A second login by the very same user",
-        "An empty title in the sidebar",
-        "A new row in the billing table",
-        "A run left in \"running\" for too long"
-      ],
-      "answer": 3,
-      "explain": "Run status plus a timeout or heartbeat lets a background job mark it failed or start it again."
-    },
-    {
-      "id": "h40-31",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "Two tabs send a prompt in the same chat at the same moment. What is a simple, safe rule?",
-      "options": [
-        "Allow one active run per chat",
-        "Answer neither of the prompts",
-        "Delete the older of the tabs",
-        "Merge both prompts into one"
-      ],
-      "answer": 0,
-      "explain": "Overlapping runs would build on different histories. Rejecting or queueing the second keeps the order clear."
-    },
-    {
-      "id": "h40-32",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "Chat servers in a ChatGPT-like design can run on ordinary machines without GPUs.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "They pass prompts to an inference layer and relay the tokens. Only the inference workers need accelerators."
-    },
-    {
-      "id": "h40-33",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "The first version of a chat design calls the model directly from the chat service. What is missing at scale?",
-      "options": [
-        "A CDN that caches every reply",
-        "A graph database for the chats",
-        "A scheduler for limited GPU capacity",
-        "A separate database for each user"
-      ],
-      "answer": 2,
-      "explain": "With heavy traffic, something must decide which request runs where and when. That is a deep dive of its own."
-    },
-    {
-      "id": "h40-34",
-      "topic": "Prompt Flow",
-      "area": "HLD: Sending a Prompt",
-      "q": "Why should a chat service set an upper limit on output tokens per reply?",
-      "options": [
-        "To keep the prompts out of the logs",
-        "To bound the GPU time of each request",
-        "To avoid sending any partial replies",
-        "To make the replies easier to index"
-      ],
-      "answer": 1,
-      "explain": "A generation without a limit could hold a GPU slot for a very long time. A cap makes the cost predictable."
-    },
-    {
-      "id": "h40-35",
-      "topic": "Chat History",
-      "area": "HLD: Past Chats & Context",
-      "q": "Which query must the message store answer quickest when a user opens a chat?",
-      "options": [
-        "Latest messages of one chat, in order",
-        "All messages by one user, longest first",
-        "All chats that mention one keyword",
-        "All messages from the last hour"
-      ],
-      "answer": 0,
-      "explain": "Opening a chat loads its recent turns, so the storage layout should serve exactly that.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-36",
-      "topic": "Chat History",
-      "area": "HLD: Past Chats & Context",
-      "q": "What key design suits a key-value table of chat messages?",
-      "options": [
-        "Partition by time, sort by chat ID",
-        "Partition by model, sort by user",
-        "Partition by role, sort by length",
-        "Partition by chat ID, sort by time"
-      ],
-      "answer": 3,
-      "explain": "All turns of a chat sit together and in order, so one range query loads a page. A time-ordered message ID avoids ties."
-    },
-    {
-      "id": "h40-37",
-      "topic": "Chat History",
-      "area": "HLD: Past Chats & Context",
-      "q": "Why is partitioning messages by date a poor choice for a chat product?",
-      "options": [
-        "Dates cannot be used as keys",
-        "All new writes hit one partition",
-        "Chats would lose their titles",
-        "Old messages can never be read back"
-      ],
-      "answer": 1,
-      "explain": "Today's partition would take the whole write load, and one chat would be scattered over many dates."
-    },
-    {
-      "id": "h40-38",
-      "topic": "Chat History",
-      "area": "HLD: Past Chats & Context",
-      "q": "Which index supports listing a user's chats with the most recent first?",
-      "options": [
-        "Last activity, sorted by title",
-        "Chat ID, sorted by message text",
-        "Message ID, sorted by user ID",
-        "User ID, sorted by last activity"
-      ],
-      "answer": 3,
-      "explain": "The user ID selects the owner's chats, and last activity puts them in sidebar order."
-    },
-    {
-      "id": "h40-39",
-      "topic": "Chat History",
-      "area": "HLD: Past Chats & Context",
-      "q": "A user opens a chat with 2,000 messages. What should the client load first?",
-      "options": [
-        "The latest page of messages",
-        "Only the very first message",
-        "A random sample of turns",
-        "The entire chat in one go"
-      ],
-      "answer": 0,
-      "explain": "Users start at the end. Older pages can load with a cursor as they scroll up."
-    },
-    {
-      "id": "h40-40",
-      "topic": "Chat History",
-      "area": "HLD: Past Chats & Context",
-      "q": "What must the server check before returning /chats/:id to a logged-in user?",
-      "options": [
-        "That the chat is recent enough",
-        "That the user has a paid plan",
-        "That the user owns the chat",
-        "That the chat has a set title"
-      ],
-      "answer": 2,
-      "explain": "A valid login is not enough. Without an ownership check, guessing IDs would expose private chats."
-    },
-    {
-      "id": "h40-41",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "A language model API is stateless. How does a chat assistant \"remember\" the earlier turns?",
-      "options": [
-        "The browser runs the model itself",
-        "The model is retrained after each turn",
-        "The GPU keeps every user's chat forever",
-        "They are sent again with each prompt"
-      ],
-      "answer": 3,
-      "explain": "The service rebuilds the context from stored messages and includes it in every model call.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-42",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "What goes into the prompt when a user sends their fifth message in a chat?",
-      "options": [
-        "The new message and other users' chats",
-        "System text, earlier turns, new message",
-        "Only the text of the fifth message",
-        "The chat title and the user's email"
-      ],
-      "answer": 1,
-      "explain": "The model sees only what is in the prompt, so the needed history has to be included."
-    },
-    {
-      "id": "h40-43",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "Each turn in a chat (prompt plus reply) adds about 500 tokens, and the model API is stateless. How many input tokens go in on turn 10?",
-      "options": [
-        "About 5,000",
-        "About 50,000",
-        "About 1,000",
-        "About 500"
-      ],
-      "answer": 0,
-      "explain": "Nine earlier turns plus the new prompt come to nearly 10 x 500 = 5,000. Input grows with each turn, even if the new message is short."
-    },
-    {
-      "id": "h40-44",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "Full history is sent on every turn of a long chat. How does the total number of input tokens processed grow with the number of turns?",
-      "options": [
-        "Exactly in line with the turns",
-        "It stays flat, whatever the chat length",
-        "Roughly with the square of the turns",
-        "It falls as the chat gets longer"
-      ],
-      "answer": 2,
-      "explain": "Turn n resends about n turns of text. Adding that up over the chat gives quadratic growth."
-    },
-    {
-      "id": "h40-45",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "What is a model's context window?",
-      "options": [
-        "The number of chats per user",
-        "The part of the chat shown on screen",
-        "The time a chat remains open",
-        "The most tokens it can handle at once"
-      ],
-      "answer": 3,
-      "explain": "Input and output share this limit, so a long chat cannot simply be sent in full forever."
-    },
-    {
-      "id": "h40-46",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "A user resumes a chat from three months ago. What does the system need in order to continue it?",
-      "options": [
-        "The stored messages of that chat",
-        "The GPU that answered last time",
-        "The original network connection",
-        "The same browser session token"
-      ],
-      "answer": 0,
-      "explain": "Any server and any worker can continue the chat once the context has been rebuilt from storage."
-    },
-    {
-      "id": "h40-47",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "Why should the server, not the client, build the model prompt from chat history?",
-      "options": [
-        "The server can compress it better",
-        "The client could alter earlier turns",
-        "The client has no way to send JSON",
-        "The client cannot store any text"
-      ],
-      "answer": 1,
-      "explain": "Server-side history is trusted, complete and the same on every device. The client sends only the new message."
-    },
-    {
-      "id": "h40-48",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "A user starts a chat on a laptop and continues on a phone. Which design choice makes this work?",
-      "options": [
-        "Both devices share one IP address",
-        "Tokens are cached in the browser",
-        "History is kept on the server",
-        "The laptop stays switched on"
-      ],
-      "answer": 2,
-      "explain": "With the server as the source of truth, any signed-in device can load the chat."
-    },
-    {
-      "id": "h40-49",
-      "topic": "Context Building",
-      "area": "HLD: Past Chats & Context",
-      "q": "A resumed chat must run on the same GPU worker that handled its earlier turns.",
+      "q": "The system must durably store every token as it streams.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "The history comes from the database, so any worker can do it. Reusing a warm worker is only an optimisation."
+      "explain": "Only the final assistant message is persisted; per-token durability is out of scope."
     },
     {
-      "id": "h40-50",
-      "topic": "Context Building",
+      "id": "h40-154",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "For conversation state, which property comes first?",
+      "options": [
+        "Strong consistency",
+        "Availability",
+        "Serializable reads",
+        "Two-phase commit"
+      ],
+      "answer": 1,
+      "explain": "The design targets ~99.9%+ availability and accepts weaker consistency for chat state."
+    },
+    {
+      "id": "h40-155",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "About 20k prompts/s arrive at peak and each streams for ~6 s. How many streams are live at once?",
+      "options": [
+        "~3k",
+        "~120k",
+        "~1.2M",
+        "~20k"
+      ],
+      "answer": 1,
+      "explain": "Concurrent = rate x duration: 20,000 x 6 s = 120,000 live streams."
+    },
+    {
+      "id": "h40-156",
+      "topic": "API",
+      "area": "Core Entities & API",
+      "q": "Which entity carries the free vs paid tier?",
+      "options": [
+        "Chat",
+        "Message",
+        "User",
+        "Run"
+      ],
+      "answer": 2,
+      "explain": "The tier lives on the User and later drives fairness and scheduling.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-157",
+      "topic": "API",
+      "area": "Core Entities & API",
+      "q": "Where should the server get the userId?",
+      "options": [
+        "The request body",
+        "The URL path",
+        "A custom X-User header",
+        "The session token or JWT"
+      ],
+      "answer": 3,
+      "explain": "Anything the client sends can be forged; ownership is checked server-side.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-158",
+      "topic": "API",
+      "area": "Core Entities & API",
+      "q": "Listing a chat's messages uses cursor pagination because a long chat can have thousands of messages.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Both list endpoints page with a cursor so nothing loads all at once."
+    },
+    {
+      "id": "h40-159",
+      "topic": "API",
+      "area": "Core Entities & API",
+      "q": "Besides chatId and content, what does a Message carry?",
+      "options": [
+        "GPU id and batch slot",
+        "Role and token count",
+        "Tier and quota",
+        "Queue position"
+      ],
+      "answer": 1,
+      "explain": "A Message is one turn: user or assistant role, content and its token count."
+    },
+    {
+      "id": "h40-160",
+      "topic": "API",
+      "area": "Core Entities & API",
+      "q": "Why is sending a prompt a POST?",
+      "options": [
+        "It creates a Message",
+        "It is read-only",
+        "It must be cached",
+        "It deletes the draft"
+      ],
+      "answer": 0,
+      "explain": "Sending a prompt creates a new Message and starts the model response."
+    },
+    {
+      "id": "h40-161",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "Why split the Chat Service from the Inference Service?",
+      "options": [
+        "To share one database",
+        "To skip authentication",
+        "To avoid a network hop",
+        "Independent scaling"
+      ],
+      "answer": 3,
+      "explain": "The chat tier is cheap and stateless; inference is GPU-bound and costly, so each scales on its own.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-162",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "Which component handles auth and rate limiting at the edge?",
+      "options": [
+        "Chat Service",
+        "Postgres",
+        "API Gateway",
+        "Inference worker"
+      ],
+      "answer": 2,
+      "explain": "The gateway authenticates, rate limits and routes requests.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-163",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "What does the Chat Service own?",
+      "options": [
+        "The GPU memory pool",
+        "Chats, messages, model calls",
+        "The model weights",
+        "TLS certificates"
+      ],
+      "answer": 1,
+      "explain": "It stores chats and messages and orchestrates the call to the model."
+    },
+    {
+      "id": "h40-164",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "Nothing about the chat data really requires a relational database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The rows are simple, keyed by chatId and userId; Postgres is just a sensible default."
+    },
+    {
+      "id": "h40-165",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "In the Inference Service, what is a \"worker\"?",
+      "options": [
+        "A Chat Service thread",
+        "A GPU machine with weights loaded",
+        "A Postgres replica",
+        "A user's browser tab"
+      ],
+      "answer": 1,
+      "explain": "Each worker runs a model server with the weights in GPU memory."
+    },
+    {
+      "id": "h40-166",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "How does the rest of the system treat the LLM?",
+      "options": [
+        "As something to retrain",
+        "As a database",
+        "As a cache",
+        "As a black box"
+      ],
+      "answer": 3,
+      "explain": "Prompt goes in, completion comes out; the design is the serving system around it.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-167",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "Which tier is the expensive, GPU-bound one?",
+      "options": [
+        "Chat Service",
+        "API Gateway",
+        "Inference Service",
+        "Web Client"
+      ],
+      "answer": 2,
+      "explain": "The inference pool holds the costly GPUs; everything else is cheap to run.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-168",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "The Chat Service is stateless, so it can scale out horizontally.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "State lives in Postgres, so any instance can serve any request.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-169",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "In the naive flow, how does the Chat Service call inference?",
+      "options": [
+        "Through Redis Pub/Sub",
+        "Over SSE",
+        "One synchronous call",
+        "Through a message queue"
+      ],
+      "answer": 2,
+      "explain": "It waits on one call until the full completion comes back."
+    },
+    {
+      "id": "h40-170",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "In the naive flow, when is the user's message saved?",
+      "options": [
+        "After the model answers",
+        "Before the model call",
+        "Only on error",
+        "Never"
+      ],
+      "answer": 1,
+      "explain": "The user message is written first; the assistant message is written after the reply."
+    },
+    {
+      "id": "h40-171",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "A long answer takes 30 s in the naive design. When does the user see the first word?",
+      "options": [
+        "After all 30 s",
+        "After ~500 ms",
+        "After ~5 s",
+        "Right away"
+      ],
+      "answer": 0,
+      "explain": "The client waits on one HTTP call until the whole answer exists."
+    },
+    {
+      "id": "h40-172",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "What is the main user-facing flaw of the naive design?",
+      "options": [
+        "A long blank screen",
+        "Slow page loads",
+        "Lost conversation history",
+        "Duplicate messages"
+      ],
+      "answer": 0,
+      "explain": "Nothing shows until generation ends, which breaks the time-to-first-token goal.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-173",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "The synchronous design meets the ~500 ms time-to-first-token goal.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The user sees nothing until the full answer is generated, up to ~30 s."
+    },
+    {
+      "id": "h40-174",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "All GPU workers are busy. What happens in the naive design?",
+      "options": [
+        "Requests wait in a fair queue",
+        "Nothing turns requests away",
+        "Paid users go first",
+        "The gateway sheds load"
+      ],
+      "answer": 1,
+      "explain": "There is no admission control between the Chat Service and the workers."
+    },
+    {
+      "id": "h40-175",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "Which fix addresses the blank screen?",
+      "options": [
+        "A bigger database",
+        "Streaming tokens",
+        "More gateways",
+        "Caching chats"
+      ],
+      "answer": 1,
+      "explain": "Pushing tokens as they are generated puts words on screen right away."
+    },
+    {
+      "id": "h40-176",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "Which fix addresses overloaded GPUs?",
+      "options": [
+        "A scheduling layer",
+        "Streaming responses",
+        "Pagination",
+        "A CDN"
+      ],
+      "answer": 0,
+      "explain": "A queue with admission control decides what the GPUs take on."
+    },
+    {
+      "id": "h40-177",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "The first design already has a tier between the Chat Service and the GPU workers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "In the first pass a request goes straight to a worker; queues come later."
+    },
+    {
+      "id": "h40-178",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "Why start with a deliberately naive design?",
+      "options": [
+        "It is the final design",
+        "It works and is easy to fix",
+        "It needs no database",
+        "It saves GPU cost"
+      ],
+      "answer": 1,
+      "explain": "A simple working system is easier to reason about, then break and improve."
+    },
+    {
+      "id": "h40-179",
+      "topic": "Architecture",
+      "area": "HLD: Send a Prompt",
+      "q": "A response is written to Postgres only after the model finishes it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The Chat Service writes the assistant message once the full completion returns."
+    },
+    {
+      "id": "h40-180",
+      "topic": "Context",
       "area": "HLD: Past Chats & Context",
-      "q": "Why cache the recent messages of active chats in something like Redis?",
+      "q": "Does viewing and resuming chats need a new service?",
       "options": [
-        "Old chats are read most often",
-        "Redis stores them more durably",
-        "Each new turn needs them right away",
-        "The model can query Redis itself"
+        "Yes, a memory service",
+        "Yes, a search cluster",
+        "No",
+        "Yes, a cache tier"
       ],
       "answer": 2,
-      "explain": "Someone in an active chat sends turn after turn. A cache cuts the load time before the model can start."
+      "explain": "Read endpoints on the existing tables plus a context step in the Chat Service are enough.",
+      "level": "easy"
     },
     {
-      "id": "h40-51",
-      "topic": "Context Building",
+      "id": "h40-181",
+      "topic": "Context",
       "area": "HLD: Past Chats & Context",
-      "q": "A new user message is saved, but the model's context was built from a slightly old replica. What can go wrong?",
+      "q": "How is the chat list for the sidebar ordered?",
       "options": [
-        "All the older chats are deleted",
-        "The chat changes its owner",
-        "The reply is streamed twice",
-        "The reply ignores the latest turn"
+        "Alphabetically",
+        "By token count",
+        "By recent activity",
+        "By creation of the account"
       ],
-      "answer": 3,
-      "explain": "Replication lag can hide the newest messages. Read recent turns from the primary or from an up-to-date cache."
-    },
-    {
-      "id": "h40-52",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "Why does a chat assistant stream tokens rather than wait for the full reply?",
-      "options": [
-        "The model needs no GPU memory",
-        "The user sees progress at once",
-        "The reply uses far fewer tokens",
-        "The reply is stored only once"
-      ],
-      "answer": 1,
-      "explain": "The total time is the same, but the wait before something appears drops from seconds to a fraction of one.",
+      "answer": 2,
+      "explain": "GET /chats returns chats by most recent activity, a page at a time.",
       "level": "easy"
     },
     {
-      "id": "h40-53",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "In which direction does nearly all data flow while a reply is being generated?",
+      "id": "h40-182",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "How does the model \"remember\" earlier turns?",
       "options": [
-        "Between two clients",
-        "From server to client",
-        "From client to server",
-        "Equally in both directions"
+        "The model keeps a memory of it",
+        "Prior turns go in the prompt",
+        "The GPU keeps each user",
+        "The browser sends a summary"
       ],
       "answer": 1,
-      "explain": "The prompt is one short upload. After that, tokens flow one way until the reply ends.",
+      "explain": "Each call replays the chat's earlier messages along with the new one.",
       "level": "easy"
     },
     {
-      "id": "h40-54",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "Which transport fits token streaming with the least extra machinery?",
+      "id": "h40-183",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "How are prior messages loaded for a follow-up?",
       "options": [
-        "WebRTC between the two peers",
-        "Email with a delivery receipt",
-        "Server-Sent Events over HTTP",
-        "A new HTTP request per token"
-      ],
-      "answer": 2,
-      "explain": "SSE is a one-way stream over a normal HTTP response, which matches how tokens flow."
-    },
-    {
-      "id": "h40-55",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "What would be a good reason to choose WebSockets for a chat assistant?",
-      "options": [
-        "Replies made only of plain text",
-        "One prompt followed by one reply",
-        "A need to avoid open connections",
-        "Frequent input during generation"
+        "By userId, random order",
+        "Newest message only",
+        "From the browser cache",
+        "By chatId, oldest first"
       ],
       "answer": 3,
-      "explain": "Two-way sockets pay off when the client sends a lot mid-stream, such as live voice. Plain chat rarely does."
+      "explain": "The Chat Service reads that chat's messages ordered by creation time."
     },
     {
-      "id": "h40-56",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "A client polls every second for new tokens. What is the main drawback next to a stream?",
+      "id": "h40-184",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "What is kept with each prior message in the prompt?",
       "options": [
-        "Text comes in bursts, with wasted calls",
-        "The final answer is always left incomplete",
-        "The model must restart for each call",
-        "The tokens arrive in a random order"
+        "Its role",
+        "Its GPU",
+        "Its latency",
+        "Its tier"
       ],
       "answer": 0,
-      "explain": "Polling works as a fallback, but it adds delay and many requests, some of which find nothing new."
+      "explain": "Each turn is labelled user or assistant so the model knows who said what."
     },
     {
-      "id": "h40-57",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "120,000 replies stream at once and each chat server holds 10,000 open connections. How many servers are needed at minimum?",
+      "id": "h40-185",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "The model keeps conversation state between calls, so only the new message must be sent.",
       "options": [
-        "2",
-        "1,200",
-        "12",
-        "120"
-      ],
-      "answer": 2,
-      "explain": "120,000 / 10,000 = 12, before adding spare capacity for failures and spikes."
-    },
-    {
-      "id": "h40-58",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "How should a client know that a streamed reply is complete, not cut off?",
-      "options": [
-        "A pause of one second",
-        "An explicit \"done\" event",
-        "The connection closing",
-        "A full stop in the text"
+        "True",
+        "False"
       ],
       "answer": 1,
-      "explain": "Silence or a closed connection could also be a failure. A final event, often with usage data, removes the doubt."
+      "explain": "The model is stateless per call; the prompt must carry the prior turns."
     },
     {
-      "id": "h40-59",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "An error occurs halfway through a stream, after the 200 status was sent. How is the client told?",
+      "id": "h40-186",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "After the model replies, what lets the next turn see that reply?",
       "options": [
-        "With a new 500 status code",
-        "With a redirect to the login page",
-        "With an empty chat title",
-        "With an error event in the stream"
+        "Caching it in the browser",
+        "Keeping it on the GPU",
+        "Logging it",
+        "Saving it to messages"
       ],
       "answer": 3,
-      "explain": "HTTP status goes out first and cannot change later, so errors have to travel as events."
+      "explain": "The assistant message is written back so the next turn reads it."
     },
     {
-      "id": "h40-60",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "Tokens appear in one big lump in production but smoothly on a laptop. What is the first thing to check?",
+      "id": "h40-187",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "Why does replaying the full history get costly?",
       "options": [
-        "Response buffering in a proxy",
-        "The number of chats per user",
-        "The sort key of the messages",
-        "The length of the chat title"
+        "Input tokens grow each turn",
+        "Output tokens grow each turn",
+        "Storage doubles each turn",
+        "Rows get locked"
       ],
       "answer": 0,
-      "explain": "Proxies often collect output before passing it on. Turn buffering off for streaming routes."
+      "explain": "Input tokens are billed per call, and every turn re-sends more of them."
     },
     {
-      "id": "h40-61",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "A reasoning model thinks for 90 seconds before its first token, and the load balancer closes the connection. What helps?",
+      "id": "h40-188",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "What hard limit does full-history replay eventually hit?",
       "options": [
-        "Split the reply over two chats",
-        "Send small keep-alive messages",
-        "Ask the user to type faster",
-        "Close the stream even sooner"
+        "The Postgres row size",
+        "The context window",
+        "The HTTP header size",
+        "The browser's memory"
       ],
       "answer": 1,
-      "explain": "Idle timeouts trigger when no bytes flow. Heartbeats, or progress events, keep the stream open."
+      "explain": "Past the model's context window, the prompt simply cannot fit."
     },
     {
-      "id": "h40-62",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "A model makes 50 tokens per second. Why might a server send them in small groups every 50 ms or so?",
+      "id": "h40-189",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "Replaying the full history each turn is the simplest approach that works.",
       "options": [
-        "The text is then easier to encrypt",
-        "The client can then skip the login",
-        "The model then needs fewer tokens",
-        "Fewer packets, still smooth to read"
-      ],
-      "answer": 3,
-      "explain": "Tiny batches cut per-message overhead across huge numbers of streams, and readers do not notice the delay."
-    },
-    {
-      "id": "h40-63",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "A user on a slow phone reads tokens more slowly than the model makes them. What should the server do?",
-      "options": [
-        "Buffer a bounded amount for the client",
-        "Slow the GPU down to the phone's speed",
-        "Keep an unlimited buffer in memory",
-        "Drop some tokens from the middle"
+        "True",
+        "False"
       ],
       "answer": 0,
-      "explain": "Text is small, so a limited buffer is cheap. The GPU should finish and move on rather than wait for a slow reader."
+      "explain": "It is the naive baseline; its cost and size limits are fixed in a deep dive."
     },
     {
-      "id": "h40-64",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "What is the path of a token in a typical chat design?",
+      "id": "h40-190",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "Which later techniques fix the cost of full replay?",
       "options": [
-        "Client, GPU worker, database",
-        "GPU worker, database, chat server",
-        "GPU worker, chat server, client",
-        "Database, client, chat server"
+        "Sharding and read replicas",
+        "A CDN and DNS",
+        "Summaries, prefix caching",
+        "Polling and webhooks"
       ],
       "answer": 2,
-      "explain": "The worker generates it, the chat server relays it over the open stream, and the client shows it.",
+      "explain": "Prefix caching makes the repeated part cheap; a rolling summary keeps prompts small."
+    },
+    {
+      "id": "h40-191",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "Ten turns of ~500 tokens each so far. About how many input tokens does turn 11 replay?",
+      "options": [
+        "~500",
+        "~50k",
+        "~5k",
+        "~50"
+      ],
+      "answer": 2,
+      "explain": "10 x 500 = 5,000 tokens of history, plus the new message."
+    },
+    {
+      "id": "h40-192",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "The browser assembles the full prompt from chat history before sending it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The Chat Service loads the messages and builds the prompt server-side."
+    },
+    {
+      "id": "h40-193",
+      "topic": "Context",
+      "area": "HLD: Past Chats & Context",
+      "q": "In the naive design, each follow-up makes the model re-read the whole chat.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The full conversation is concatenated into every prompt."
+    },
+    {
+      "id": "h40-194",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "How does a worker hand tokens to the Chat Service?",
+      "options": [
+        "Polling an endpoint",
+        "A nightly batch file",
+        "A shared Postgres table",
+        "Server-streaming gRPC"
+      ],
+      "answer": 3,
+      "explain": "One gRPC call stays open and the worker streams tokens back over it.",
       "level": "easy"
     },
     {
-      "id": "h40-65",
+      "id": "h40-195",
       "topic": "Streaming",
       "area": "Deep Dive: Streaming Tokens",
-      "q": "Why should clients not connect directly to GPU workers for their token stream?",
+      "q": "Why gRPC rather than WebSockets on the internal hop?",
       "options": [
-        "Workers would be exposed and tied up",
-        "Clients cannot read any HTTP streams",
-        "Streams would then use more tokens",
-        "Workers accept only one connection each"
+        "HTTP/2 and typed contracts",
+        "Browser support",
+        "It needs no network",
+        "It skips HTTP entirely"
       ],
       "answer": 0,
-      "explain": "A layer in between handles auth, limits, reconnects and saving, and it lets workers change freely behind it."
+      "explain": "Between our own services we want HTTP/2 framing and multiplexing plus protobuf types."
     },
     {
-      "id": "h40-66",
+      "id": "h40-196",
       "topic": "Streaming",
       "area": "Deep Dive: Streaming Tokens",
-      "q": "Which metric best shows how smoothly tokens arrive after the first one?",
+      "q": "A plain request/response call would force the worker to buffer the whole completion.",
       "options": [
-        "Prompts per user",
-        "Messages per chat",
-        "Time between tokens",
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That brings back the blank screen; a streaming call sends tokens as they come."
+    },
+    {
+      "id": "h40-197",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "With polling, where must tokens wait between polls?",
+      "options": [
+        "In a buffer store",
+        "On the load balancer",
+        "In the browser",
+        "In DNS"
+      ],
+      "answer": 0,
+      "explain": "The polled endpoint needs somewhere to read from, such as Redis or Postgres."
+    },
+    {
+      "id": "h40-198",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "What is wrong with buffering each chunk in Postgres?",
+      "options": [
+        "It loses data on restart",
+        "It cannot be read back",
+        "Hundreds of tiny writes",
+        "It is too fast"
+      ],
+      "answer": 2,
+      "explain": "One answer becomes hundreds of small writes on the system of record."
+    },
+    {
+      "id": "h40-199",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "What is wrong with buffering chunks in Redis for polling?",
+      "options": [
+        "A restart drops them",
+        "Hundreds of disk writes",
+        "It is too slow",
+        "It cannot hold text"
+      ],
+      "answer": 0,
+      "explain": "Redis is fast, but a restart loses everything buffered."
+    },
+    {
+      "id": "h40-200",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "The client polls every 500 ms. How much delay can that add before the first token shows?",
+      "options": [
+        "Up to 500 ms",
+        "Up to 50 ms",
+        "Up to 5 s",
+        "No delay at all"
+      ],
+      "answer": 0,
+      "explain": "The first token can sit until the next poll, so up to one poll interval."
+    },
+    {
+      "id": "h40-201",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "120k streams each poll every 300 ms. About how many requests per second is that?",
+      "options": [
+        "~40k",
+        "~4M",
+        "~400k",
+        "~120k"
+      ],
+      "answer": 2,
+      "explain": "120,000 / 0.3 s = 400,000 requests per second."
+    },
+    {
+      "id": "h40-202",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "With 120k streams polling every 300 ms, what do most polls return?",
+      "options": [
+        "Errors",
+        "Full answers",
+        "Nothing new",
+        "Duplicate tokens"
+      ],
+      "answer": 2,
+      "explain": "Tokens arrive far less often than the polls, so most come back empty.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-203",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "Why does polling make the answer look lumpy?",
+      "options": [
+        "Fonts load late",
+        "The GPU runs in bursts",
+        "TCP reorders packets",
+        "Tokens come in batches"
+      ],
+      "answer": 3,
+      "explain": "Each poll returns whatever piled up, so text jumps instead of flowing."
+    },
+    {
+      "id": "h40-204",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "The fix for polling's delay, waste and lumpiness is to let the server push.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A push channel sends each token the moment it exists.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-205",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "With WebSockets, what bounds time to first token?",
+      "options": [
+        "The model's first token",
+        "The poll interval",
+        "The database write",
+        "The load balancer timeout"
+      ],
+      "answer": 0,
+      "explain": "Tokens are pushed as soon as the model makes them."
+    },
+    {
+      "id": "h40-206",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "Why are WebSockets more than token streaming needs?",
+      "options": [
+        "They cannot stream",
+        "Browsers lack support",
+        "Tokens only flow one way",
+        "They are slower per token"
+      ],
+      "answer": 2,
+      "explain": "During generation the server only pushes; the two-way channel goes unused.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-207",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "With WebSockets, every proxy and load balancer in the path must support the protocol.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That, plus the upgrade handshake and per-connection state, is the extra weight."
+    },
+    {
+      "id": "h40-208",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "How does a browser open an SSE stream?",
+      "options": [
+        "A WebSocket upgrade",
+        "EventSource over HTTP",
+        "Short polling",
+        "A server-streaming gRPC call"
+      ],
+      "answer": 1,
+      "explain": "EventSource opens an ordinary HTTP request that the server holds open."
+    },
+    {
+      "id": "h40-209",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "Which built-in SSE feature helps keep streams alive later?",
+      "options": [
+        "Two-way messages",
+        "Binary frames",
+        "Auto-reconnect",
+        "A built-in queue"
+      ],
+      "answer": 2,
+      "explain": "EventSource reconnects on its own when the connection drops.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-210",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "Switching the browser hop to SSE changes how workers send tokens to the Chat Service.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The backend is unchanged: tokens still come over gRPC; only the browser hop changes."
+    },
+    {
+      "id": "h40-211",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "Why add a Run entity next to Message?",
+      "options": [
+        "Users need two ids",
+        "Postgres requires it",
+        "An attempt has its own lifecycle",
+        "It speeds up paging"
+      ],
+      "answer": 2,
+      "explain": "A run can queue, stream, fail, be cancelled or retried before a final message exists."
+    },
+    {
+      "id": "h40-212",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "Which is NOT a Run status?",
+      "options": [
+        "queued",
+        "streaming",
+        "cancelled",
+        "archived"
+      ],
+      "answer": 3,
+      "explain": "A run moves queued, streaming, then done, cancelled or failed."
+    },
+    {
+      "id": "h40-213",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "When is the Run created?",
+      "options": [
+        "After the answer ends",
+        "When the first token arrives",
+        "On cancel",
+        "Before inference starts"
+      ],
+      "answer": 3,
+      "explain": "The Chat Service makes it with a fresh runId as soon as the user message lands."
+    },
+    {
+      "id": "h40-214",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "What does sending a prompt now return?",
+      "options": [
+        "A runId, right away",
+        "The finished assistant message",
+        "A WebSocket URL",
+        "Nothing until done"
+      ],
+      "answer": 0,
+      "explain": "The POST creates the Run and returns; tokens come on a separate stream."
+    },
+    {
+      "id": "h40-215",
+      "topic": "Streaming",
+      "area": "Deep Dive: Streaming Tokens",
+      "q": "Why is the stream endpoint a GET?",
+      "options": [
+        "GETs are faster",
+        "GETs never fail",
+        "EventSource only sends GET",
+        "gRPC needs it"
+      ],
+      "answer": 2,
+      "explain": "The browser's native EventSource can only open GET requests."
+    },
+    {
+      "id": "h40-216",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "Why can't one Chat Service instance be trusted for the whole 30 s?",
+      "options": [
+        "They are too slow",
+        "Instances come and go",
+        "They store all chats",
+        "They cannot hold open connections"
+      ],
+      "answer": 1,
+      "explain": "The tier is scaled behind a load balancer and redeployed all day.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-217",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "What is the goal when making streams survive reconnects?",
+      "options": [
+        "Decouple producer from deliverer",
+        "Pin users to one server",
+        "Use bigger instances",
+        "Run fewer workers"
+      ],
+      "answer": 0,
+      "explain": "The worker should not care which instance holds the user's connection."
+    },
+    {
+      "id": "h40-218",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "Redis Pub/Sub channels are keyed by what?",
+      "options": [
+        "userId",
+        "runId",
+        "chatId",
+        "Worker id"
+      ],
+      "answer": 1,
+      "explain": "Each run gets its own channel that workers publish to.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-219",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "Who subscribes to a run's channel?",
+      "options": [
+        "The worker",
+        "Every Chat Service instance",
+        "The API Gateway",
+        "The instance with the SSE"
+      ],
+      "answer": 3,
+      "explain": "The Chat Service instance holding the client connection forwards what it hears."
+    },
+    {
+      "id": "h40-220",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "With Pub/Sub, a client reconnects to a different instance. What does that instance do?",
+      "options": [
+        "Subscribes to the runId channel",
+        "Restarts the run",
+        "Calls the worker directly",
+        "Reads tokens from Postgres"
+      ],
+      "answer": 0,
+      "explain": "Any instance can join the same channel and keep forwarding."
+    },
+    {
+      "id": "h40-221",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "Why publish each token as a delta?",
+      "options": [
+        "Deltas are encrypted",
+        "Redis rejects long values",
+        "Snapshots are quadratic",
+        "SSE requires it"
+      ],
+      "answer": 2,
+      "explain": "Re-sending the full text so far on every token grows quadratically."
+    },
+    {
+      "id": "h40-222",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "A 4,000-token answer is published as full snapshots each token. About how many tokens cross the wire?",
+      "options": [
+        "~4k",
+        "~16M",
+        "~400k",
+        "~8M"
+      ],
+      "answer": 3,
+      "explain": "1 + 2 + ... + 4,000 is about 8 million; deltas send just 4,000."
+    },
+    {
+      "id": "h40-223",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "With deltas, each token crosses the wire exactly once.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Only the new token is sent each time, never the growing prefix."
+    },
+    {
+      "id": "h40-224",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "What is Pub/Sub's weakness here?",
+      "options": [
+        "No buffering",
+        "Too slow",
+        "Needs SQL",
+        "Cannot key by run"
+      ],
+      "answer": 0,
+      "explain": "It delivers only to subscribers connected at publish time and keeps nothing.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-225",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "During a deploy, no instance is subscribed for 2 s. What happens to those tokens with Pub/Sub?",
+      "options": [
+        "Held in Redis",
+        "Resent by the worker",
+        "Lost from the live stream",
+        "Saved per token in Postgres"
+      ],
+      "answer": 2,
+      "explain": "Nobody was listening, so the live answer gets a hole."
+    },
+    {
+      "id": "h40-226",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "With Pub/Sub, when do tokens lost in a reconnect gap reach the user?",
+      "options": [
+        "When the next token arrives",
+        "On reconnect",
+        "On the next deploy",
+        "When the answer is refetched"
+      ],
+      "answer": 3,
+      "explain": "Pub/Sub buffers nothing, so the gap stays until the client refetches the completed message from Postgres."
+    },
+    {
+      "id": "h40-227",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "What is a Redis Stream?",
+      "options": [
+        "A fire-and-forget channel",
+        "An in-memory priority queue",
+        "An append-only log with ids",
+        "A GPU queue"
+      ],
+      "answer": 2,
+      "explain": "Entries are kept with ids, so a reader can ask for everything after one.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-228",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "How does the worker add a token to the stream?",
+      "options": [
+        "XREAD",
+        "PUBLISH",
+        "XADD",
+        "SET"
+      ],
+      "answer": 2,
+      "explain": "The worker appends each delta with XADD on the runId stream."
+    },
+    {
+      "id": "h40-229",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "A client reconnects. Where does the new instance's XREAD start?",
+      "options": [
+        "The newest entry",
+        "The very start always",
+        "A random entry",
+        "Last-seen entry id"
+      ],
+      "answer": 3,
+      "explain": "It replays exactly the missed entries, then continues live."
+    },
+    {
+      "id": "h40-230",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "How is each run's stream kept from growing forever?",
+      "options": [
+        "MAXLEN and a short TTL",
+        "It is never deleted",
+        "Copying it to Postgres",
+        "Gzip on each token"
+      ],
+      "answer": 0,
+      "explain": "MAXLEN caps the window; the TTL reclaims it after generation ends."
+    },
+    {
+      "id": "h40-231",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "The Redis Stream is the system of record for assistant messages.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is short-lived working state; the final message in Postgres is the durable copy."
+    },
+    {
+      "id": "h40-232",
+      "topic": "Reconnects",
+      "area": "Deep Dive: Surviving Reconnects",
+      "q": "With Redis Streams, a reconnect can land on any Chat Service instance.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Any instance can resume XREAD from the client's last-seen id."
+    },
+    {
+      "id": "h40-233",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "What is the scarcest, most costly resource?",
+      "options": [
+        "Postgres",
+        "Redis",
+        "GPUs",
+        "Load balancers"
+      ],
+      "answer": 2,
+      "explain": "GPU capacity drives both cost and latency under load.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-234",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Why is one model spread over a server's ~8 GPUs?",
+      "options": [
+        "For backups",
+        "Weights don't fit on one",
+        "For lower power",
+        "To share with other models"
+      ],
+      "answer": 1,
+      "explain": "A frontier model is too big for one GPU's memory.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-235",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Serving ~120k concurrent streams of one frontier model needs tens of thousands of GPUs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Thousands of 8-GPU servers, at a yearly cost of hundreds of millions or more."
+    },
+    {
+      "id": "h40-236",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "At ChatGPT scale, a few percent of idle GPU capacity is too small to matter.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "With a bill in the hundreds of millions or more, every point of unused capacity is real money."
+    },
+    {
+      "id": "h40-237",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "In the queued worker pool, how do workers get work?",
+      "options": [
+        "Round-robin push",
+        "The browser assigns it",
+        "By random choice",
+        "They pull when free"
+      ],
+      "answer": 3,
+      "explain": "Pull-based means a worker only takes work it can do.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-238",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "What does the request queue absorb?",
+      "options": [
+        "Database writes",
+        "Login traffic",
+        "Model updates",
+        "Bursts above GPU throughput"
+      ],
+      "answer": 3,
+      "explain": "Prompts arrive in spikes; GPUs drain them at a steady, lower rate."
+    },
+    {
+      "id": "h40-239",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "With a queue, what does a short traffic spike turn into?",
+      "options": [
+        "A pile of errors",
+        "Lost tokens",
+        "A few seconds of wait",
+        "A crash of the GPU pool"
+      ],
+      "answer": 2,
+      "explain": "The queue holds the surge and drains it at the workers' pace."
+    },
+    {
+      "id": "h40-240",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Demand stays above capacity for an hour. What goes wrong with an unbounded queue?",
+      "options": [
+        "Tokens get dropped",
+        "GPUs overheat",
+        "Waits grow without limit",
+        "Requests get processed twice"
+      ],
+      "answer": 2,
+      "explain": "The line just keeps growing and users wait on a spinner."
+    },
+    {
+      "id": "h40-241",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "A plain queue lets each GPU process many requests together.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A plain queue still runs one job per worker slot; batching is a separate step."
+    },
+    {
+      "id": "h40-242",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "What is continuous batching?",
+      "options": [
+        "A batch that refills as sequences end",
+        "Nightly batch jobs",
+        "Grouping users by tier",
+        "Compressing tokens"
+      ],
+      "answer": 0,
+      "explain": "Many sequences share each pass, and a freed slot is refilled from the queue at once."
+    },
+    {
+      "id": "h40-243",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "In one decoding pass over a batch, what happens?",
+      "options": [
+        "One sequence advances",
+        "Only the longest sequence advances",
+        "Each sequence gets one token",
+        "The batch resets"
+      ],
+      "answer": 2,
+      "explain": "A single forward pass makes the next token for every sequence."
+    },
+    {
+      "id": "h40-244",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Why does a fixed batch waste the GPU?",
+      "options": [
+        "It uses too many tokens",
+        "It runs out of disk",
+        "It waits on the slowest",
+        "It needs polling"
+      ],
+      "answer": 2,
+      "explain": "A short reply finishes, but its slot sits idle until the longest one ends."
+    },
+    {
+      "id": "h40-245",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Why is token generation memory-bandwidth bound?",
+      "options": [
+        "The disk is slow",
+        "The network is slow",
+        "The CPU sorts tokens",
+        "All weights move for little math"
+      ],
+      "answer": 3,
+      "explain": "Each pass streams every weight from memory to do one token's worth of math."
+    },
+    {
+      "id": "h40-246",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Where do the model weights stay resident?",
+      "options": [
+        "On-chip memory",
+        "Host CPU memory",
+        "High-bandwidth GPU memory",
+        "The CPU's cache"
+      ],
+      "answer": 2,
+      "explain": "On-chip memory is far too small, so weights sit in HBM and stream through."
+    },
+    {
+      "id": "h40-247",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Batching pays off because the weights are streamed once and used for many sequences.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "One haul of weights advances every sequence in the batch."
+    },
+    {
+      "id": "h40-248",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "What does backpressure add?",
+      "options": [
+        "Faster GPU chips",
+        "A bounded queue and admission",
+        "More retries",
+        "Bigger batches"
+      ],
+      "answer": 1,
+      "explain": "A depth cap plus a policy to reject, defer or shed new work."
+    },
+    {
+      "id": "h40-249",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "The queue is at its limit. What should a new request get?",
+      "options": [
+        "A spot at the back of the line",
+        "A fast \"at capacity\" reply",
+        "Silent dropping",
+        "A random GPU"
+      ],
+      "answer": 1,
+      "explain": "Users get a quick, honest answer instead of joining a huge backlog."
+    },
+    {
+      "id": "h40-250",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Besides the prompt, what goes with each queued request?",
+      "options": [
+        "runId and cost estimate",
+        "The user's IP",
+        "A chosen GPU id",
+        "The password"
+      ],
+      "answer": 0,
+      "explain": "The runId ties tokens to the stream; the estimate feeds admission."
+    },
+    {
+      "id": "h40-251",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "Continuous batching makes the worker simpler than running one prompt at a time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is more complex: sequences of different lengths enter and leave the batch."
+    },
+    {
+      "id": "h40-252",
+      "topic": "Scheduling",
+      "area": "Deep Dive: GPU Scheduling",
+      "q": "What can still leave GPU work idle under continuous batching?",
+      "options": [
+        "Too few users",
+        "Using SSE",
+        "Using Redis",
+        "Very different lengths"
+      ],
+      "answer": 3,
+      "explain": "Sequences of wildly different lengths can still leave gaps."
+    },
+    {
+      "id": "h40-253",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "Why can't a flat requests-per-minute cap give fairness?",
+      "options": [
+        "It is too complex",
+        "Redis can't count",
+        "Gateways lack limits",
+        "Request costs vary hugely"
+      ],
+      "answer": 3,
+      "explain": "One 30k-token prompt can cost more than a hundred short ones."
+    },
+    {
+      "id": "h40-254",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "A local in-memory counter on each app server is enough for one global rate limit.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The app tier is stateless and scaled out, so the counter must be shared, e.g. in Redis."
+    },
+    {
+      "id": "h40-255",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "Under one global limit, a single user floods the API. What happens?",
+      "options": [
+        "Only they are limited",
+        "Everyone gets 429s",
+        "GPUs speed up",
+        "Nothing"
+      ],
+      "answer": 1,
+      "explain": "The shared budget runs out, so other users are starved.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-256",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "Which HTTP status means \"rate limited\"?",
+      "options": [
+        "404",
+        "429",
+        "500",
+        "301"
+      ],
+      "answer": 1,
+      "explain": "429 Too Many Requests tells the client to back off and retry later.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-257",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "What changes going from a global to a per-user limit?",
+      "options": [
+        "The counter's key",
+        "The protocol",
+        "The database",
+        "The rate-limit algorithm"
+      ],
+      "answer": 0,
+      "explain": "Same machinery, keyed by userId, so each user gets a bucket."
+    },
+    {
+      "id": "h40-258",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "When does a per-user concurrency counter go down?",
+      "options": [
+        "Each token streams",
+        "Every minute",
+        "A run ends or is cancelled",
+        "When the user logs out"
+      ],
+      "answer": 2,
+      "explain": "It rises when a generation starts and falls when it finishes or is cancelled."
+    },
+    {
+      "id": "h40-259",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "Per-user limits stop one user's flood from causing 429s for everyone else.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Each user has their own bucket, so one flood only limits that user."
+    },
+    {
+      "id": "h40-260",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "What is still wrong with per-user request caps?",
+      "options": [
+        "One user starves all",
+        "They count requests, not cost",
+        "They need GPU access",
+        "They can't use Redis"
+      ],
+      "answer": 1,
+      "explain": "Five tiny replies and five huge generations count the same."
+    },
+    {
+      "id": "h40-261",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "What do cost-aware quotas meter?",
+      "options": [
+        "Requests",
+        "Connection time",
+        "Page views",
+        "Tokens"
+      ],
+      "answer": 3,
+      "explain": "Tokens, input and output, are what actually use GPU time.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-262",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "Why move the quota check from the gateway into the Chat Service?",
+      "options": [
+        "The gateway is slow",
+        "It cuts latency",
+        "The gateway can't use Redis",
+        "It knows the prompt's cost"
+      ],
+      "answer": 3,
+      "explain": "The Chat Service builds the prompt, so it knows the token count."
+    },
+    {
+      "id": "h40-263",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "At admission, what is taken from the user's token bucket?",
+      "options": [
+        "Only output tokens",
+        "Input plus max output",
+        "Nothing until the run ends",
+        "One request"
+      ],
+      "answer": 1,
+      "explain": "Exact input tokens are debited and the max output is reserved."
+    },
+    {
+      "id": "h40-264",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "A run reserved 4k output tokens but used 1k. What happens at the end?",
+      "options": [
+        "3k go back to the bucket",
+        "The user is charged all 4k",
+        "The run is retried",
+        "The bucket resets"
+      ],
+      "answer": 0,
+      "explain": "The worker records the true count and the unused part is returned."
+    },
+    {
+      "id": "h40-265",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "Reserving the max output up front means a stream never has to be cut off mid-answer for budget.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The run could already afford its worst case when it started."
+    },
+    {
+      "id": "h40-266",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "How do tiers change the queue?",
+      "options": [
+        "Free pulled first",
+        "Free and paid strictly alternate",
+        "Paid pulled ahead of free",
+        "One queue per user"
+      ],
+      "answer": 2,
+      "explain": "A tier-aware queue serves paid requests first when workers free up."
+    },
+    {
+      "id": "h40-267",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "Under normal load, paid users get clearly faster answers than free users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Everyone is fast under normal load; tiers only diverge when capacity is tight."
+    },
+    {
+      "id": "h40-268",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "What keeps free users from waiting forever during long peaks?",
+      "options": [
+        "No paid priority",
+        "Dropping the free tier",
+        "A capacity floor for free",
+        "A much deeper request queue"
+      ],
+      "answer": 2,
+      "explain": "Reserve some capacity for free traffic so paid can't crowd it out."
+    },
+    {
+      "id": "h40-269",
+      "topic": "Fairness",
+      "area": "Deep Dive: Fairness & Tiers",
+      "q": "What is the downside of reserving the max output?",
+      "options": [
+        "Worst case caps throughput",
+        "It overcharges users",
+        "It truncates every answer",
+        "It breaks streaming"
+      ],
+      "answer": 0,
+      "explain": "Most answers are short, yet the budget holds the full max."
+    },
+    {
+      "id": "h40-270",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "A chat has 50 turns of ~500 tokens. About how many input tokens does the next prompt carry?",
+      "options": [
+        "~2.5k",
+        "~25k",
+        "~250k",
+        "~500"
+      ],
+      "answer": 1,
+      "explain": "50 x 500 = 25,000 input tokens, billed on every call."
+    },
+    {
+      "id": "h40-271",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "Why is \"this chat is too long\" not a full answer?",
+      "options": [
+        "It fails power users",
+        "It is illegal",
+        "It is too slow to detect",
+        "It confuses GPUs"
+      ],
+      "answer": 0,
+      "explain": "The heaviest users are exactly the ones who hit it."
+    },
+    {
+      "id": "h40-272",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "What does truncation do?",
+      "options": [
+        "Keeps the last N turns",
+        "Summarizes old turns",
+        "Caches the stable prefix",
+        "Drops the newest turn"
+      ],
+      "answer": 0,
+      "explain": "Only the most recent N turns go into the prompt.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-273",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "After reading the newest N messages in descending order, what comes next?",
+      "options": [
+        "Shuffle them",
+        "Summarize them",
+        "Send them in that order",
+        "Reverse to oldest first"
+      ],
+      "answer": 3,
+      "explain": "They are flipped back to chronological order before building the prompt."
+    },
+    {
+      "id": "h40-274",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "What is truncation's main downside?",
+      "options": [
+        "Old turns are forgotten",
+        "Cost is unbounded",
+        "Queries get slow",
+        "Recent turns get dropped"
+      ],
+      "answer": 0,
+      "explain": "Ask about something from early on and the assistant has no idea.",
+      "level": "easy"
+    },
+    {
+      "id": "h40-275",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "Truncation keeps the prompt a bounded size however long the chat runs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It caps cost, at the price of forgetting older turns."
+    },
+    {
+      "id": "h40-276",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "What does prefix caching reuse?",
+      "options": [
+        "Earlier final answers",
+        "Database rows",
+        "Open SSE connections",
+        "The KV cache of a stable prefix"
+      ],
+      "answer": 3,
+      "explain": "The model's intermediate state for the unchanged start of the prompt is kept."
+    },
+    {
+      "id": "h40-277",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "Why does prefix caching work well across turns?",
+      "options": [
+        "Most of the prompt repeats",
+        "Users repeat the same question",
+        "Models are deterministic",
+        "Tokens live in Postgres"
+      ],
+      "answer": 0,
+      "explain": "The system prompt and prior turns are identical; only the new message changes."
+    },
+    {
+      "id": "h40-278",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "Prefix caching helps which goal directly?",
+      "options": [
+        "Fault tolerance on deploys",
+        "Consistency",
+        "Authentication",
         "Time to first token"
       ],
-      "answer": 2,
-      "explain": "Time to first token covers the initial wait. Inter-token latency covers the reading experience after that."
-    },
-    {
-      "id": "h40-67",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "Time to first token rises from 0.4 s to 4 s, while the gap between tokens is unchanged. What is the likeliest cause?",
-      "options": [
-        "Replies have become much longer",
-        "Clients are drawing text slowly",
-        "The database has run out of space",
-        "Requests are waiting in a queue"
-      ],
       "answer": 3,
-      "explain": "Once a request runs, it runs at normal speed. The added delay comes before generation starts."
+      "explain": "Less input to process means the first token comes sooner."
     },
     {
-      "id": "h40-68",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "Streaming shortens the total time the model needs to generate a reply.",
+      "id": "h40-279",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "A chat sat idle for hours and resumes. What likely happens with prefix caching?",
+      "options": [
+        "Full price to rebuild",
+        "Still warm",
+        "The chat is lost",
+        "The summary is discarded"
+      ],
+      "answer": 0,
+      "explain": "Prefixes are evicted roughly LRU, so a cold one is rebuilt on the next turn."
+    },
+    {
+      "id": "h40-280",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "Prefix caching removes the context window limit.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "The model works at the same speed. Streaming only makes the finished parts visible sooner."
+      "explain": "It makes re-reading cheap but the prompt can still outgrow the window."
     },
     {
-      "id": "h40-69",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "With SSE, the client can send the user's prompt as a normal HTTP request and receive tokens as a stream.",
+      "id": "h40-281",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "With a rolling summary, what comes right before the new message?",
+      "options": [
+        "The system prompt",
+        "The recent turns",
+        "The summary of older turns",
+        "Nothing"
+      ],
+      "answer": 1,
+      "explain": "Order: system prompt, summary of old turns, recent turns, then the new message."
+    },
+    {
+      "id": "h40-282",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "How is the rolling summary kept up to date?",
+      "options": [
+        "By the user",
+        "In the background",
+        "By the browser",
+        "On every keystroke"
+      ],
+      "answer": 1,
+      "explain": "Oldest verbatim turns are folded in as they age out."
+    },
+    {
+      "id": "h40-283",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "Why not rewrite the summary every turn?",
+      "options": [
+        "It breaks the prefix cache",
+        "It loses all history",
+        "Users can see it",
+        "It locks Postgres"
+      ],
+      "answer": 0,
+      "explain": "A changing summary changes the prefix, so it is updated on a slower cadence."
+    },
+    {
+      "id": "h40-284",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "Summarization costs an extra model call, usually on a cheaper model.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "No two-way channel is needed. The browser's built-in EventSource only sends GET, so apps often use fetch to POST the prompt and read the stream."
+      "explain": "It is not free, and it can drop a detail that matters later."
     },
     {
-      "id": "h40-70",
-      "topic": "Streaming",
-      "area": "Deep Dive: Streaming Tokens",
-      "q": "Adding a chat server does not reduce load on the busy ones for a while. Why?",
+      "id": "h40-285",
+      "topic": "Context Cost",
+      "area": "Deep Dive: Long-Chat Cost",
+      "q": "Which context should absorb any loss of detail?",
       "options": [
-        "Load balancers ignore new servers",
-        "Streams are copied to all servers",
-        "Existing streams stay where they are",
-        "New servers cannot open streams"
-      ],
-      "answer": 2,
-      "explain": "Long-lived connections do not move by themselves. Only new requests go to the new server."
-    },
-    {
-      "id": "h40-71",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "A phone loses signal mid-reply. What should happen to the generation?",
-      "options": [
-        "It pauses the GPU until the phone is back",
-        "It continues, and the client can rejoin",
-        "It is deleted along with the prompt",
-        "It restarts from the first token"
+        "The most recent turns",
+        "Old, low-value history",
+        "The user's new message",
+        "Key user context"
       ],
       "answer": 1,
-      "explain": "A dropped connection is not a request to stop. The reply should be there when the user returns.",
+      "explain": "Protect recent turns and important user context; accept lossiness on old history."
+    },
+    {
+      "id": "h40-286",
+      "topic": "Cancellation",
+      "area": "Deep Dive: Cancelling a Run",
+      "q": "How does the client stop a generation?",
+      "options": [
+        "A message on the SSE",
+        "Closing the tab",
+        "DELETE /chats/{chatId}",
+        "POST /runs/{runId}/cancel"
+      ],
+      "answer": 3,
+      "explain": "Stopping is an explicit cancel request on the run itself.",
       "level": "easy"
     },
     {
-      "id": "h40-72",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "In a naive design, tokens exist only on the open connection. What is lost when it drops?",
+      "id": "h40-287",
+      "topic": "Cancellation",
+      "area": "Deep Dive: Cancelling a Run",
+      "q": "Why is cancel a separate HTTP request?",
       "options": [
-        "Tokens made while disconnected",
-        "The user's login credentials",
-        "Every earlier chat of the user",
-        "The weights of the model"
-      ],
-      "answer": 0,
-      "explain": "With no copy kept anywhere, the client cannot get the missing part back and may have to generate again."
-    },
-    {
-      "id": "h40-73",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "What is the key idea behind resumable token streams?",
-      "options": [
-        "Give every user a private GPU worker",
-        "Send every token twice on the same connection",
-        "Separate the generation from the connection",
-        "Keep each connection open for a full day"
-      ],
-      "answer": 2,
-      "explain": "The worker writes tokens to a shared buffer, and any connection can read from it. A drop then harms only delivery."
-    },
-    {
-      "id": "h40-74",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "Which store suits a short-lived buffer of tokens for active replies?",
-      "options": [
-        "Redis Streams",
-        "Chat server memory",
-        "A CDN edge cache",
-        "A SQL row per token"
-      ],
-      "answer": 0,
-      "explain": "It is an ordered, in-memory log that supports appending, reading from a position and expiry."
-    },
-    {
-      "id": "h40-75",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "A client must resume a token stream at the exact point it stopped. What should each event carry?",
-      "options": [
-        "The user's password",
-        "A sequence number",
-        "The name of the GPU",
-        "The full chat history"
+        "Cancels are rare",
+        "SSE is one-way",
+        "gRPC requires it",
+        "It is easier to log"
       ],
       "answer": 1,
-      "explain": "With numbered events, the client can say \"I have everything up to 141\" and get only what follows.",
-      "level": "easy"
+      "explain": "The client can't send anything up an SSE stream."
     },
     {
-      "id": "h40-76",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "A client reconnects after event 141, and the buffer holds events 1 to 200 of a running reply. What should it receive?",
+      "id": "h40-288",
+      "topic": "Cancellation",
+      "area": "Deep Dive: Cancelling a Run",
+      "q": "How does the worker learn a run was cancelled?",
       "options": [
-        "1 to 200, then live tokens",
-        "141 only, then a done event",
-        "Only live tokens from 201",
-        "142 to 200, then live tokens"
+        "It polls the runs table",
+        "The browser tells it",
+        "The gateway kills it",
+        "A runId control channel"
       ],
       "answer": 3,
-      "explain": "The server replays the missing part from the buffer and then carries on with new tokens."
+      "explain": "The Chat Service publishes a cancel signal the worker checks between token batches."
     },
     {
-      "id": "h40-77",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "A client reconnects and lands on a different chat server. Why does resuming still work?",
-      "options": [
-        "The client stores the whole model",
-        "The buffer is shared by all servers",
-        "The old server forwards its memory",
-        "Servers copy sockets to each other"
-      ],
-      "answer": 1,
-      "explain": "Any server can read the run's tokens from shared storage, so no sticky routing is needed."
-    },
-    {
-      "id": "h40-78",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "The client reconnects after the reply has finished and its buffer has expired. Where does the text come from?",
-      "options": [
-        "The load balancer's access logs",
-        "The other tabs of the same user",
-        "The saved message in the database",
-        "A fresh generation on a new GPU"
-      ],
-      "answer": 2,
-      "explain": "The finished reply was stored for good, so the client simply loads the chat."
-    },
-    {
-      "id": "h40-79",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "How long should the token buffer of a run be kept?",
-      "options": [
-        "Forever, as the main message store",
-        "Exactly as long as the user's account",
-        "Only until the first token is read",
-        "Until a little after the run ends"
-      ],
-      "answer": 3,
-      "explain": "It exists for reconnects. Once the reply is in the database, a short expiry frees the memory."
-    },
-    {
-      "id": "h40-80",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "After a reconnect, the client receives events 140 to 150 but already has up to 141. What should it do?",
-      "options": [
-        "Ignore those it already has",
-        "Show the repeated text again",
-        "Report the chat as corrupted",
-        "Clear the reply and start over"
-      ],
-      "answer": 0,
-      "explain": "Comparing sequence numbers makes repeated delivery harmless."
-    },
-    {
-      "id": "h40-81",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "A user opens the same chat on a second device while a reply is streaming. What does keeping tokens outside the connection allow?",
-      "options": [
-        "The first device is logged out",
-        "Each device gets another reply",
-        "Both devices can follow the reply",
-        "The reply moves to the new device"
-      ],
-      "answer": 2,
-      "explain": "Several readers can read the same buffer, each from its own position, with a single generation behind it."
-    },
-    {
-      "id": "h40-82",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "One design routes each reconnect back to the server that holds the run in memory. What is the weak point?",
-      "options": [
-        "The client must first know the model weights",
-        "If that server dies, the tokens are lost",
-        "No two users can share the same server",
-        "Every token needs a separate database"
-      ],
-      "answer": 1,
-      "explain": "Sticky routing is simpler, but it depends on one machine, and each deploy replaces machines."
-    },
-    {
-      "id": "h40-83",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "Why are deploys harder for chat servers than for normal short-request servers?",
-      "options": [
-        "They hold streams that last many seconds",
-        "They cannot be restarted at all",
-        "They store the only copy of the whole model",
-        "They must be updated by each client"
-      ],
-      "answer": 0,
-      "explain": "Killing a server cuts all its live replies, so it has to stop gently."
-    },
-    {
-      "id": "h40-84",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "What is connection draining during a deploy?",
-      "options": [
-        "Move all of the users to one server",
-        "Pause the GPUs until it is finished",
-        "Close every stream at the same time",
-        "Take no new work, finish what is open"
-      ],
-      "answer": 3,
-      "explain": "The load balancer stops sending new requests while existing streams end naturally, up to a time limit."
-    },
-    {
-      "id": "h40-85",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "Draining a chat server is capped at 60 seconds, but one reply it relays needs 3 minutes. What makes the cut harmless?",
-      "options": [
-        "The reply is shortened to fit in time",
-        "The deploy waits for days",
-        "The user is asked to retype",
-        "The client resumes on another server"
-      ],
-      "answer": 3,
-      "explain": "With generation and tokens kept outside the chat server, a cut connection costs only a quick reconnect."
-    },
-    {
-      "id": "h40-86",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "A deploy cuts 10,000 streams at the same moment. What should clients do to avoid a spike?",
-      "options": [
-        "Open two connections each",
-        "Reconnect with random delays",
-        "Wait for the user to refresh",
-        "Reconnect at once, all together"
-      ],
-      "answer": 1,
-      "explain": "Jitter spreads the reconnects over time so the remaining servers can take them."
-    },
-    {
-      "id": "h40-87",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "A GPU worker crashes halfway through a reply. What can the system do with the tokens already buffered?",
-      "options": [
-        "Send them to a different user",
-        "Train the model on them",
-        "Continue from them on another worker",
-        "Nothing, as buffers always die with GPUs"
-      ],
-      "answer": 2,
-      "explain": "The partial text can be added to the prompt so a new worker carries on, or the run can restart from the beginning."
-    },
-    {
-      "id": "h40-88",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "How can a scheduler detect that a GPU worker has died during a run?",
-      "options": [
-        "Its heartbeats stop arriving",
-        "Its queue of work grows",
-        "Its replies end with \"done\"",
-        "Its GPU memory fills up"
-      ],
-      "answer": 0,
-      "explain": "A missed heartbeat or an expired lease marks the run as orphaned, so it can be retried or marked failed."
-    },
-    {
-      "id": "h40-89",
-      "topic": "Resumable Streams",
-      "area": "Deep Dive: Reconnects & Deploys",
-      "q": "If the chat server that relays a reply crashes, the generation itself must be lost too.",
+      "id": "h40-289",
+      "topic": "Cancellation",
+      "area": "Deep Dive: Cancelling a Run",
+      "q": "Closing the browser tab cancels the run.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "When workers write tokens to a shared buffer, another chat server can pick up the relay where it stopped."
-    },
-    {
-      "id": "h40-90",
-      "topic": "GPU Scheduling",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Why is plain round-robin a poor way to assign prompts to GPU workers?",
-      "options": [
-        "Requests differ widely in cost",
-        "It sends each prompt twice",
-        "It works with only two workers",
-        "It needs a shared database"
-      ],
-      "answer": 0,
-      "explain": "One request may need 50 tokens and the next 5,000. Equal counts can mean very unequal load."
-    },
-    {
-      "id": "h40-91",
-      "topic": "GPU Scheduling",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Which signal best tells a router how busy a GPU worker is?",
-      "options": [
-        "The number of users who are signed up",
-        "The CPU load of the client's device",
-        "Tokens in flight and free GPU memory",
-        "The number of requests since it started"
-      ],
-      "answer": 2,
-      "explain": "Work is measured in tokens, and memory limits how many requests fit. Request counts hide both."
-    },
-    {
-      "id": "h40-92",
-      "topic": "GPU Scheduling",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "What does a queue between chat servers and GPU workers provide?",
-      "options": [
-        "A guarantee of instant replies to all",
-        "A buffer when demand beats capacity",
-        "Extra GPU capacity for free",
-        "A permanent archive of chats"
-      ],
-      "answer": 1,
-      "explain": "It absorbs short spikes and lets workers pull work when ready. It cannot fix a lasting shortage.",
+      "explain": "Generation keeps going; the user can reconnect or refetch the finished message.",
       "level": "easy"
     },
     {
-      "id": "h40-93",
-      "topic": "GPU Scheduling",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Workers pull from a queue when they have room, instead of having work pushed to them. What is the benefit?",
-      "options": [
-        "Each worker sees every request",
-        "Prompts are answered in reverse",
-        "Busy workers are not overloaded",
-        "The queue never holds any work"
-      ],
-      "answer": 2,
-      "explain": "The worker knows its own free capacity best, so load balances itself."
-    },
-    {
-      "id": "h40-94",
-      "topic": "GPU Scheduling",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "The queue for GPU work has grown to a 2-minute wait. What is the best response to new prompts?",
-      "options": [
-        "Reject or downgrade some early",
-        "Accept all and let them time out",
-        "Hide the queue from monitoring",
-        "Run each prompt twice for safety"
-      ],
-      "answer": 0,
-      "explain": "A bounded queue with a quick \"try again\" or a smaller model beats a long wait that ends in failure."
-    },
-    {
-      "id": "h40-95",
-      "topic": "GPU Scheduling",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Why can GPU capacity not simply autoscale in seconds like web servers?",
-      "options": [
-        "GPUs run only during office hours",
-        "GPUs are scarce and models load slowly",
-        "Web servers use the same GPUs already",
-        "Autoscalers cannot count any requests"
-      ],
-      "answer": 1,
-      "explain": "New machines may not be available, and loading many gigabytes of weights takes minutes. Plan ahead and queue."
-    },
-    {
-      "id": "h40-96",
-      "topic": "GPU Scheduling",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Which metric is a good trigger for adding GPU workers?",
-      "options": [
-        "How busy the chat servers' CPUs are",
-        "How many users signed up today",
-        "How large the message table has become",
-        "How long requests wait in the queue"
-      ],
-      "answer": 3,
-      "explain": "Queue wait directly affects time to first token and rises as soon as capacity runs short."
-    },
-    {
-      "id": "h40-97",
-      "topic": "GPU Scheduling",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "A company runs a small fast model and a large slow one. What does a model router do?",
-      "options": [
-        "Trains the small model on every chat",
-        "Merges both models into a single one",
-        "Sends each prompt to a suitable model",
-        "Shows both of the replies to the user"
-      ],
-      "answer": 2,
-      "explain": "Easy prompts go to the cheap model, which saves the large one for work that needs it."
-    },
-    {
-      "id": "h40-98",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Why does an inference server process several requests together in a batch?",
-      "options": [
-        "It uses the GPU much more fully",
-        "It avoids storing the prompts",
-        "It makes each reply shorter",
-        "It lets users see all replies"
-      ],
-      "answer": 0,
-      "explain": "A GPU does many operations in parallel, and a single request leaves much of it idle.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-99",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "With static batching, 7 short replies share a batch with one very long reply. What is the problem?",
-      "options": [
-        "The short replies lose their last words",
-        "The batch needs seven separate GPUs",
-        "The long reply is always cancelled",
-        "Finished slots sit idle until the end"
-      ],
-      "answer": 3,
-      "explain": "The batch is released only when the longest reply finishes, so capacity is wasted."
-    },
-    {
-      "id": "h40-100",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "What does continuous batching do differently from static batching?",
-      "options": [
-        "Waits until every batch is full",
-        "Lets requests join and leave at each step",
-        "Splits every reply over many GPUs",
-        "Runs just one request at a time, in order"
-      ],
-      "answer": 1,
-      "explain": "Requests join and leave between token steps, so short ones finish early and new ones start at once."
-    },
-    {
-      "id": "h40-101",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "A GPU worker raises its batch size a lot. What is the usual trade-off?",
-      "options": [
-        "Fewer total tokens, faster for each user",
-        "No change in speed, only lower memory",
-        "More total tokens, slower for each user",
-        "More total tokens, faster for each user"
-      ],
-      "answer": 2,
-      "explain": "Throughput goes up, but each step does more work, so every stream gets its tokens a bit more slowly."
-    },
-    {
-      "id": "h40-102",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "LLM inference has two phases. What happens in the first one, called prefill?",
-      "options": [
-        "The user's paid plan is checked",
-        "The reply is saved to disk",
-        "The last token is produced",
-        "The whole prompt is processed"
-      ],
-      "answer": 3,
-      "explain": "Prefill reads the input. The decode phase then produces the output token by token."
-    },
-    {
-      "id": "h40-103",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Which phase of inference does a very long prompt slow down the most?",
-      "options": [
-        "Prefill, before the first token",
-        "Saving, after the reply ends",
-        "Decode, after the last token",
-        "Login, before the prompt"
-      ],
-      "answer": 0,
-      "explain": "More input takes more work before generation can start, so time to first token goes up."
-    },
-    {
-      "id": "h40-104",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "A huge prompt lands on a worker and other users' streams stutter. What reduces this?",
-      "options": [
-        "Turn off streaming for all users",
-        "Process the long prompt in chunks",
-        "Raise the output token limit",
-        "Send all prompts to that worker"
-      ],
-      "answer": 1,
-      "explain": "Chunked prefill mixes pieces of the long prompt with the token steps of others. Separate prefill workers also help."
-    },
-    {
-      "id": "h40-105",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "What does the KV cache on a GPU hold during generation?",
-      "options": [
-        "A copy of the user's chat list",
-        "Attention data for earlier tokens",
-        "The finished replies of other users",
-        "The trained weights of the model"
-      ],
-      "answer": 1,
-      "explain": "These are the attention keys and values. Keeping them means that each new token does not reprocess all the text before it."
-    },
-    {
-      "id": "h40-106",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Why does the KV cache limit how many requests a GPU can run at once?",
-      "options": [
-        "It takes memory for every token held",
-        "It allows one request per user",
-        "It must first be written to local disk",
-        "It works only with short replies"
-      ],
-      "answer": 0,
-      "explain": "Each active request keeps its cache in GPU memory, and long contexts take the most."
-    },
-    {
-      "id": "h40-107",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Why might a router send the next turn of a chat to the worker that handled the last one?",
-      "options": [
-        "It stores the only copy of the chat",
-        "It is always the least busy worker",
-        "It holds the user's rate-limit counter",
-        "It may still have the prefix cached"
-      ],
-      "answer": 3,
-      "explain": "Reusing the cached prefix skips most of the prefill, which cuts both cost and time to first token."
-    },
-    {
-      "id": "h40-108",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "A router that favours the last-used worker overloads one of them. What should it do instead?",
-      "options": [
-        "Follow the cache and let requests queue",
-        "Pick a worker at random for each turn",
-        "Weigh cache hits against current load",
-        "Send the extra prompts to the client"
-      ],
-      "answer": 2,
-      "explain": "A cache hit is worth something, but not a long queue. Good routers balance the two."
-    },
-    {
-      "id": "h40-109",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Thousands of chats begin with the same system prompt. How can the inference layer use this?",
-      "options": [
-        "Give every chat its own model copy",
-        "Move the system prompt to the end",
-        "Compute it once per worker and reuse it",
-        "Remove the system prompt from all"
-      ],
-      "answer": 2,
-      "explain": "Prefix caching reuses the work for identical starting text across requests."
-    },
-    {
-      "id": "h40-110",
-      "topic": "Inference",
-      "area": "Deep Dive: GPU Scheduling",
-      "q": "Sending equal numbers of requests to each GPU worker guarantees equal load.",
+      "id": "h40-290",
+      "topic": "Cancellation",
+      "area": "Deep Dive: Cancelling a Run",
+      "q": "A cancelled run keeps its GPU slot until the answer would have finished.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "Prompt and reply lengths vary enormously, so load must be judged by tokens and memory, not request counts."
+      "explain": "The worker drops the sequence as soon as it sees the cancel signal, freeing the slot."
     },
     {
-      "id": "h40-111",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "Why is \"requests per minute\" alone a weak limit for a chat assistant?",
+      "id": "h40-291",
+      "topic": "Inference",
+      "area": "Deep Dive: Other Directions",
+      "q": "In speculative decoding, what does the small draft model do?",
       "options": [
-        "Users never send two requests",
-        "Minutes differ between regions",
-        "Requests cannot be counted fast",
-        "One request can cost 100x another"
-      ],
-      "answer": 3,
-      "explain": "A short question and a 100,000-token document are both one request. Limits need to follow tokens."
-    },
-    {
-      "id": "h40-112",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "What unit best matches the real cost of using a language model?",
-      "options": [
-        "Number of saved chats",
-        "Input and output tokens",
-        "Length of the session",
-        "Number of messages sent"
-      ],
-      "answer": 1,
-      "explain": "GPU work scales with the tokens processed and generated, so quotas and bills are usually counted in tokens.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-113",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "A token bucket holds 10,000 tokens and refills at 1,000 per minute. A user empties it. How long until 5,000 are available?",
-      "options": [
-        "1 minute",
-        "10 minutes",
-        "50 minutes",
-        "5 minutes"
-      ],
-      "answer": 3,
-      "explain": "The bucket refills at a steady rate: 5,000 / 1,000 per minute = 5 minutes."
-    },
-    {
-      "id": "h40-114",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "What does a token bucket allow that a strict fixed rate does not?",
-      "options": [
-        "A different limit for each word",
-        "Use without tracking any users",
-        "Short bursts within an average limit",
-        "Unlimited use for all of the free users"
-      ],
-      "answer": 2,
-      "explain": "Saved-up allowance lets a user send a few prompts quickly, while the refill rate limits long-term use."
-    },
-    {
-      "id": "h40-115",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "Where should per-user usage counters live when there are many gateway servers?",
-      "options": [
-        "In a shared store such as Redis",
-        "In the text of each prompt",
-        "In the browser's local storage",
-        "In each gateway's own memory"
+        "Guesses the next few tokens",
+        "Summarizes the chat",
+        "Moderates the output",
+        "Checks the big model's tokens"
       ],
       "answer": 0,
-      "explain": "With separate local counters, a user could go over the limit by spreading requests across servers."
+      "explain": "The big model then checks those guesses in one pass."
     },
     {
-      "id": "h40-116",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "Output length is unknown when a prompt arrives. How can a token quota still be enforced?",
-      "options": [
-        "Wait a day before checking usage",
-        "Reserve an estimate, then correct it",
-        "Charge every prompt as zero tokens",
-        "Ask the user to count the tokens"
-      ],
-      "answer": 1,
-      "explain": "Hold back up to the maximum output, then return the unused part once the real count is known."
-    },
-    {
-      "id": "h40-117",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "Two requests from one user check the quota at the same instant, and both pass. What prevents overspending?",
-      "options": [
-        "A longer refill interval",
-        "A check made only at night",
-        "A second copy of the counter",
-        "An atomic check-and-decrement"
-      ],
-      "answer": 3,
-      "explain": "Checking and subtracting in one atomic step, for example with a Redis script, closes the race."
-    },
-    {
-      "id": "h40-118",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "A user reaches their hourly limit. What is the most helpful response?",
-      "options": [
-        "Show a generic server error",
-        "Return an empty reply",
-        "Say when they can continue",
-        "Queue the prompt silently"
-      ],
-      "answer": 2,
-      "explain": "A 429 with a retry time lets the client show a clear message. Offering a smaller model is another option."
-    },
-    {
-      "id": "h40-119",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "Free and paid prompts share one first-come, first-served queue. What do paid users notice at peak time?",
-      "options": [
-        "They wait behind free traffic",
-        "They always get served first",
-        "They receive longer replies",
-        "They lose their saved chats"
-      ],
-      "answer": 0,
-      "explain": "A single line treats everyone the same, so a flood of free requests delays paying customers."
-    },
-    {
-      "id": "h40-120",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "What is the risk of strict priority, where paid prompts always go first?",
-      "options": [
-        "Paid prompts lose their order",
-        "Free users may never be served",
-        "Paid users wait the longest",
-        "GPUs sit idle at peak times"
-      ],
-      "answer": 1,
-      "explain": "At constant high paid load, the lower queue starves. Weighted sharing keeps some capacity for it."
-    },
-    {
-      "id": "h40-121",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "A scheduler gives paid and free queues weights of 4 to 1. Both are full. Of 100 slots, how many go to free users?",
-      "options": [
-        "20",
-        "25",
-        "4",
-        "1"
-      ],
-      "answer": 0,
-      "explain": "Free gets 1 part of 5, so 100 x 1/5 = 20."
-    },
-    {
-      "id": "h40-122",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "With weighted fair sharing, the paid queue is empty for a while. What should happen to its share?",
-      "options": [
-        "It is removed for good",
-        "It stays reserved and idle",
-        "Free requests may use it",
-        "It is given to one user"
-      ],
-      "answer": 2,
-      "explain": "A good scheduler lets spare capacity be used, because an idle GPU helps nobody."
-    },
-    {
-      "id": "h40-123",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "Within the free tier, one user sends 500 prompts at once. How can the scheduler protect the others?",
-      "options": [
-        "Give every free user their own GPU",
-        "Put all users' prompts in one long line",
-        "Serve that user's prompts first",
-        "Take turns between users, not prompts"
-      ],
-      "answer": 3,
-      "explain": "Fair queueing by user means that a heavy user only delays their own requests."
-    },
-    {
-      "id": "h40-124",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "Which limit stops one user from filling many GPU slots at the same moment?",
-      "options": [
-        "A cap on the number of devices used",
-        "A cap on concurrent runs per user",
-        "A cap on the length of chat titles",
-        "A cap on the total number of chats"
-      ],
-      "answer": 1,
-      "explain": "Rate limits control use over time. A concurrency cap controls how much is held right now."
-    },
-    {
-      "id": "h40-125",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "A low-priority request has waited very long behind paid ones. What does \"aging\" do?",
-      "options": [
-        "Raises its priority over time",
-        "Bills it at a much higher price",
-        "Makes its reply shorter",
-        "Deletes it from the queue"
-      ],
-      "answer": 0,
-      "explain": "The longer it waits, the higher it moves, so every request is served in the end."
-    },
-    {
-      "id": "h40-126",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "Why reserve a small pool of GPUs only for paid users?",
-      "options": [
-        "Their chats need another database",
-        "Their prompts are much easier to generate",
-        "Their latency survives a free-tier spike",
-        "Free users cannot share any hardware"
-      ],
-      "answer": 2,
-      "explain": "Isolation gives a firm guarantee. The cost is that reserved GPUs may be idle when paid traffic is low."
-    },
-    {
-      "id": "h40-127",
-      "topic": "Fairness",
-      "area": "Deep Dive: Fairness & Paid Tiers",
-      "q": "During overload, moving free users to a smaller model can shorten the queue for the large one.",
+      "id": "h40-292",
+      "topic": "Inference",
+      "area": "Deep Dive: Other Directions",
+      "q": "In speculative decoding, the big model verifies several draft tokens in a single forward pass.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "Graceful degradation keeps the service usable and frees large-model capacity for those who pay for it."
+      "explain": "When the guesses are right, you get several tokens for one step."
     },
     {
-      "id": "h40-128",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "Why does the tenth message in a chat usually cost more to answer than the first?",
+      "id": "h40-293",
+      "topic": "Inference",
+      "area": "Deep Dive: Other Directions",
+      "q": "What is tensor parallelism?",
       "options": [
-        "Later messages need more storage",
-        "The user's quota has to be reset",
-        "The model gets slower over the day",
-        "More history is sent to the model"
+        "Each GPU holds part of every layer",
+        "Each GPU holds whole layers",
+        "Each GPU has a full copy",
+        "GPUs take turns by user"
       ],
-      "answer": 3,
-      "explain": "Input tokens grow with every turn, because earlier turns are included as context.",
-      "level": "easy"
+      "answer": 0,
+      "explain": "Pipeline parallelism is the one where each GPU holds whole layers."
     },
     {
-      "id": "h40-129",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "What is the simplest way to keep a long chat inside a token budget?",
+      "id": "h40-294",
+      "topic": "Inference",
+      "area": "Deep Dive: Other Directions",
+      "q": "Why is moderating streamed output tricky?",
       "options": [
-        "Ask the user to type less",
-        "Use a new model for each turn",
-        "Send only the most recent turns",
-        "Send only the very first turn"
+        "Classifiers can't read text",
+        "Tokens are already shown",
+        "Inputs are too large",
+        "SSE blocks it"
+      ],
+      "answer": 1,
+      "explain": "By the time the check trips, the user may have seen part of the answer."
+    },
+    {
+      "id": "h40-295",
+      "topic": "Inference",
+      "area": "Deep Dive: Other Directions",
+      "q": "A semantic response cache is keyed by what?",
+      "options": [
+        "The exact prompt text",
+        "The userId",
+        "A prompt embedding",
+        "The runId"
       ],
       "answer": 2,
-      "explain": "A sliding window is easy and predictable. The cost is that older details vanish.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-130",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "With a sliding window, what does a user notice after a very long chat?",
-      "options": [
-        "The latest message is ignored",
-        "The assistant stops streaming",
-        "The chat vanishes from the sidebar",
-        "The assistant forgets early details"
-      ],
-      "answer": 3,
-      "explain": "Facts mentioned at the start fall out of the window and never reach the model."
-    },
-    {
-      "id": "h40-131",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "What does a rolling summary do for a long conversation?",
-      "options": [
-        "Replaces old turns with a short recap",
-        "Shows the user a shorter reply",
-        "Deletes the whole chat from the database",
-        "Translates old turns into code"
-      ],
-      "answer": 0,
-      "explain": "The model gets a compact version of the older part plus the recent turns in full."
-    },
-    {
-      "id": "h40-132",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "Why keep the last few turns word for word, even when using a summary?",
-      "options": [
-        "The model reads only full turns",
-        "New messages often refer to them",
-        "Summaries cannot hold any names",
-        "They are always the cheapest ones"
-      ],
-      "answer": 1,
-      "explain": "Follow-ups such as \"make that shorter\" need the exact recent text, not a recap."
-    },
-    {
-      "id": "h40-133",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "When is a good time to produce the summary of older turns?",
-      "options": [
-        "Before every token is generated",
-        "In the background, after a reply",
-        "While the user waits for each reply",
-        "Only when the account is closed"
-      ],
-      "answer": 1,
-      "explain": "Summarising takes a model call of its own. Doing it asynchronously keeps it out of the user's wait."
-    },
-    {
-      "id": "h40-134",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "What is a risk of repeatedly summarising a summary?",
-      "options": [
-        "The summary grows without limit",
-        "The model runs out of words",
-        "Details fade or become wrong",
-        "The chat loses its owner"
-      ],
-      "answer": 2,
-      "explain": "Each pass loses something. Rebuilding now and then from the stored original messages limits the drift."
-    },
-    {
-      "id": "h40-135",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "Should the original messages be deleted once they have been summarised?",
-      "options": [
-        "Yes, or the GPU memory fills up",
-        "No, as summaries are never used",
-        "Yes, or the summary is invalid",
-        "No, only the prompt gets shorter"
-      ],
-      "answer": 3,
-      "explain": "Users still scroll through the full chat, and better summaries can be made later. Storage for text is cheap."
-    },
-    {
-      "id": "h40-136",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "How can retrieval help a very long chat?",
-      "options": [
-        "Fetch only old turns that are relevant",
-        "Replace the model with a keyword search",
-        "Send every old turn in random order",
-        "Store the whole chat in the prompt"
-      ],
-      "answer": 0,
-      "explain": "Earlier messages are indexed, often with embeddings, and the best matches are added to the prompt."
-    },
-    {
-      "id": "h40-137",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "What does prompt caching save in a multi-turn chat?",
-      "options": [
-        "Sending tokens to the client",
-        "Generating all the new reply text",
-        "Storing the messages on disk",
-        "Reprocessing the unchanged start"
-      ],
-      "answer": 3,
-      "explain": "If the prompt begins with the same text as before, the provider can reuse that work at a lower cost."
-    },
-    {
-      "id": "h40-138",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "Why put stable text first and changing text last in a prompt?",
-      "options": [
-        "Users see the prompt in that order",
-        "Prefix caches need an identical start",
-        "Models read only the final line",
-        "Models ignore text that changes often"
-      ],
-      "answer": 1,
-      "explain": "One early difference, such as a timestamp, breaks the match for everything after it."
-    },
-    {
-      "id": "h40-139",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "A sliding window drops the oldest turn on every new message. What happens to prefix caching of the chat history?",
-      "options": [
-        "It mostly misses, as the start keeps moving",
-        "It improves, as the prompt gets shorter",
-        "It is not affected by the prompt text",
-        "It works, as only the end has changed"
-      ],
-      "answer": 0,
-      "explain": "A fixed system prompt still hits, but the history after it does not. Trimming in larger steps, now and then, keeps the prefix stable for many turns."
-    },
-    {
-      "id": "h40-140",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "A chat has 40,000 tokens of history. A summary of 1,000 tokens plus 3,000 recent tokens is sent instead. How much smaller is the input?",
-      "options": [
-        "13 times",
-        "4 times",
-        "10 times",
-        "40 times"
-      ],
-      "answer": 2,
-      "explain": "40,000 / (1,000 + 3,000) = 10, so prefill work and input cost drop to about a tenth."
-    },
-    {
-      "id": "h40-141",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "\"I am allergic to nuts\" was said 200 turns ago. How can the assistant still respect it cheaply?",
-      "options": [
-        "Keep key facts in a small memory",
-        "Send all 200 turns every time",
-        "Hope that the model remembers it",
-        "Ask the user again on each turn"
-      ],
-      "answer": 0,
-      "explain": "Important facts can be extracted and always included, which costs only a few tokens."
-    },
-    {
-      "id": "h40-142",
-      "topic": "Context Control",
-      "area": "Deep Dive: Long Chats & Cost",
-      "q": "A model with a very large context window removes the need to manage context length.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Every token sent still costs money and time to process, and models can miss details in very long inputs."
-    },
-    {
-      "id": "h40-143",
-      "topic": "Cancellation",
-      "area": "Deep Dive: Cancelling a Run",
-      "q": "A user presses \"Stop\" halfway through a reply. Why must the GPU worker be told?",
-      "options": [
-        "Otherwise the user is logged out",
-        "Otherwise it keeps generating unseen text",
-        "Otherwise the prompt is sent again",
-        "Otherwise the chat cannot be opened again"
-      ],
-      "answer": 1,
-      "explain": "Hiding the text on screen saves nothing. The compute is freed only when the run itself stops.",
-      "level": "easy"
-    },
-    {
-      "id": "h40-144",
-      "topic": "Cancellation",
-      "area": "Deep Dive: Cancelling a Run",
-      "q": "Why is closing the browser connection a poor signal for \"stop generating\"?",
-      "options": [
-        "It always arrives twice",
-        "It deletes the user's prompt",
-        "It may just be a network drop",
-        "It happens only on desktops"
-      ],
-      "answer": 2,
-      "explain": "If replies should survive a reconnect, stopping needs an explicit request."
-    },
-    {
-      "id": "h40-145",
-      "topic": "Cancellation",
-      "area": "Deep Dive: Cancelling a Run",
-      "q": "How can a cancel request reach the right GPU worker when it arrives at any chat server?",
-      "options": [
-        "By waiting for the run to finish on its own",
-        "Through a shared flag or message for the run",
-        "By restarting all of the GPU workers in turn",
-        "By asking the client for the worker's address"
-      ],
-      "answer": 1,
-      "explain": "The server marks the run as cancelled or publishes a message by run ID, and the worker watches for it."
-    },
-    {
-      "id": "h40-146",
-      "topic": "Cancellation",
-      "area": "Deep Dive: Cancelling a Run",
-      "q": "At what point in a generation can a worker most easily check for a cancel?",
-      "options": [
-        "Between two token steps",
-        "In the middle of a GPU step",
-        "Only before prefill starts",
-        "Only after the full reply"
-      ],
-      "answer": 0,
-      "explain": "Checking at each step stops the run within a fraction of a second and hands the slot to the next request."
-    },
-    {
-      "id": "h40-147",
-      "topic": "Cancellation",
-      "area": "Deep Dive: Cancelling a Run",
-      "q": "What should happen to the text generated before the user pressed \"Stop\"?",
-      "options": [
-        "Discard it without a trace",
-        "Finish it in the background",
-        "Send it to the next user",
-        "Save it as a partial reply"
-      ],
-      "answer": 3,
-      "explain": "The user saw it and may refer to it in the next message, so it belongs in the history."
-    },
-    {
-      "id": "h40-148",
-      "topic": "Cancellation",
-      "area": "Deep Dive: Cancelling a Run",
-      "q": "A cancelled run's slot is released on the GPU. What else should be released there so that new requests fit?",
-      "options": [
-        "The user's chat list",
-        "The model's weights",
-        "Its KV cache memory",
-        "The gateway's logs"
-      ],
-      "answer": 2,
-      "explain": "The cache for that request takes up scarce GPU memory, which other requests need."
-    },
-    {
-      "id": "h40-149",
-      "topic": "Cancellation",
-      "area": "Deep Dive: Cancelling a Run",
-      "q": "A cancel request arrives for a run that is still waiting in the queue. What should happen?",
-      "options": [
-        "It is removed and never starts",
-        "It moves to the front of the queue",
-        "It is copied to a second queue",
-        "It runs first, then is cancelled"
-      ],
-      "answer": 0,
-      "explain": "Skipping it costs no GPU time at all, which makes this the cheapest moment to cancel."
-    },
-    {
-      "id": "h40-150",
-      "topic": "Cancellation",
-      "area": "Deep Dive: Cancelling a Run",
-      "q": "A cancel arrives just as the reply finishes. How should the system handle it?",
-      "options": [
-        "Generate the same reply one more time",
-        "Keep it as completed and ignore the cancel",
-        "Delete the reply that has been completed",
-        "Report an error and lock that chat"
-      ],
-      "answer": 1,
-      "explain": "Only a run that is still active can be cancelled. An atomic status change decides which of the two wins."
+      "explain": "Similar prompts map to nearby embeddings, so they can share a cached answer."
     }
   ]
 }

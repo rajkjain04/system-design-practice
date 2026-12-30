@@ -5,1421 +5,1937 @@
   "areas": [
     "Requirements",
     "Core Entities & API",
-    "HLD: Creating Posts",
-    "HLD: Following People",
-    "HLD: Viewing the Feed",
-    "HLD: Paging the Feed",
+    "HLD: Create Posts",
+    "HLD: Follow Users",
+    "HLD: View the Feed",
+    "HLD: Page Through the Feed",
     "Deep Dive: Following Many Users",
     "Deep Dive: Many Followers",
-    "Deep Dive: Uneven Post Reads",
-    "Expected at Each Level"
+    "Deep Dive: Uneven Post Reads"
   ],
   "questions": [
     {
-      "id": "h39-01",
+      "id": "h39-101",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "In what order does a basic news feed show posts?",
+      "q": "In what order should the feed show posts?",
       "options": [
+        "Most liked first",
         "Newest first",
         "Oldest first",
-        "Most liked first",
-        "Alphabetical by author"
+        "Random order"
+      ],
+      "answer": 1,
+      "explain": "The feed is reverse chronological: the newest posts come first.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-102",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Liking and commenting on posts are core requirements for the feed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Likes and comments are below the line; the core is posting, following, viewing and paging.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-103",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which consistency stance fits the feed?",
+      "options": [
+        "Eventual, ~1 min stale",
+        "Strong, never stale",
+        "Instant on every feed",
+        "Serializable across tables"
       ],
       "answer": 0,
-      "explain": "The feed is in reverse chronological order, so the newest posts come first.",
-      "level": "easy"
+      "explain": "Availability comes first, so a new post may take up to about a minute to show up."
     },
     {
-      "id": "h39-02",
+      "id": "h39-104",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "Which is a core functional requirement of a basic news feed?",
+      "q": "What latency target fits posting and loading the feed?",
       "options": [
-        "Commenting on posts",
-        "Private posts",
-        "Paging through the feed",
-        "Liking posts"
-      ],
-      "answer": 2,
-      "explain": "Create posts, follow people, view the feed and page through it are the core four. Likes, comments and privacy are out of scope.",
-      "level": "easy"
-    },
-    {
-      "id": "h39-03",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "How do \"follow\" and \"friend\" relationships differ?",
-      "options": [
-        "Follow is two-way, friend is one-way",
-        "Follow is private, friend is public",
-        "Follow expires, friend is permanent",
-        "Follow is one-way, friend is two-way"
-      ],
-      "answer": 3,
-      "explain": "You can follow someone who does not follow you back. The design here uses the one-way follow.",
-      "level": "easy"
-    },
-    {
-      "id": "h39-04",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "A news feed tolerates up to 1 minute of staleness. What does that allow the design to do?",
-      "options": [
-        "Lose some new posts",
-        "Update feeds in the background",
-        "Show posts in random order",
-        "Skip storing posts"
-      ],
-      "answer": 1,
-      "explain": "New posts may reach feeds a little late, so the fan-out work can run asynchronously after the post is saved."
-    },
-    {
-      "id": "h39-05",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "You post, and a follower does not see it for 20 seconds. How should a news feed with a 1-minute staleness limit treat this?",
-      "options": [
-        "As a failed write",
-        "As normal behaviour",
-        "As data loss",
-        "As a security problem"
-      ],
-      "answer": 1,
-      "explain": "The system favours availability and accepts eventual consistency, so a short delay is within the target."
-    },
-    {
-      "id": "h39-06",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "What response time target suits posting and viewing a news feed?",
-      "options": [
-        "Under 5 seconds",
         "Under 5 ms",
         "Under 500 ms",
+        "Under 10 s",
         "Under 1 minute"
       ],
-      "answer": 2,
-      "explain": "Under 500 ms feels fast to users. One minute is the limit for staleness, not for the response."
+      "answer": 1,
+      "explain": "Both actions should return in under half a second."
     },
     {
-      "id": "h39-07",
+      "id": "h39-105",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "Why write \"stale by at most 1 minute\" rather than just \"fairly fresh\" in the requirements?",
+      "q": "A user may follow, and be followed by, any number of users.",
       "options": [
-        "Numbers remove the need for trade-offs",
-        "Numbers replace the functional requirements",
-        "Numbers fix the database vendor",
-        "The number changes which design fits"
-      ],
-      "answer": 3,
-      "explain": "A limit of one minute allows background fan-out. A limit of a few milliseconds would need a very different architecture."
-    },
-    {
-      "id": "h39-08",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "Which requirement makes fan-out the hard part of a news feed?",
-      "options": [
-        "Unlimited follows and followers",
-        "Sorting the feed by time",
-        "Logging users in with a JWT",
-        "Rich content in posts"
+        "True",
+        "False"
       ],
       "answer": 0,
-      "explain": "With no limit on either side, one read can touch very many authors and one post can reach very many feeds."
+      "explain": "No limit in either direction is what makes fan-out the hard part of the problem."
     },
     {
-      "id": "h39-09",
-      "topic": "API Design",
+      "id": "h39-106",
+      "topic": "API",
       "area": "Core Entities & API",
-      "q": "Which three core entities does a basic news feed need?",
+      "q": "Which relationship gets its own entity?",
       "options": [
-        "User, Like, Comment",
-        "User, Follow, Post",
-        "Post, Photo, Advert",
-        "Feed, Group, Page"
+        "Like",
+        "Follow",
+        "Session",
+        "Comment"
       ],
       "answer": 1,
-      "explain": "The link between users gets its own entity, Follow, next to User and Post.",
+      "explain": "Follow is an explicit one-way link between two users, next to User and Post.",
       "level": "easy"
     },
     {
-      "id": "h39-10",
-      "topic": "API Design",
+      "id": "h39-107",
+      "topic": "API",
       "area": "Core Entities & API",
-      "q": "Why is Follow an entity of its own in a news feed design?",
+      "q": "Why is following a user a PUT request?",
       "options": [
-        "It records who follows whom",
-        "It counts daily logins",
-        "It stores the user's password",
-        "It holds the text of posts"
-      ],
-      "answer": 0,
-      "explain": "A follow is a link between two users, and the feed is built from those links."
-    },
-    {
-      "id": "h39-11",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Following someone uses PUT /users/[id]/follow. What does [id] stand for?",
-      "options": [
-        "The newest post",
-        "The follow record",
-        "The person being followed",
-        "The person who is following"
+        "It returns a body",
+        "It is cacheable",
+        "It is idempotent",
+        "It creates a new ID"
       ],
       "answer": 2,
-      "explain": "The follower is the logged-in user, taken from the JWT. The path names the user they want to follow."
+      "explain": "Clicking follow twice leaves the same state, so a repeat call does no harm."
     },
     {
-      "id": "h39-12",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "A user double-clicks \"Follow\" and two PUT requests arrive. What should the result be?",
-      "options": [
-        "An error on both",
-        "A follow, then an unfollow",
-        "Two follow records",
-        "One follow, and no error"
-      ],
-      "answer": 3,
-      "explain": "PUT is idempotent: repeating it leaves the same state, and following is a simple yes/no fact."
-    },
-    {
-      "id": "h39-13",
-      "topic": "API Design",
+      "id": "h39-108",
+      "topic": "API",
       "area": "Core Entities & API",
       "q": "Which HTTP method fits unfollowing a user?",
       "options": [
-        "DELETE",
-        "POST",
+        "GET",
         "HEAD",
-        "GET"
+        "OPTIONS",
+        "DELETE"
       ],
-      "answer": 0,
-      "explain": "DELETE removes the follow relationship, mirroring the PUT that created it.",
-      "level": "easy"
+      "answer": 3,
+      "explain": "Follow is a PUT on the follow resource; unfollow removes it with DELETE."
     },
     {
-      "id": "h39-14",
-      "topic": "API Design",
+      "id": "h39-109",
+      "topic": "API",
       "area": "Core Entities & API",
-      "q": "What does the server return after POST /posts succeeds?",
+      "q": "What does the feed cursor hold?",
       "options": [
-        "The poster's whole feed",
-        "The new post's ID",
-        "A list of cached posts",
-        "A list of the poster's followers"
+        "A page number",
+        "Oldest post seen",
+        "The follower count",
+        "Total posts read"
       ],
       "answer": 1,
-      "explain": "The response carries the postId, so the post can be fetched by ID later."
+      "explain": "Each page returns posts older than the timestamp of the oldest post already seen."
     },
     {
-      "id": "h39-15",
-      "topic": "API Design",
+      "id": "h39-110",
+      "topic": "API",
       "area": "Core Entities & API",
-      "q": "Why leave the \"content\" field of POST /posts loosely defined early in an interview?",
-      "options": [
-        "The database rejects fields",
-        "JSON cannot hold rich content",
-        "Posts never contain any data",
-        "Its details are not the hard part"
-      ],
-      "answer": 3,
-      "explain": "It leaves room for rich content and saves interview time for fan-out and hot keys."
-    },
-    {
-      "id": "h39-16",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "GET /feed takes pageSize and cursor. Why does it not take a userId?",
-      "options": [
-        "Feeds are the same for everyone",
-        "The cursor contains the password",
-        "The user comes from the auth token",
-        "GET requests cannot carry IDs"
-      ],
-      "answer": 2,
-      "explain": "The token identifies the caller, so nobody can request another person's feed by changing a parameter."
-    },
-    {
-      "id": "h39-17",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "What does nextCursor in a GET /feed response let the client do?",
-      "options": [
-        "Refresh the login token",
-        "Count all posts in the feed",
-        "Ask for the next older page",
-        "Jump to a random post"
-      ],
-      "answer": 2,
-      "explain": "The client sends it back on the next request, and the server continues from that point."
-    },
-    {
-      "id": "h39-18",
-      "topic": "Post Service",
-      "area": "HLD: Creating Posts",
-      "q": "Why is a post service that only writes posts to a database easy to scale?",
-      "options": [
-        "Its hosts never fail",
-        "Its hosts share memory",
-        "Its hosts store the posts",
-        "Its hosts are stateless"
-      ],
-      "answer": 3,
-      "explain": "Any host can handle any request, so you simply add more behind the load balancer.",
-      "level": "easy"
-    },
-    {
-      "id": "h39-19",
-      "topic": "Post Service",
-      "area": "HLD: Creating Posts",
-      "q": "Put creating a post in order: (1) post service, (2) database, (3) API gateway.",
-      "options": [
-        "3, 1, 2",
-        "3, 2, 1",
-        "2, 1, 3",
-        "1, 3, 2"
-      ],
-      "answer": 0,
-      "explain": "The gateway receives the request, passes it to a post service host, and that host writes the post.",
-      "level": "easy"
-    },
-    {
-      "id": "h39-20",
-      "topic": "Post Service",
-      "area": "HLD: Creating Posts",
-      "q": "What access does the Posts table need for the very first requirement, creating posts?",
-      "options": [
-        "Join posts to comments",
-        "Look up a post by its ID",
-        "Sort posts by likes",
-        "Search posts by text"
-      ],
-      "answer": 1,
-      "explain": "At this stage posts only have to be saved and readable by ID, which suits a key-value store."
-    },
-    {
-      "id": "h39-21",
-      "topic": "Post Service",
-      "area": "HLD: Creating Posts",
-      "q": "DynamoDB offers very high throughput for posts on one condition. Which?",
-      "options": [
-        "Every post has the same size",
-        "All posts are kept in one partition",
-        "Load is spread evenly over partitions",
-        "Reads happen only at night"
-      ],
-      "answer": 2,
-      "explain": "Each partition has its own limits. One very hot key can hit them while the rest sit idle."
-    },
-    {
-      "id": "h39-22",
-      "topic": "Post Service",
-      "area": "HLD: Creating Posts",
-      "q": "Why put an API gateway or load balancer in front of the post service?",
-      "options": [
-        "To replace the database",
-        "To sort the feed by time",
-        "To store posts permanently",
-        "To spread requests over many hosts"
-      ],
-      "answer": 3,
-      "explain": "It gives clients one entry point and shares the traffic out, so hosts can be added freely."
-    },
-    {
-      "id": "h39-23",
-      "topic": "Post Service",
-      "area": "HLD: Creating Posts",
-      "q": "Any scalable key-value store could hold news feed posts; DynamoDB is one convenient choice.",
+      "q": "The follower's user ID should come from the JWT, not from the request.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "The access pattern is simple, a lookup by ID, so the choice rests on scale and ease of use."
+      "explain": "The URL names who to follow; who is following comes from the authenticated session."
     },
     {
-      "id": "h39-24",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "What kind of relationship is \"users follow users\"?",
+      "id": "h39-111",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "Why does the Post Service scale by simply adding hosts?",
       "options": [
-        "Many-to-many",
-        "Many-to-one",
-        "One-to-many",
-        "One-to-one"
+        "Hosts are stateless",
+        "Each host owns a user shard",
+        "It caches every feed",
+        "It uses sticky sessions"
       ],
       "answer": 0,
-      "explain": "One user can follow many people, and one person can be followed by many users.",
+      "explain": "Each host only writes to the database, so any host can take any request.",
       "level": "easy"
     },
     {
-      "id": "h39-25",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "A Follow table has userFollowing as partition key and userFollowed as sort key. Which question does it answer with one query?",
+      "id": "h39-112",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "What sits in front of the Post Service hosts?",
       "options": [
-        "What did Ana post?",
-        "Who is most followed?",
-        "Who follows Ana?",
-        "Who does Ana follow?"
+        "A graph database",
+        "The fan-out queue",
+        "A Redis post cache",
+        "API gateway + LB"
       ],
       "answer": 3,
-      "explain": "All rows where Ana is the follower share a partition, so a single query returns everyone she follows."
+      "explain": "The gateway and load balancer spread new-post requests across the hosts."
     },
     {
-      "id": "h39-26",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "The Follow table is keyed by (userFollowing, userFollowed). What makes \"who follows Ana?\" fast?",
+      "id": "h39-113",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "What kind of database is enough for posts?",
       "options": [
-        "A longer sort key",
-        "A scan at night",
-        "An index with the keys reversed",
-        "A cache of all Ana's posts"
+        "Graph database",
+        "Time-series database",
+        "Key-value store",
+        "Data warehouse"
       ],
       "answer": 2,
-      "explain": "A global secondary index with userFollowed as partition key and userFollowing as sort key answers it."
-    },
-    {
-      "id": "h39-27",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "How do you check whether Ana follows Ben in a table keyed by (userFollowing, userFollowed)?",
-      "options": [
-        "Scan the table for Ben",
-        "Look up the exact key (Ana, Ben)",
-        "Load all of Ben's followers",
-        "Load all of Ana's posts"
-      ],
-      "answer": 1,
-      "explain": "With both the partition key and the sort key known, this is one quick lookup."
-    },
-    {
-      "id": "h39-28",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "Which news feed step depends on being able to look up all followers of a user?",
-      "options": [
-        "Pushing a new post into feeds",
-        "Loading one post by its ID",
-        "Checking a login token",
-        "Paging to older posts"
-      ],
-      "answer": 0,
-      "explain": "Fan-out on write needs every follower of the author, which is what the reversed index provides."
-    },
-    {
-      "id": "h39-29",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "Why is a graph database unnecessary for a basic news feed's follow data?",
-      "options": [
-        "Graph databases often lose data",
-        "Follows change far too rarely",
-        "Only direct links are queried",
-        "Graphs cannot store users"
-      ],
-      "answer": 2,
-      "explain": "The feed needs only \"who do I follow\" and \"who follows me\". Key-value lookups answer both."
-    },
-    {
-      "id": "h39-30",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "Which feature would make a graph database more attractive for a social network?",
-      "options": [
-        "Showing my own posts",
-        "Suggesting friends of friends",
-        "Checking a single follow",
-        "Listing people I follow"
-      ],
-      "answer": 1,
-      "explain": "That needs several hops from node to node, which graph databases are built for."
-    },
-    {
-      "id": "h39-31",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "Ana follows 300 people. How many rows does she have as the follower in the Follow table?",
-      "options": [
-        "300",
-        "600",
-        "100",
-        "150"
-      ],
-      "answer": 0,
-      "explain": "Each follow is a row of its own: one per pair of follower and followed user."
-    },
-    {
-      "id": "h39-32",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "What does a global secondary index on the Follow table cost?",
-      "options": [
-        "Slower lookups by follower",
-        "One shared partition",
-        "Loss of the sort key",
-        "Extra storage and extra writes"
-      ],
-      "answer": 3,
-      "explain": "The index is a second copy of the data in another order, so each follow must be written to it too."
-    },
-    {
-      "id": "h39-33",
-      "topic": "Follow Service",
-      "area": "HLD: Following People",
-      "q": "Putting posts and follows in separate DynamoDB tables is a serious mistake in an interview.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "AWS often recommends single-table design, but separate tables are clearer to discuss and perfectly fine in an interview."
-    },
-    {
-      "id": "h39-34",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "Put the simple feed read in order: (1) get posts from those users, (2) sort by time, (3) get the users I follow.",
-      "options": [
-        "3, 1, 2",
-        "1, 3, 2",
-        "3, 2, 1",
-        "2, 1, 3"
-      ],
-      "answer": 0,
-      "explain": "Find who the user follows, fetch those people's posts, then sort them newest first and return them.",
+      "explain": "Posts are fetched by ID, so a key-value store like DynamoDB works well.",
       "level": "easy"
     },
     {
-      "id": "h39-35",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "Why give feed reading its own service, apart from posting and following?",
+      "id": "h39-114",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "DynamoDB can take huge throughput as long as what holds?",
       "options": [
-        "It must run on phones",
-        "It is far more read-heavy",
-        "It is written in another language",
-        "It needs no database"
+        "Tables have few columns",
+        "Even load per partition",
+        "Reads are strongly consistent",
+        "Items are under 1 KB"
       ],
       "answer": 1,
-      "explain": "Users check feeds constantly and post rarely, so the feed service has other query patterns and scales by itself."
+      "explain": "Very high throughput depends on traffic being spread evenly across partitions."
     },
     {
-      "id": "h39-36",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "The Posts table is keyed by post ID. Why is \"all posts by Ana\" slow without another index?",
-      "options": [
-        "The table allows writes only",
-        "Ana's posts are encrypted",
-        "Every post must be scanned",
-        "Post IDs are too short"
-      ],
-      "answer": 2,
-      "explain": "Nothing groups posts by author, so the database would have to look through all of them."
-    },
-    {
-      "id": "h39-37",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "Which index on the Posts table lets the feed service fetch an author's newest posts?",
-      "options": [
-        "Creator ID, sorted by creation time",
-        "Creation time, sorted by post ID",
-        "Post text, sorted by length",
-        "Post ID, sorted by creator ID"
-      ],
-      "answer": 0,
-      "explain": "The partition key picks the author, and the sort key keeps that author's posts in time order."
-    },
-    {
-      "id": "h39-38",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "A user follows 400 people. In the simple feed design, about how many queries go to the Posts index per feed load?",
-      "options": [
-        "800",
-        "200",
-        "400",
-        "100"
-      ],
-      "answer": 2,
-      "explain": "There is one query per followed author, plus one for the follow list. This is what makes the simple design slow."
-    },
-    {
-      "id": "h39-39",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "Each per-author query returns posts already sorted by time. Why does the feed service sort again?",
-      "options": [
-        "The client cannot show dates",
-        "Each author's list is sorted separately",
-        "The index returns posts in random order",
-        "Sorting removes old posts"
-      ],
-      "answer": 1,
-      "explain": "Every query returns one author's posts in time order. They still have to be merged into one timeline."
-    },
-    {
-      "id": "h39-40",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "Which users suffer most from the simple \"gather at read time\" feed?",
-      "options": [
-        "Those who never log in",
-        "Those who post very many times a day",
-        "Those with many followers",
-        "Those who follow many people"
-      ],
-      "answer": 3,
-      "explain": "Read cost grows with the number of people followed, as each one adds another query."
-    },
-    {
-      "id": "h39-41",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "You know the simple feed read will not scale. What is a good way to present it in an interview?",
-      "options": [
-        "Skip the feed requirement",
-        "Say so, then fix it after the basics",
-        "Stop and solve it right away",
-        "Hide the weakness unless you are asked"
-      ],
-      "answer": 1,
-      "explain": "Naming the problem shows awareness. Finishing the whole design first avoids getting stuck in one detail."
-    },
-    {
-      "id": "h39-42",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "What common failure do candidates fall into on news feed style questions?",
-      "options": [
-        "Deep detail before a full design",
-        "Using a load balancer",
-        "Drawing the API much too early",
-        "Too many requirements met"
-      ],
-      "answer": 0,
-      "explain": "Getting lost in one scaling problem can leave core requirements uncovered. Cover the breadth first."
-    },
-    {
-      "id": "h39-43",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "Why does caching recent posts help a news feed so much?",
-      "options": [
-        "Posts are written more than read",
-        "Old posts are all deleted at midnight",
-        "Caches sort posts by author",
-        "Users mostly read the first few items"
-      ],
-      "answer": 3,
-      "explain": "Most reads hit a small set of recent content, so a cache can serve a large share of the traffic."
-    },
-    {
-      "id": "h39-44",
-      "topic": "Feed Service",
-      "area": "HLD: Viewing the Feed",
-      "q": "In the simple feed design, following 10 people with thousands of posts each can also make the total set of posts very large.",
+      "id": "h39-115",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "The first post-creation design leaves caching out until later.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "Both the number of follows and the number of posts per author add to what may have to be fetched and sorted."
+      "explain": "Start basic: a stateless service and a database, then add caching when reads are tackled."
     },
     {
-      "id": "h39-45",
-      "topic": "Feed Paging",
-      "area": "HLD: Paging the Feed",
-      "q": "What single value tells the server where a user stopped in a time-ordered feed?",
+      "id": "h39-116",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "Post traffic doubles. What is the simplest fix?",
       "options": [
-        "Number of people followed",
-        "Time of the oldest post seen",
-        "Time of the newest post seen",
-        "Total posts in the feed"
+        "Add a graph database",
+        "Add Post Service hosts",
+        "Add a GSI on content",
+        "Make writes synchronous"
       ],
       "answer": 1,
-      "explain": "The user moves from new to old, so everything older than that timestamp is still unread.",
+      "explain": "Stateless hosts behind a load balancer scale out by adding more of them."
+    },
+    {
+      "id": "h39-117",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "What shape is the follow relationship?",
+      "options": [
+        "One-to-one",
+        "A one-to-many tree",
+        "A single list per app",
+        "A many-to-many graph"
+      ],
+      "answer": 3,
+      "explain": "Any user can follow many users and be followed by many.",
       "level": "easy"
     },
     {
-      "id": "h39-46",
-      "topic": "Feed Paging",
-      "area": "HLD: Paging the Feed",
-      "q": "A user has seen posts from 12:00 back to 11:40. What does the next page contain?",
+      "id": "h39-118",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "Why skip a graph database like Neo4j here?",
       "options": [
-        "Posts newer than 12:00",
-        "Posts from 11:40 to 12:00",
-        "Posts from any time",
-        "Posts older than 11:40"
-      ],
-      "answer": 3,
-      "explain": "Paging goes backwards in time from the oldest post already shown."
-    },
-    {
-      "id": "h39-47",
-      "topic": "Feed Paging",
-      "area": "HLD: Paging the Feed",
-      "q": "New posts arrive while a user scrolls a feed that pages by timestamp. What happens to the next page?",
-      "options": [
-        "It comes back empty",
-        "It repeats old posts",
-        "It is unaffected",
-        "It skips several posts"
+        "It cannot store edges",
+        "Graph DBs lack indexes",
+        "Only one-hop queries",
+        "Key-value stores have joins"
       ],
       "answer": 2,
-      "explain": "New posts are newer than the cursor, so they do not shift the older results."
+      "explain": "The queries are simple one-hop lookups, so a key-value store is enough and easier to scale."
     },
     {
-      "id": "h39-48",
-      "topic": "Feed Paging",
-      "area": "HLD: Paging the Feed",
-      "q": "What changes in the simple feed read when a cursor is added?",
+      "id": "h39-119",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "When does a graph database earn its place?",
       "options": [
-        "Only older posts are fetched per author",
-        "The posts are no longer sorted by time",
-        "Each author gets a new index",
-        "The follow list is skipped"
+        "Lookups by one ID",
+        "Appending new rows",
+        "Friends-of-friends queries",
+        "Storing post text"
       ],
-      "answer": 0,
-      "explain": "The steps stay the same. The query on each author's posts gains the condition \"created before the cursor\"."
+      "answer": 2,
+      "explain": "Graph DBs shine at stepping across many nodes, like friends of friends or recommendations.",
+      "level": "easy"
     },
     {
-      "id": "h39-49",
-      "topic": "Feed Paging",
-      "area": "HLD: Paging the Feed",
-      "q": "Which existing structure lets a feed fetch posts \"older than time X\" quickly?",
+      "id": "h39-120",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "What is the Follow table's partition key?",
       "options": [
-        "The post index sorted by creation time",
-        "The follow index with its keys reversed",
-        "The user login table",
-        "The API gateway log"
-      ],
-      "answer": 0,
-      "explain": "With createdAt as the sort key, the database can start at the cursor and read backwards."
-    },
-    {
-      "id": "h39-50",
-      "topic": "Feed Paging",
-      "area": "HLD: Paging the Feed",
-      "q": "Two posts share the same timestamp at a page boundary, and one never appears. What fixes this?",
-      "options": [
-        "Remove the cursor entirely",
-        "Add the post ID to the cursor",
-        "Use a larger page number",
-        "Sort the feed by author"
+        "userFollowed",
+        "userFollowing",
+        "postId",
+        "createdAt"
       ],
       "answer": 1,
-      "explain": "A cursor of timestamp plus post ID is unique, so posts with equal times are neither skipped nor repeated."
+      "explain": "The follower is the partition key, so one query lists everyone a user follows."
     },
     {
-      "id": "h39-51",
-      "topic": "Feed Paging",
-      "area": "HLD: Paging the Feed",
-      "q": "What does the first GET /feed request send as its cursor?",
+      "id": "h39-121",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "With userFollowing as partition key, what is the sort key?",
       "options": [
-        "The number of pages wanted",
-        "The time the user's account was made",
-        "Nothing; it starts at the newest post",
-        "The ID of the oldest post"
+        "userFollowed",
+        "createdAt",
+        "postId",
+        "followerCount"
+      ],
+      "answer": 0,
+      "explain": "The pair (follower, followed) is the full key of one follow row."
+    },
+    {
+      "id": "h39-122",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "How do you list all followers of a user?",
+      "options": [
+        "Query a reverse GSI",
+        "Scan the Follow table",
+        "Query the Post table",
+        "Read the feed table"
+      ],
+      "answer": 0,
+      "explain": "A GSI keyed by userFollowed turns \"who follows me\" into a range query."
+    },
+    {
+      "id": "h39-123",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "How do you check whether A follows B?",
+      "options": [
+        "Full table scan",
+        "Get by both keys",
+        "Range query on the GSI",
+        "Graph traversal"
+      ],
+      "answer": 1,
+      "explain": "Both keys are known, so it is a single-item lookup."
+    },
+    {
+      "id": "h39-124",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "Listing everyone a user follows is a range query on the partition key.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "All rows with userFollowing = that user sit under one partition key."
+    },
+    {
+      "id": "h39-125",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "Putting posts and follows in separate DynamoDB tables is a mistake in an interview.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "AWS favors single-table design, but separate tables are clearer and perfectly fine in an interview."
+    },
+    {
+      "id": "h39-126",
+      "topic": "Follow Graph",
+      "area": "HLD: Follow Users",
+      "q": "A GSI keyed by userFollowed answers which question quickly?",
+      "options": [
+        "What did this user post?",
+        "Who follows this user?",
+        "Which posts are trending?",
+        "What is in this feed?"
+      ],
+      "answer": 1,
+      "explain": "Reversing the keys gives the follower list, which fan-out on write needs later."
+    },
+    {
+      "id": "h39-127",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "What are the steps of the naive feed?",
+      "options": [
+        "Followees, their posts, sort",
+        "All posts, filter, sort",
+        "Followers, their posts, sort",
+        "Sort posts, then followees"
+      ],
+      "answer": 0,
+      "explain": "Get who the user follows, fetch their posts, sort by time and return.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-128",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "Why split out a separate Feed Service?",
+      "options": [
+        "It writes new posts",
+        "Read-heavy, different queries",
+        "It stores follow edges",
+        "It handles login"
+      ],
+      "answer": 1,
+      "explain": "Its read load and query patterns differ from the Post and Follow services."
+    },
+    {
+      "id": "h39-129",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "Which index lets you fetch a user's posts by time?",
+      "options": [
+        "Primary key on postId",
+        "GSI on userFollowed",
+        "GSI on creatorId + createdAt",
+        "GSI on content"
       ],
       "answer": 2,
-      "explain": "The cursor is optional. Without it, the server returns the newest page and a nextCursor."
+      "explain": "Partition by creator and sort by creation time to pull each followee's posts in order."
     },
     {
-      "id": "h39-52",
+      "id": "h39-130",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "In the Post GSI, what is the sort key?",
+      "options": [
+        "postId",
+        "content",
+        "createdAt",
+        "creatorId"
+      ],
+      "answer": 2,
+      "explain": "Sorting on creation time keeps each creator's posts in time order."
+    },
+    {
+      "id": "h39-131",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "The Post table keyed only by post ID can quickly return all posts by a set of users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It cannot; that is why a GSI on creatorId and createdAt is added."
+    },
+    {
+      "id": "h39-132",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "What kind of workload is the news feed?",
+      "options": [
+        "Write-heavy",
+        "Read-heavy",
+        "Evenly balanced",
+        "Batch-only"
+      ],
+      "answer": 1,
+      "explain": "Users check their feed constantly but post rarely.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-133",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "Which is NOT a scaling red flag in the naive feed?",
+      "options": [
+        "User follows many accounts",
+        "Followees have many posts",
+        "The merged post set is huge",
+        "Posts are rarely edited"
+      ],
+      "answer": 3,
+      "explain": "Many followees, many posts each and a huge combined set are the warning signs."
+    },
+    {
+      "id": "h39-134",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "It is fine to build a naive feed, say out loud it won't scale, and fix it in deep dives.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Naming the problem and moving on keeps breadth first, which is the point of the high-level pass.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-135",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "What is a very common candidate mistake here?",
+      "options": [
+        "Deep-diving too early",
+        "Choosing DynamoDB",
+        "Using REST endpoints",
+        "Starting with entities"
+      ],
+      "answer": 0,
+      "explain": "Getting lost in one scaling problem before the design covers every requirement."
+    },
+    {
+      "id": "h39-136",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "Why does caching recent content pay off so much for feeds?",
+      "options": [
+        "Old posts are read the most",
+        "Every post is read equally",
+        "Caches never miss",
+        "Users read the top few"
+      ],
+      "answer": 3,
+      "explain": "Most users only look at the first few items, so recent content gets nearly all reads."
+    },
+    {
+      "id": "h39-137",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "Which is NOT a way to scale feed reads?",
+      "options": [
+        "Two-phase commit per read",
+        "Precomputing feeds",
+        "Caching recent posts",
+        "Smart pagination"
+      ],
+      "answer": 0,
+      "explain": "Precomputing, caching and pagination cut read work; 2PC adds it."
+    },
+    {
+      "id": "h39-138",
+      "topic": "Feed Service",
+      "area": "HLD: View the Feed",
+      "q": "Users post far more often than they read their feed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The reverse: reads hugely outnumber posts.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-139",
+      "topic": "Pagination",
+      "area": "HLD: Page Through the Feed",
+      "q": "Infinite scroll needs what from the client?",
+      "options": [
+        "Total number of pages",
+        "Oldest seen post's timestamp",
+        "Every post ID seen",
+        "The user's follower list"
+      ],
+      "answer": 1,
+      "explain": "Since the feed is read newest to oldest, one timestamp marks where the user stopped.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-140",
+      "topic": "Pagination",
+      "area": "HLD: Page Through the Feed",
+      "q": "Why is one timestamp enough as a cursor?",
+      "options": [
+        "Timestamps never repeat",
+        "Posts never change",
+        "Feed is read newest first",
+        "Clients store whole feeds"
+      ],
+      "answer": 2,
+      "explain": "Everything already seen is newer than the oldest post viewed."
+    },
+    {
+      "id": "h39-141",
+      "topic": "Pagination",
+      "area": "HLD: Page Through the Feed",
+      "q": "A page request with a cursor returns what?",
+      "options": [
+        "N posts newer than it",
+        "All posts since login",
+        "N posts older than it",
+        "A random N posts"
+      ],
+      "answer": 2,
+      "explain": "Each next page continues back in time from the cursor."
+    },
+    {
+      "id": "h39-142",
+      "topic": "Pagination",
+      "area": "HLD: Page Through the Feed",
+      "q": "What makes the \"older than cursor\" query fast?",
+      "options": [
+        "The Follow table GSI",
+        "The cache TTL",
+        "A full table scan",
+        "The Post GSI sort key"
+      ],
+      "answer": 3,
+      "explain": "The GSI is already sorted by createdAt, so it can start right at the cursor."
+    },
+    {
+      "id": "h39-143",
+      "topic": "Pagination",
+      "area": "HLD: Page Through the Feed",
+      "q": "Adding pagination to the naive feed needs a new table.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It only adds an \"older than this timestamp\" filter on the existing GSI."
+    },
+    {
+      "id": "h39-144",
+      "topic": "Pagination",
+      "area": "HLD: Page Through the Feed",
+      "q": "Even with paging, the naive feed still struggles for users who follow many accounts.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Paging limits results, but each request still queries every followee: the first deep dive."
+    },
+    {
+      "id": "h39-145",
       "topic": "Fan-out",
       "area": "Deep Dive: Following Many Users",
       "q": "What is fan-out on read?",
       "options": [
-        "Many users share one feed",
-        "One new post updates many stored feeds",
-        "Many posts share one ID",
-        "One feed request triggers many queries"
+        "One read, many queries",
+        "One post triggers many writes",
+        "Many users read one post",
+        "Retrying failed reads"
       ],
-      "answer": 3,
-      "explain": "The feed is put together when the user asks for it, so a single request spreads into many smaller ones.",
+      "answer": 0,
+      "explain": "A single read request spreads into one query per followee.",
       "level": "easy"
     },
     {
-      "id": "h39-53",
+      "id": "h39-146",
       "topic": "Fan-out",
       "area": "Deep Dive: Following Many Users",
-      "q": "One user request fans out into many backend requests. Which count is most clearly a problem for a low-latency service?",
+      "q": "What is fan-out on write?",
       "options": [
+        "Build feeds at post time",
+        "Build feeds on every read",
+        "Write posts to many databases",
+        "Copy follows to every region"
+      ],
+      "answer": 0,
+      "explain": "The work moves to post time, so reads just fetch a ready feed.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-147",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Following Many Users",
+      "q": "For a low-latency request, which number of backend calls is unusual?",
+      "options": [
+        "A handful",
+        "Tens",
         "Thousands",
-        "Several dozen",
-        "About ten",
-        "Two or three"
+        "About a hundred"
       ],
-      "answer": 0,
-      "explain": "Tens to hundreds is common. Thousands per request is rare and makes low latency hard."
+      "answer": 2,
+      "explain": "Tens to hundreds of calls per request is common; thousands is rare for a fast endpoint."
     },
     {
-      "id": "h39-54",
+      "id": "h39-148",
       "topic": "Fan-out",
       "area": "Deep Dive: Following Many Users",
-      "q": "One feed read sends 2,000 queries in parallel. Why is it often slow even if most queries are quick?",
+      "q": "Tens to hundreds of backend calls for one request is a design smell by itself.",
       "options": [
-        "It writes to every partition too",
-        "It sorts before fetching",
-        "It runs them one at a time",
-        "It waits for the slowest query"
-      ],
-      "answer": 3,
-      "explain": "With so many calls, at least one is likely to be slow, and the page cannot be completed without it."
-    },
-    {
-      "id": "h39-55",
-      "topic": "Precomputed Feed",
-      "area": "Deep Dive: Following Many Users",
-      "q": "When does fan-out on write do the main work for a feed?",
-      "options": [
-        "When the cache expires",
-        "When a post is created",
-        "When a user opens the feed",
-        "When a user logs out"
+        "True",
+        "False"
       ],
       "answer": 1,
-      "explain": "New posts are added to followers' stored feeds ahead of time, so reading becomes a simple lookup.",
+      "explain": "That range is common; it is thousands of calls that becomes a problem."
+    },
+    {
+      "id": "h39-149",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Following Many Users",
+      "q": "What product change helps with users who follow huge numbers?",
+      "options": [
+        "Cap the number of follows",
+        "Delete their old posts",
+        "Hide their feed",
+        "Charge them per follow"
+      ],
+      "answer": 0,
+      "explain": "A max follow count (Facebook caps friends at 5,000) or a slightly different experience is common."
+    },
+    {
+      "id": "h39-150",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Following Many Users",
+      "q": "A user following 100k accounts likely won't notice posts arriving a couple of minutes late.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "For extreme users, slightly delayed posts are an acceptable product trade-off."
+    },
+    {
+      "id": "h39-151",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "What is the PrecomputedFeed table keyed by?",
+      "options": [
+        "userId",
+        "postId",
+        "creatorId",
+        "createdAt"
+      ],
+      "answer": 0,
+      "explain": "Each user has one entry holding their ready-made feed.",
       "level": "easy"
     },
     {
-      "id": "h39-56",
+      "id": "h39-152",
       "topic": "Precomputed Feed",
       "area": "Deep Dive: Following Many Users",
-      "q": "What does one entry in a PrecomputedFeed table hold?",
+      "q": "What is the value of a PrecomputedFeed entry?",
       "options": [
-        "An author's followers, newest first",
-        "A user's complete post history",
-        "A user's recent post IDs, newest first",
-        "A post's full text and images"
+        "Full post bodies",
+        "Follower IDs",
+        "Post IDs, newest first",
+        "Like counts"
       ],
       "answer": 2,
-      "explain": "It is keyed by user ID and holds a compact, limited list of post IDs, for example 200."
+      "explain": "A short list of post IDs in reverse chronological order."
     },
     {
-      "id": "h39-57",
+      "id": "h39-153",
       "topic": "Precomputed Feed",
       "area": "Deep Dive: Following Many Users",
-      "q": "Why store post IDs rather than full posts in a precomputed feed?",
+      "q": "Why store post IDs rather than full posts in the feed?",
       "options": [
-        "To hide posts from users",
-        "To avoid sorting by time",
-        "To allow feeds without posts",
-        "To keep each entry small"
+        "IDs sort faster",
+        "Posts cannot be copied",
+        "Entries stay compact",
+        "DynamoDB requires it"
+      ],
+      "answer": 2,
+      "explain": "Small entries keep total storage low; post content is fetched separately."
+    },
+    {
+      "id": "h39-154",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "The PrecomputedFeed table needs a secondary index on post ID.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is only ever read by user ID, so no secondary index is needed."
+    },
+    {
+      "id": "h39-155",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "About how many posts does each precomputed feed keep?",
+      "options": [
+        "~2",
+        "~20,000",
+        "Unlimited",
+        "~200"
       ],
       "answer": 3,
-      "explain": "Millions of feeds may include one post. Storing only its ID saves space, and an edit changes one place."
+      "explain": "A small cap like 200 keeps entries compact; it can be tuned."
     },
     {
-      "id": "h39-58",
+      "id": "h39-156",
       "topic": "Precomputed Feed",
       "area": "Deep Dive: Following Many Users",
-      "q": "A precomputed feed holds 200 post IDs of 10 bytes each. How big is one user's entry?",
+      "q": "A user scrolls past the end of their precomputed feed. What happens?",
       "options": [
-        "2 KB",
+        "Use the naive query",
+        "Show an error",
+        "Rebuild every feed",
+        "Return an empty page"
+      ],
+      "answer": 0,
+      "explain": "The Feed Service can still query the Follow and Post tables for older content."
+    },
+    {
+      "id": "h39-157",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Each feed holds 200 post IDs of 10 bytes. What is that per user?",
+      "options": [
+        "200 B",
         "20 KB",
-        "2 MB",
-        "200 bytes"
+        "2 KB",
+        "2 MB"
+      ],
+      "answer": 2,
+      "explain": "200 x 10 bytes = 2,000 bytes, about 2 KB."
+    },
+    {
+      "id": "h39-158",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "At 2 KB per user, how much storage do 2B users need?",
+      "options": [
+        "~400 GB",
+        "~4 TB",
+        "~40 TB",
+        "~4 PB"
+      ],
+      "answer": 1,
+      "explain": "2 x 10^9 x 2 x 10^3 bytes = 4 x 10^12 bytes = 4 TB."
+    },
+    {
+      "id": "h39-159",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Feeds keep 500 post IDs of 10 bytes each for 2B users. Total storage?",
+      "options": [
+        "~1 TB",
+        "~100 TB",
+        "~10 TB",
+        "~5 TB"
+      ],
+      "answer": 2,
+      "explain": "500 x 10 B = 5 KB per user; 5 KB x 2B = 10 TB."
+    },
+    {
+      "id": "h39-160",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Which rule of thumb sanity-checks per-user storage?",
+      "options": [
+        "Count rows per table",
+        "Count indexes per table",
+        "Dollar cost per user",
+        "Measure bytes per post"
+      ],
+      "answer": 2,
+      "explain": "2 KB per user costs a fraction of a cent a month, tiny next to revenue per user."
+    },
+    {
+      "id": "h39-161",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Storing about 2 KB of feed per user is cheap compared with what each user earns the business.",
+      "options": [
+        "True",
+        "False"
       ],
       "answer": 0,
-      "explain": "200 x 10 bytes = 2,000 bytes, or about 2 KB.",
+      "explain": "It is a fraction of a cent per month, while a US user brings in on the order of $100 a year."
+    },
+    {
+      "id": "h39-162",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Why not support paging 100 pages deep into the feed?",
+      "options": [
+        "DynamoDB cannot page",
+        "Cursors expire quickly",
+        "It breaks the API",
+        "Real users rarely do it"
+      ],
+      "answer": 3,
+      "explain": "Most systems skip very deep paging because almost no one scrolls that far.",
       "level": "easy"
     },
     {
-      "id": "h39-59",
-      "topic": "Precomputed Feed",
-      "area": "Deep Dive: Following Many Users",
-      "q": "Each user's feed holds 200 post IDs of 10 bytes. How much storage do 2 billion users need?",
-      "options": [
-        "400 GB",
-        "4 TB",
-        "4 PB",
-        "4 GB"
-      ],
-      "answer": 1,
-      "explain": "200 x 10 bytes is 2 KB per user. 2 KB x 2 billion = 4 trillion bytes, about 4 TB, which is modest for a modern system."
-    },
-    {
-      "id": "h39-60",
-      "topic": "Precomputed Feed",
-      "area": "Deep Dive: Following Many Users",
-      "q": "A team raises the precomputed feed limit from 200 to 1,000 posts. What happens to its storage?",
-      "options": [
-        "It shrinks by half",
-        "It stays about the same",
-        "It grows about 5 times",
-        "It grows about 2 times"
-      ],
-      "answer": 2,
-      "explain": "Size scales with the number of IDs kept. Few users scroll that far, so the gain is small."
-    },
-    {
-      "id": "h39-61",
-      "topic": "Precomputed Feed",
-      "area": "Deep Dive: Following Many Users",
-      "q": "A user scrolls past the 200 posts in their precomputed feed. What can the system do?",
-      "options": [
-        "Rebuild every user's feed",
-        "Fall back to the slower base tables",
-        "Show the first page of posts again",
-        "Ask people to post them all again"
-      ],
-      "answer": 1,
-      "explain": "Few users go that far, so it can query the Follow and Post tables for them, or simply stop."
-    },
-    {
-      "id": "h39-62",
-      "topic": "Precomputed Feed",
-      "area": "Deep Dive: Following Many Users",
-      "q": "Does a PrecomputedFeed table need a secondary index?",
-      "options": [
-        "Yes, to sort users by name",
-        "Yes, to find posts by author",
-        "No, it is only read by user ID",
-        "No, because it is never read"
-      ],
-      "answer": 2,
-      "explain": "Every access is \"give me this user's feed\", which the primary key already answers."
-    },
-    {
-      "id": "h39-63",
-      "topic": "Precomputed Feed",
-      "area": "Deep Dive: Following Many Users",
-      "q": "What is a reasonable product change for users who want to follow 100,000 people?",
-      "options": [
-        "Cap follows or allow a slower feed",
-        "Remove their older followers",
-        "Show them nothing but their own posts",
-        "Charge them for each post"
-      ],
-      "answer": 0,
-      "explain": "Facebook caps friends at 5,000, for example. A heavy follower will hardly notice posts that are minutes late."
-    },
-    {
-      "id": "h39-64",
-      "topic": "Precomputed Feed",
+      "id": "h39-163",
+      "topic": "Fan-out",
       "area": "Deep Dive: Following Many Users",
       "q": "What new problem does precomputing feeds create?",
       "options": [
-        "Reads need far more queries",
-        "Posts lose their timestamps",
-        "Feeds can no longer be paged by timestamp",
-        "One post may need millions of writes"
+        "Feed reads become slow",
+        "Follows can no longer be stored",
+        "Paging stops working",
+        "Millions of feed writes"
       ],
       "answer": 3,
-      "explain": "The work moves from readers to writers, which hurts when the author has a huge number of followers."
+      "explain": "A post by an account with millions of followers must land in millions of feeds."
     },
     {
-      "id": "h39-65",
+      "id": "h39-164",
       "topic": "Precomputed Feed",
       "area": "Deep Dive: Following Many Users",
-      "q": "The system keeps a precomputed feed for a user who logs in once a year. What is the downside?",
+      "q": "With a precomputed feed, what does a typical feed load read first?",
       "options": [
-        "Feed writes that nobody reads",
-        "Duplicate follow records",
-        "Slower logins for others",
-        "Posts that lose their author"
+        "One row by userId",
+        "Every followee's posts",
+        "The whole Post table",
+        "The Follow table GSI"
       ],
       "answer": 0,
-      "explain": "Fan-out on write does the work whether or not anyone looks. Some systems skip inactive users for this reason."
+      "explain": "The ready-made list replaces the Follow and Post queries for the first page."
     },
     {
-      "id": "h39-66",
-      "topic": "Precomputed Feed",
+      "id": "h39-165",
+      "topic": "Fan-out",
       "area": "Deep Dive: Following Many Users",
-      "q": "With a precomputed feed, the feed service still has to load the posts behind the stored IDs.",
+      "q": "With fan-out on read, feed work grows with the number of accounts a user follows.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "The entry holds only IDs. The service then fetches the content, ideally from a post cache."
+      "explain": "Each followee adds another query to every feed load."
     },
     {
-      "id": "h39-67",
+      "id": "h39-166",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "When does a new post get added to followers' precomputed feeds?",
+      "options": [
+        "When a follower opens the app",
+        "In a nightly batch",
+        "When it is created",
+        "When it gets liked"
+      ],
+      "answer": 2,
+      "explain": "Feeds are updated at post time; that is what fan-out on write means."
+    },
+    {
+      "id": "h39-167",
       "topic": "Fan-out",
-      "area": "Deep Dive: Many Followers",
-      "q": "An author with 5 million followers posts once. With pure fan-out on write, about how many feed writes follow?",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Which choice moves feed work from read time to write time?",
       "options": [
-        "1",
-        "5,000",
-        "50 million",
-        "5 million"
-      ],
-      "answer": 3,
-      "explain": "Each follower has their own stored feed, so each one needs a write.",
-      "level": "easy"
-    },
-    {
-      "id": "h39-68",
-      "topic": "Fan-out",
-      "area": "Deep Dive: Many Followers",
-      "q": "A post service host tries to update millions of feeds itself during the request. What fails first?",
-      "options": [
-        "The follow table's schema",
-        "The sort order of the feed",
-        "Its connections and the time limit",
-        "The login token"
-      ],
-      "answer": 2,
-      "explain": "One host cannot open enough connections or finish within the response time users expect."
-    },
-    {
-      "id": "h39-69",
-      "topic": "Fan-out",
-      "area": "Deep Dive: Many Followers",
-      "q": "If post service hosts write to feeds directly, why does load become uneven?",
-      "options": [
-        "Some hosts cannot read the feeds",
-        "Posts have different lengths",
-        "Hosts use different clocks",
-        "Follower counts differ hugely"
-      ],
-      "answer": 3,
-      "explain": "One host may be writing to millions of feeds for a celebrity while the next has almost nothing to do."
-    },
-    {
-      "id": "h39-70",
-      "topic": "Async Workers",
-      "area": "Deep Dive: Many Followers",
-      "q": "What makes it acceptable to update feeds through a queue?",
-      "options": [
-        "Feeds may lag by up to a minute",
-        "Followers must approve each post",
-        "Queues never lose any order",
-        "Posts can be dropped safely"
-      ],
-      "answer": 0,
-      "explain": "The staleness target gives a short window in which workers can do the writes in the background."
-    },
-    {
-      "id": "h39-71",
-      "topic": "Async Workers",
-      "area": "Deep Dive: Many Followers",
-      "q": "What does the queue message for a new post need to contain?",
-      "options": [
-        "The full list of followers",
-        "The post's image files",
-        "Post ID and author ID",
-        "Every follower's feed"
-      ],
-      "answer": 2,
-      "explain": "The worker uses the author ID to look up the followers, then adds the post ID to their feeds."
-    },
-    {
-      "id": "h39-72",
-      "topic": "Async Workers",
-      "area": "Deep Dive: Many Followers",
-      "q": "Put the worker's job in order: (1) prepend the post ID, (2) read the message, (3) look up followers.",
-      "options": [
-        "1, 2, 3",
-        "2, 3, 1",
-        "3, 2, 1",
-        "2, 1, 3"
+        "Adding pagination",
+        "Precomputing feeds",
+        "Adding a GSI",
+        "Using PUT for follow"
       ],
       "answer": 1,
-      "explain": "The worker takes a message, finds the author's followers, then adds the post to the front of each feed.",
-      "level": "easy"
+      "explain": "Precomputed feeds do the merging when posts are created."
     },
     {
-      "id": "h39-73",
-      "topic": "Async Workers",
-      "area": "Deep Dive: Many Followers",
-      "q": "A worker crashes halfway through a fan-out. What does at-least-once delivery give you?",
-      "options": [
-        "The message is delivered again",
-        "The message is deleted",
-        "The other half is skipped",
-        "The user is asked to post again"
-      ],
-      "answer": 0,
-      "explain": "The unfinished message goes back to a worker. Nothing is lost, but some feeds may be handled twice."
-    },
-    {
-      "id": "h39-74",
-      "topic": "Async Workers",
-      "area": "Deep Dive: Many Followers",
-      "q": "A fan-out message is processed twice. How do you stop a post showing twice in a feed?",
-      "options": [
-        "Turn off retries completely",
-        "Skip IDs already in the feed",
-        "Give the second copy a new ID",
-        "Sort the feed two times"
-      ],
-      "answer": 1,
-      "explain": "Make the write idempotent: adding a post ID that is already there should change nothing."
-    },
-    {
-      "id": "h39-75",
-      "topic": "Async Workers",
-      "area": "Deep Dive: Many Followers",
-      "q": "Two queue messages: one for an author with 1,000 followers, one with 1 million. What is the difficulty?",
-      "options": [
-        "The messages differ in format",
-        "The two posts share one ID",
-        "The jobs differ hugely in size",
-        "The posts have no timestamps"
-      ],
-      "answer": 2,
-      "explain": "A single big job can tie up a worker for a long time, so progress per message is very uneven."
-    },
-    {
-      "id": "h39-76",
-      "topic": "Async Workers",
-      "area": "Deep Dive: Many Followers",
-      "q": "How can a fan-out to 1 million followers be made easier on the workers?",
-      "options": [
-        "Send it all to one larger worker",
-        "Run it only at night",
-        "Give it a longer post ID",
-        "Split it into many smaller tasks"
-      ],
-      "answer": 3,
-      "explain": "For example, each task could cover 1,000 followers. Many workers then share the job, and a retry repeats little."
-    },
-    {
-      "id": "h39-77",
-      "topic": "Async Workers",
-      "area": "Deep Dive: Many Followers",
-      "q": "1 million feeds must be updated in 50 seconds. What write rate is needed?",
-      "options": [
-        "50,000 per second",
-        "200,000 per second",
-        "20,000 per second",
-        "2,000 per second"
-      ],
-      "answer": 2,
-      "explain": "1,000,000 / 50 = 20,000 writes per second, for one post alone."
-    },
-    {
-      "id": "h39-78",
-      "topic": "Hybrid Feeds",
-      "area": "Deep Dive: Many Followers",
-      "q": "In a hybrid feed, how are posts from accounts with tens of millions of followers handled?",
-      "options": [
-        "Written to all feeds at once",
-        "Hidden from most followers",
-        "Emailed to the followers",
-        "Fetched when a follower reads"
-      ],
-      "answer": 3,
-      "explain": "Skipping precomputation for those few accounts avoids enormous write bursts.",
-      "level": "easy"
-    },
-    {
-      "id": "h39-79",
-      "topic": "Hybrid Feeds",
-      "area": "Deep Dive: Many Followers",
-      "q": "What does a hybrid feed service do on each read?",
-      "options": [
-        "Rebuilds the whole feed from the Follow and Post tables",
-        "Merges the stored feed with recent celebrity posts",
-        "Returns the stored feed with nothing added",
-        "Copies the feed of another similar user"
-      ],
-      "answer": 1,
-      "explain": "Most posts come from the precomputed list. Posts from accounts that are not precomputed are added and sorted by time."
-    },
-    {
-      "id": "h39-80",
-      "topic": "Hybrid Feeds",
-      "area": "Deep Dive: Many Followers",
-      "q": "How can the system know which of a user's follows must be fetched at read time?",
-      "options": [
-        "A flag on the follow record",
-        "A note in the post text",
-        "A longer session token",
-        "A second copy of every post"
-      ],
-      "answer": 0,
-      "explain": "The flag marks the follows that are not precomputed, so workers skip them and the feed service adds them."
-    },
-    {
-      "id": "h39-81",
-      "topic": "Hybrid Feeds",
-      "area": "Deep Dive: Many Followers",
-      "q": "What happens if you lower the follower threshold for skipping precomputation?",
-      "options": [
-        "More writes, less merging on read",
-        "No change to either side",
-        "Fewer reads and fewer writes",
-        "More merging on read, fewer writes"
-      ],
-      "answer": 3,
-      "explain": "More accounts are now pulled at read time. The threshold is a dial between read work and write work."
-    },
-    {
-      "id": "h39-82",
-      "topic": "Hybrid Feeds",
-      "area": "Deep Dive: Many Followers",
-      "q": "A user follows 300 normal accounts and 4 celebrities. How many authors does a hybrid feed read query directly?",
-      "options": [
-        "1",
-        "4",
-        "300",
-        "304"
-      ],
-      "answer": 1,
-      "explain": "The 300 are already in the stored feed. Only the 4 that are not precomputed need live queries."
-    },
-    {
-      "id": "h39-83",
-      "topic": "Hybrid Feeds",
-      "area": "Deep Dive: Many Followers",
-      "q": "In a hybrid feed, a celebrity's new post appears only after workers have written it to every follower's stored feed.",
+      "id": "h39-168",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "The 200-post cap is fixed and should not be tuned.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "Celebrity posts skip precomputation. The feed service fetches them from the Posts table and merges them in at read time."
+      "explain": "It can go up or down based on how it affects tail users versus the cost."
     },
     {
-      "id": "h39-84",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "How do reads of a typical post change over time?",
+      "id": "h39-169",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "What should drive the size of the feed cap?",
       "options": [
-        "High for a few days, then almost none",
-        "Low at first, then steadily rising",
-        "The same level for many years",
-        "None until the post is edited"
+        "Tail-user impact vs cost",
+        "Number of shards",
+        "Average post length",
+        "The cache TTL"
       ],
       "answer": 0,
-      "explain": "Feeds show recent posts, so older ones are rarely read again. That makes recent posts ideal to cache.",
+      "explain": "Raise or lower it based on how many users hit the end and what storage costs."
+    },
+    {
+      "id": "h39-170",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Why does fan-out on read hurt a low-latency feed?",
+      "options": [
+        "Each query is a write",
+        "It waits on many queries",
+        "It disables caching",
+        "It needs strong consistency"
+      ],
+      "answer": 1,
+      "explain": "The response cannot finish until all those per-followee queries return."
+    },
+    {
+      "id": "h39-171",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Following Many Users",
+      "q": "A user follows 3,000 accounts. Fan-out on read needs about how many post queries?",
+      "options": [
+        "1",
+        "~30",
+        "~3 million",
+        "~3,000"
+      ],
+      "answer": 3,
+      "explain": "One query per followee: about 3,000 for a single feed load."
+    },
+    {
+      "id": "h39-172",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "A precomputed feed holds only post IDs. Where does the Feed Service get each post's content?",
+      "options": [
+        "The Post table",
+        "The Follow table",
+        "The fan-out queue",
+        "The client"
+      ],
+      "answer": 0,
+      "explain": "The feed lists IDs only; the Feed Service then reads each post from the Post table (later through a post cache)."
+    },
+    {
+      "id": "h39-173",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Precomputed feeds for 2B users would need petabytes of storage.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "About 2 KB each gives roughly 4 TB, which is quite reasonable."
+    },
+    {
+      "id": "h39-174",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "Which users gain the most from a precomputed feed?",
+      "options": [
+        "Users with many followers",
+        "Users who never log in",
+        "Users following many accounts",
+        "Users who only post"
+      ],
+      "answer": 2,
+      "explain": "Their feed loads stop fanning out across thousands of followees.",
       "level": "easy"
     },
     {
-      "id": "h39-85",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "One post gets 500 reads per second while 999 others get none. Why is this bad for a key-value store?",
+      "id": "h39-175",
+      "topic": "Precomputed Feed",
+      "area": "Deep Dive: Following Many Users",
+      "q": "A precomputed feed lets a feed load skip querying every followee's posts.",
       "options": [
-        "The other posts are deleted",
-        "The post ID stops being unique",
-        "All the partitions fill their disks",
-        "One partition takes all the load"
-      ],
-      "answer": 3,
-      "explain": "Throughput is spread across partitions. A single hot key can use only one partition's share."
-    },
-    {
-      "id": "h39-86",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "Which property of posts makes them easy to cache for a long time?",
-      "options": [
-        "They are always short",
-        "They are rarely edited",
-        "They are never deleted",
-        "They have no author"
-      ],
-      "answer": 1,
-      "explain": "If the content rarely changes, a cached copy stays correct, so a long time to live is safe."
-    },
-    {
-      "id": "h39-87",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "A post cache is full and a new post must be stored. What does LRU evict?",
-      "options": [
-        "The most recently read post",
-        "The post with fewest words",
-        "The post not read for longest",
-        "The post with most reads"
-      ],
-      "answer": 2,
-      "explain": "LRU means least recently used. Old posts that nobody opens make room for active ones."
-    },
-    {
-      "id": "h39-88",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "An author edits a post that is in the post cache. What should happen?",
-      "options": [
-        "Its cache entry is invalidated",
-        "The whole cache is cleared",
-        "The post gets a new author",
-        "The old copy stays there for good"
+        "True",
+        "False"
       ],
       "answer": 0,
-      "explain": "Only that post ID is removed. The next read loads the new version from the database."
+      "explain": "The ready list of post IDs replaces one Post query per followee."
     },
     {
-      "id": "h39-89",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "What happens to the post cache when a brand new post is created?",
+      "id": "h39-176",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Following Many Users",
+      "q": "What does fan-out on write trade?",
       "options": [
-        "The user's older posts are removed",
-        "All older posts are evicted",
-        "Every cached feed is dropped",
-        "Nothing has to be invalidated"
+        "Faster writes, slower reads",
+        "Less storage, more reads",
+        "Consistency for availability",
+        "Faster reads, more writes"
       ],
       "answer": 3,
-      "explain": "A new ID has no old copy in the cache. Invalidation is needed only for edits, or deletes."
+      "explain": "Reads get cheap because each post is pushed into many feeds up front."
     },
     {
-      "id": "h39-90",
+      "id": "h39-177",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Many Followers",
+      "q": "What is the core problem when a celebrity posts?",
+      "options": [
+        "Millions of feed writes",
+        "Reading millions of posts",
+        "Storing a very large post",
+        "Checking their login"
+      ],
+      "answer": 0,
+      "explain": "With fan-out on write, one post must land in every follower's feed.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-178",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Many Followers",
+      "q": "What gives the system time to do these feed writes?",
+      "options": [
+        "Posts are small",
+        "Followers are offline",
+        "~1 min staleness is allowed",
+        "Writes are strongly consistent"
+      ],
+      "answer": 2,
+      "explain": "Eventual consistency gives a window of under a minute to update feeds."
+    },
+    {
+      "id": "h39-179",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Many Followers",
+      "q": "What does \"blast the requests\" mean?",
+      "options": [
+        "Queue the writes",
+        "Skip celebrity accounts",
+        "Cache every feed",
+        "Write all feeds inline"
+      ],
+      "answer": 3,
+      "explain": "The naive approach fires every feed write straight from the Post Service.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-180",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Many Followers",
+      "q": "Why does blasting the requests fail?",
+      "options": [
+        "DynamoDB has no write API",
+        "Posts are too large",
+        "Too many connections",
+        "Followers are offline"
+      ],
+      "answer": 2,
+      "explain": "A single Post Service host can't open that many connections or finish in time."
+    },
+    {
+      "id": "h39-181",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Many Followers",
+      "q": "What happens to load across Post Service hosts when blasting?",
+      "options": [
+        "It stays perfectly even",
+        "It moves to the readers",
+        "It becomes very uneven",
+        "It locks the Follow table"
+      ],
+      "answer": 2,
+      "explain": "One host may write millions of feeds while another sits idle."
+    },
+    {
+      "id": "h39-182",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Many Followers",
+      "q": "Blasting works if you just add more Post Service hosts.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "One celebrity post still lands on one host, which must make all those writes itself."
+    },
+    {
+      "id": "h39-183",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "What is the good fix for fanning out posts?",
+      "options": [
+        "A bigger Post host",
+        "Synchronous writes",
+        "Client-side fan-out",
+        "Queue plus async workers"
+      ],
+      "answer": 3,
+      "explain": "A fleet of workers drains a queue and updates feeds in the background.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-184",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "Which delivery guarantee is enough for the fan-out queue?",
+      "options": [
+        "At-least-once",
+        "At-most-once",
+        "Best-effort, no retries",
+        "Global total order"
+      ],
+      "answer": 0,
+      "explain": "Any highly scalable queue with at-least-once delivery works."
+    },
+    {
+      "id": "h39-185",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "Which service fits the fan-out queue?",
+      "options": [
+        "Neo4j",
+        "A CDN",
+        "Amazon SQS",
+        "A DynamoDB GSI"
+      ],
+      "answer": 2,
+      "explain": "SQS is a highly scalable queue with at-least-once delivery.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-186",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "What goes in each fan-out queue message?",
+      "options": [
+        "The full follower list",
+        "Post ID and creator ID",
+        "The full post body",
+        "A feed table snapshot"
+      ],
+      "answer": 1,
+      "explain": "The worker looks up the followers itself from the creator ID."
+    },
+    {
+      "id": "h39-187",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "What does a feed worker do with a message?",
+      "options": [
+        "Sends push notifications",
+        "Rebuilds each feed from scratch",
+        "Deletes old posts",
+        "Prepends it to each feed"
+      ],
+      "answer": 3,
+      "explain": "It finds the creator's followers and puts the post ID at the front of each feed."
+    },
+    {
+      "id": "h39-188",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "Feed workers add new posts to the front of each feed list.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Feeds are newest first, so a new post ID is prepended."
+    },
+    {
+      "id": "h39-189",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "With async workers, what does the poster wait for?",
+      "options": [
+        "Every follower's feed write",
+        "All workers to finish",
+        "Followers to read it",
+        "The post write and enqueue"
+      ],
+      "answer": 3,
+      "explain": "Fan-out happens later in the background, so posting stays fast."
+    },
+    {
+      "id": "h39-190",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "What challenge remains with plain async workers?",
+      "options": [
+        "Too few queue messages",
+        "Slow post creation",
+        "Huge throughput for mega accounts",
+        "Lost follow edges"
+      ],
+      "answer": 2,
+      "explain": "Small accounts are easy, but million-follower accounts need enormous worker throughput."
+    },
+    {
+      "id": "h39-191",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "One message fans out to 1M followers, another to 1k. What helps?",
+      "options": [
+        "Drop the extra followers",
+        "Raise the cache TTL",
+        "Split big jobs into chunks",
+        "Use a graph database"
+      ],
+      "answer": 2,
+      "explain": "Work per message varies hugely, so large fan-outs may need to be broken up."
+    },
+    {
+      "id": "h39-192",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "Every fan-out message takes about the same amount of work.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A post for 1M followers is far more work than one for 1k followers."
+    },
+    {
+      "id": "h39-193",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "In hybrid feeds, how are celebrity posts handled?",
+      "options": [
+        "Pulled in at read time",
+        "Written to feeds faster",
+        "Blocked from posting",
+        "Stored in a graph DB"
+      ],
+      "answer": 0,
+      "explain": "Their posts are not pushed to feeds; readers pull them in when loading the feed."
+    },
+    {
+      "id": "h39-194",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "Where is the \"not precomputed\" flag stored?",
+      "options": [
+        "In the post body",
+        "In the JWT",
+        "On the Follow table",
+        "In the post cache"
+      ],
+      "answer": 2,
+      "explain": "Each follow row can be marked so workers know to skip it."
+    },
+    {
+      "id": "h39-195",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "What do workers do with posts from flagged accounts?",
+      "options": [
+        "Write them twice",
+        "Delay them a day",
+        "Ignore them",
+        "Push them to everyone"
+      ],
+      "answer": 2,
+      "explain": "Flagged accounts are skipped by fan-out and handled at read time.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-196",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "In hybrid feeds, what does the Feed Service do on a read?",
+      "options": [
+        "Reads only the precomputed feed",
+        "Reads only the Post table",
+        "Asks the client to merge",
+        "Merges in celeb posts"
+      ],
+      "answer": 3,
+      "explain": "It combines the partly precomputed feed with recent posts from skipped accounts."
+    },
+    {
+      "id": "h39-197",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "With hybrid feeds, most users get a mix of fan-out on read and fan-out on write.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Normal followees are pushed; the few celebrity followees are pulled at read time."
+    },
+    {
+      "id": "h39-198",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "What is the main cost of hybrid feeds?",
+      "options": [
+        "Far more storage",
+        "Lower availability",
+        "More merging at read time",
+        "Slower posting for all"
+      ],
+      "answer": 2,
+      "explain": "The Feed Service does extra work to merge in celebrity posts."
+    },
+    {
+      "id": "h39-199",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "Which knob tunes hybrid feeds?",
+      "options": [
+        "The cache TTL",
+        "The follower-count threshold",
+        "The page size",
+        "Queue retention"
+      ],
+      "answer": 1,
+      "explain": "Above a set follower count, an account is left out of precomputation."
+    },
+    {
+      "id": "h39-200",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Many Followers",
+      "q": "A celebrity with 90M followers posts. Pure fan-out on write needs about how many feed writes?",
+      "options": [
+        "~90",
+        "~90M",
+        "~90k",
+        "~200"
+      ],
+      "answer": 1,
+      "explain": "One write per follower: about 90 million."
+    },
+    {
+      "id": "h39-201",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "Every account should use the same fan-out strategy.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Choosing per account, push for most and pull for celebrities, beats one size for all.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-202",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "With hybrid feeds, how many feed writes does a celebrity post cause?",
+      "options": [
+        "None",
+        "One per follower",
+        "One per shard",
+        "About 200"
+      ],
+      "answer": 0,
+      "explain": "Celebrity posts are skipped by fan-out and pulled in at read time."
+    },
+    {
+      "id": "h39-203",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "A user follows 3 celebrities. What extra work happens when they load the feed?",
+      "options": [
+        "All followees' posts",
+        "No extra work",
+        "All followers' posts",
+        "Those 3 accounts' posts"
+      ],
+      "answer": 3,
+      "explain": "Only the skipped accounts are read and merged in."
+    },
+    {
+      "id": "h39-204",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "Why put a queue between posting and feed writes?",
+      "options": [
+        "Queues store posts forever",
+        "It removes the need for feeds",
+        "It gives strong consistency",
+        "Posting won't wait on fan-out"
+      ],
+      "answer": 3,
+      "explain": "The post returns fast while workers do the slow fan-out in the background."
+    },
+    {
+      "id": "h39-205",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "With at-least-once delivery, a worker may process the same post more than once.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "At-least-once means retries can redeliver a message already handled."
+    },
+    {
+      "id": "h39-206",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "A feed worker crashes mid-job. What does an at-least-once queue do?",
+      "options": [
+        "Drops the post",
+        "Redelivers the message",
+        "Fails the original post",
+        "Deletes the feed"
+      ],
+      "answer": 1,
+      "explain": "The unacknowledged message comes back so another worker can finish it."
+    },
+    {
+      "id": "h39-207",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "Which accounts stay on fan-out on write?",
+      "options": [
+        "Celebrity accounts",
+        "Modest-sized accounts",
+        "Accounts with 90M followers",
+        "No accounts at all"
+      ],
+      "answer": 1,
+      "explain": "Pushing is cheap for normal accounts; only very large ones are skipped."
+    },
+    {
+      "id": "h39-208",
+      "topic": "Async Workers",
+      "area": "Deep Dive: Many Followers",
+      "q": "Accounts with a few hundred followers put little load on the feed workers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Only a few hundred feed writes each; mega accounts are the hard case."
+    },
+    {
+      "id": "h39-209",
+      "topic": "Fan-out",
+      "area": "Deep Dive: Many Followers",
+      "q": "Which approach makes the feed writes inside the post request itself?",
+      "options": [
+        "Blast the requests",
+        "Async workers",
+        "Hybrid feeds",
+        "Redundant post cache"
+      ],
+      "answer": 0,
+      "explain": "Blasting writes every feed from the Post Service before it is done.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-210",
+      "topic": "Hybrid Feeds",
+      "area": "Deep Dive: Many Followers",
+      "q": "Which approach adds a per-follow \"not precomputed\" flag?",
+      "options": [
+        "Plain async workers",
+        "Blast the requests",
+        "Hybrid feeds",
+        "Post cache"
+      ],
+      "answer": 2,
+      "explain": "The flag tells workers which follows to skip."
+    },
+    {
+      "id": "h39-211",
       "topic": "Post Cache",
       "area": "Deep Dive: Uneven Post Reads",
-      "q": "A sharded post cache has 20 nodes and keeps each post on one of them. A viral post is read 1 million times per second. How many nodes serve it?",
+      "q": "What does \"uneven reads of posts\" mean?",
       "options": [
-        "1",
+        "All posts are read equally",
+        "A few posts get most reads",
+        "Writes outnumber reads",
+        "Reads slow down at night"
+      ],
+      "answer": 1,
+      "explain": "Viral posts get huge traffic while most get little.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-212",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "How are most posts read over time?",
+      "options": [
+        "Evenly for years",
+        "Exactly once",
+        "Not at all at first",
+        "For a few days, then rarely"
+      ],
+      "answer": 3,
+      "explain": "Most posts are read for a few days and then almost never again."
+    },
+    {
+      "id": "h39-213",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "One post gets 500 reads/s and others get none. Why is that bad?",
+      "options": [
+        "It uses too much storage",
+        "The writes conflict",
+        "The GSI breaks",
+        "One partition takes it all"
+      ],
+      "answer": 3,
+      "explain": "DynamoDB runs on real machines; one hot key overloads the partition that holds it."
+    },
+    {
+      "id": "h39-214",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Because DynamoDB is managed, a single hot key cannot overload it.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It scales only when load is even; a hot key still hits one physical partition."
+    },
+    {
+      "id": "h39-215",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "What first shields the Post table from hot reads?",
+      "options": [
+        "A bigger database node",
+        "A post cache",
+        "More GSIs",
+        "A larger feed table"
+      ],
+      "answer": 1,
+      "explain": "A distributed cache absorbs most post reads before they reach DynamoDB.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-216",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Why is a long cache TTL safe for posts?",
+      "options": [
+        "Posts are rarely edited",
+        "Posts are tiny",
+        "The cache never fills",
+        "Readers ignore errors"
+      ],
+      "answer": 0,
+      "explain": "Content barely changes after creation, so cached copies stay valid.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-217",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Which eviction policy fits the post cache?",
+      "options": [
+        "Random",
+        "Largest first",
+        "LRU",
+        "Never evict"
+      ],
+      "answer": 2,
+      "explain": "Least recently used drops posts nobody is reading anymore."
+    },
+    {
+      "id": "h39-218",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "When should a cached post be invalidated?",
+      "options": [
+        "When it is created",
+        "Every minute",
+        "When it is edited",
+        "When it gets a like"
+      ],
+      "answer": 2,
+      "explain": "Only an edit makes the cached copy wrong."
+    },
+    {
+      "id": "h39-219",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Creating a new post should trigger a cache invalidation for its ID.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Nothing is cached for a brand-new post; only edits need invalidation."
+    },
+    {
+      "id": "h39-220",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Which field should a sharded Redis post cache hash on?",
+      "options": [
+        "Post ID",
+        "Creator ID",
+        "Timestamp",
+        "Follower ID"
+      ],
+      "answer": 0,
+      "explain": "Keying by post ID spreads posts evenly across the cluster."
+    },
+    {
+      "id": "h39-221",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Why key the sharded cache by post ID?",
+      "options": [
+        "Groups a user's posts",
+        "Spreads posts evenly",
+        "Sorts posts by time",
+        "Saves memory"
+      ],
+      "answer": 1,
+      "explain": "Post IDs hash evenly, so posts spread across all cache nodes."
+    },
+    {
+      "id": "h39-222",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "A sharded cache has 10 hosts with 64 GB each. How much can it hold?",
+      "options": [
+        "640 GB",
+        "64 GB",
+        "6.4 TB",
+        "74 GB"
+      ],
+      "answer": 0,
+      "explain": "N hosts x M memory: 10 x 64 GB = 640 GB."
+    },
+    {
+      "id": "h39-223",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "What is the main flaw of the sharded post cache?",
+      "options": [
+        "Hot keys still hit one shard",
+        "Too many cache misses",
+        "Posts go stale forever",
+        "It holds too few posts"
+      ],
+      "answer": 0,
+      "explain": "Each post lives on one node, so a viral post overloads that node."
+    },
+    {
+      "id": "h39-224",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "In a sharded post cache, a shard with several viral posts gets overloaded while others sit idle.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The same hot-key problem moves from the table to the cache."
+    },
+    {
+      "id": "h39-225",
+      "topic": "Redundant Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "What is the great fix for hot posts?",
+      "options": [
+        "Bigger cache shards",
+        "No cache at all",
+        "A graph database",
+        "Redundant post cache"
+      ],
+      "answer": 3,
+      "explain": "Replicated cache instances share the load of every post.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-226",
+      "topic": "Redundant Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "How does a redundant cache differ from a sharded one?",
+      "options": [
+        "Any node serves any post",
+        "Each post lives on one node",
+        "It uses LFU eviction",
+        "It writes through to the DB"
+      ],
+      "answer": 0,
+      "explain": "Every instance can cache every post, so hot traffic spreads across all of them."
+    },
+    {
+      "id": "h39-227",
+      "topic": "Redundant Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "What spreads reads across redundant cache instances?",
+      "options": [
+        "Hashing by post ID",
+        "The Post Service",
+        "DynamoDB",
+        "A load balancer"
+      ],
+      "answer": 3,
+      "explain": "Hashing by post ID would bring back sharding; a load balancer spreads requests evenly."
+    },
+    {
+      "id": "h39-228",
+      "topic": "Redundant Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Redundant cache instances must coordinate to stay in sync.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They work independently; each fills itself on a miss."
+    },
+    {
+      "id": "h39-229",
+      "topic": "Redundant Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "With 20 redundant cache instances, a viral post causes up to how many DB reads to warm?",
+      "options": [
         "20",
-        "5",
-        "10"
+        "1",
+        "400",
+        "Millions"
       ],
       "answer": 0,
-      "explain": "Sharding by post ID puts each post on exactly one node, so that node takes the entire load."
+      "explain": "Each instance misses once, so up to N = 20 reads."
     },
     {
-      "id": "h39-91",
+      "id": "h39-230",
       "topic": "Post Cache",
       "area": "Deep Dive: Uneven Post Reads",
-      "q": "A viral post overloads its node in a sharded cache. The team doubles the node count. Does that fix it?",
+      "q": "In a sharded post cache, adding more hosts does not fix one viral post's hot key.",
       "options": [
-        "No, the cache loses all its posts",
-        "Yes, the load is halved",
-        "No, the post still sits on one node",
-        "Yes, both halves of the post are cached"
+        "True",
+        "False"
       ],
-      "answer": 2,
-      "explain": "More shards spread different posts, not one post. The hot key needs copies on several nodes, as in a redundant cache."
+      "answer": 0,
+      "explain": "Each post still lives on a single shard, so its traffic still lands on one host."
     },
     {
-      "id": "h39-92",
-      "topic": "Post Cache",
+      "id": "h39-231",
+      "topic": "Redundant Cache",
       "area": "Deep Dive: Uneven Post Reads",
-      "q": "In a redundant post cache, which instance can serve a given post?",
+      "q": "With N redundant instances, how much read throughput does one hot post get?",
       "options": [
-        "Only the oldest one",
-        "Any instance",
-        "Only the first two",
-        "Only the one its ID hashes to"
-      ],
-      "answer": 1,
-      "explain": "Every instance can hold any post, so a load balancer can send the request to any of them.",
-      "level": "easy"
-    },
-    {
-      "id": "h39-93",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "20 redundant cache instances share 1 million reads per second of one viral post. About how many does each serve?",
-      "options": [
-        "1 million",
-        "5,000",
-        "500,000",
-        "50,000"
+        "About the same",
+        "About N squared",
+        "About half",
+        "About N times"
       ],
       "answer": 3,
-      "explain": "1,000,000 / 20 = 50,000 per instance. With sharding, one node would take the full million."
+      "explain": "Every instance can serve it, so a hot key gets about N times the capacity."
     },
     {
-      "id": "h39-94",
-      "topic": "Post Cache",
+      "id": "h39-232",
+      "topic": "Redundant Cache",
       "area": "Deep Dive: Uneven Post Reads",
-      "q": "A viral post is first read through 20 empty redundant caches. Each sends one database read per missing post. About how many database reads can that cause?",
+      "q": "What is the downside of the redundant cache?",
       "options": [
-        "None at all",
-        "Up to 20",
-        "About 1 million",
-        "Exactly 1"
-      ],
-      "answer": 1,
-      "explain": "Each instance may miss once and then keep its own copy. That is tiny next to millions of reads."
-    },
-    {
-      "id": "h39-95",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "What do you give up with a redundant post cache compared with a sharded one of the same size?",
-      "options": [
-        "The use of a load balancer",
-        "The option to evict old posts",
-        "The number of different posts it holds",
-        "The ability to serve very popular posts"
-      ],
-      "answer": 2,
-      "explain": "Copies of popular posts take space on every instance, so fewer distinct posts fit in total."
-    },
-    {
-      "id": "h39-96",
-      "topic": "Post Cache",
-      "area": "Deep Dive: Uneven Post Reads",
-      "q": "Why are cache misses on rarely read posts acceptable in a redundant post cache?",
-      "options": [
-        "The database can handle the rare misses",
-        "Each miss is answered by another cache",
-        "Users never open older posts at all",
-        "Posts are deleted once they leave it"
+        "Fewer distinct posts cached",
+        "Hot keys get worse",
+        "Instances need coordination",
+        "Writes get slower"
       ],
       "answer": 0,
-      "explain": "Less popular posts spread evenly over the database partitions, which serve those reads well."
+      "explain": "Each instance holds its own copy, so total unique posts cached is smaller."
     },
     {
-      "id": "h39-97",
-      "topic": "Post Cache",
+      "id": "h39-233",
+      "topic": "Redundant Cache",
       "area": "Deep Dive: Uneven Post Reads",
-      "q": "Redundant cache instances must constantly talk to each other to serve the same viral post.",
+      "q": "Why is caching fewer distinct posts acceptable?",
+      "options": [
+        "Posts never change",
+        "The DB is still fast",
+        "Users never scroll",
+        "The cache is unlimited"
+      ],
+      "answer": 1,
+      "explain": "The cache handles the hot posts; DynamoDB serves the long tail fast enough."
+    },
+    {
+      "id": "h39-234",
+      "topic": "Redundant Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Extra cache misses make a redundant cache worse than having no cache.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "Each one fills itself from the database on a miss and works alone. That is why adding instances is simple."
+      "explain": "N misses per hot post is far less than millions of reads hitting the database."
     },
     {
-      "id": "h39-98",
-      "topic": "Interview Levels",
-      "area": "Expected at Each Level",
-      "q": "What is expected of a mid-level candidate on a news feed question?",
+      "id": "h39-235",
+      "topic": "Redundant Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Which cache design holds more distinct posts?",
       "options": [
-        "A working design with clear API and data model",
-        "A tuned threshold for hybrid feeds",
-        "A detailed plan for a redundant cache",
-        "A solution to every scaling edge case"
-      ],
-      "answer": 0,
-      "explain": "Mid-level answers focus on breadth: a functional high-level design that meets the requirements."
-    },
-    {
-      "id": "h39-99",
-      "topic": "Interview Levels",
-      "area": "Expected at Each Level",
-      "q": "How many news feed deep dives should a senior candidate discuss in detail?",
-      "options": [
-        "Only one",
-        "Every possible one",
-        "At least two",
-        "None"
-      ],
-      "answer": 2,
-      "explain": "Seniors move quickly through the first design to leave time for at least two deep dives, such as fan-out and hot keys."
-    },
-    {
-      "id": "h39-100",
-      "topic": "Interview Levels",
-      "area": "Expected at Each Level",
-      "q": "What marks a staff+ answer on a news feed question?",
-      "options": [
-        "Listing many database products",
-        "Raising problems and tuning unprompted",
-        "Waiting for hints on fan-out",
-        "Spending most of the time on entities"
+        "Redundant",
+        "Sharded",
+        "They hold the same",
+        "Neither caches posts"
       ],
       "answer": 1,
-      "explain": "Staff+ candidates usually cover all the deep dives and bring up issues before anyone asks."
+      "explain": "Sharding stores each post once, so the same memory fits more unique posts."
+    },
+    {
+      "id": "h39-236",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Which post is most likely to be a hot key?",
+      "options": [
+        "A celebrity's new post",
+        "A week-old post",
+        "An edited old post",
+        "A post with no followers"
+      ],
+      "answer": 0,
+      "explain": "Posts from big accounts get massive reads in their first hours.",
+      "level": "easy"
+    },
+    {
+      "id": "h39-237",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "What does the post cache sit in front of?",
+      "options": [
+        "The API gateway",
+        "The Post table",
+        "The fan-out queue",
+        "The Follow table"
+      ],
+      "answer": 1,
+      "explain": "Readers of the Post table check the cache first."
+    },
+    {
+      "id": "h39-238",
+      "topic": "Redundant Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "A redundant cache must be big enough to hold what?",
+      "options": [
+        "Every post ever made",
+        "All follower lists",
+        "All precomputed feeds",
+        "The most popular posts"
+      ],
+      "answer": 3,
+      "explain": "It only needs the hot posts; the rest can come from DynamoDB."
+    },
+    {
+      "id": "h39-239",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Hot keys in the Post table are mainly caused by frequent post edits.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They come from reads of viral posts; posts are rarely edited."
+    },
+    {
+      "id": "h39-240",
+      "topic": "Post Cache",
+      "area": "Deep Dive: Uneven Post Reads",
+      "q": "Why are many hosts in a sharded post cache underused?",
+      "options": [
+        "The TTL is too long",
+        "Hot posts cluster",
+        "There are too many replicas",
+        "LRU evicts everything"
+      ],
+      "answer": 1,
+      "explain": "Load follows the hot keys, so a few shards are busy and the rest idle."
     }
   ]
 }

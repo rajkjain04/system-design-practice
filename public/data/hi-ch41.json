@@ -1,0 +1,1391 @@
+{
+  "book": "hi",
+  "chapter": 41,
+  "title": "CamelCamelCamel",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Price History",
+    "HLD: Price Drop Alerts",
+    "Deep Dive: Tracking 500M Products",
+    "Deep Dive: Malicious Price Updates",
+    "Deep Dive: Notifying Subscribers",
+    "Deep Dive: Fast Price Charts"
+  ],
+  "questions": [
+    {
+      "id": "h41-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which two features are core for a price tracker like CamelCamelCamel?",
+      "options": [
+        "History and drop alerts",
+        "Product search and reviews",
+        "Coupons and cashback",
+        "Checkout and order tracking"
+      ],
+      "answer": 0,
+      "explain": "Users view a product's price history and subscribe to alerts below a target price. Search and reviews are out of scope.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Comparing a product's price across several retailers is a core requirement.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Cross-retailer comparison is below the line; the service tracks Amazon prices only.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which consistency stance fits a price tracker?",
+      "options": [
+        "Availability first, eventual",
+        "Strong consistency everywhere",
+        "Linearizable price writes",
+        "Two-phase commit per update"
+      ],
+      "answer": 0,
+      "explain": "A slightly stale price does little harm, so availability wins and eventual consistency is fine."
+    },
+    {
+      "id": "h41-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "How quickly must a price-drop alert reach the user?",
+      "options": [
+        "Within 1 second",
+        "Within 1 hour",
+        "Within 1 week",
+        "Within 30 days"
+      ],
+      "answer": 1,
+      "explain": "Alerts must go out within an hour of the price change; sub-minute real-time updates are out of scope."
+    },
+    {
+      "id": "h41-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "The system must cover about 500 million Amazon products.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Amazon's huge catalog is what turns data collection into the central challenge."
+    },
+    {
+      "id": "h41-06",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which entity ties a user to a product and a target price?",
+      "options": [
+        "Price",
+        "Subscription",
+        "Product",
+        "Session"
+      ],
+      "answer": 1,
+      "explain": "A Subscription stores the user, the product and the threshold that fires an alert.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-07",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "How is the Price entity best modeled?",
+      "options": [
+        "Time-series rows per product",
+        "One price column per product",
+        "A field on the User",
+        "A JSON blob per subscription"
+      ],
+      "answer": 0,
+      "explain": "Price holds one row per observed price over time, which is exactly what the history chart plots."
+    },
+    {
+      "id": "h41-08",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "What does the granularity parameter on the price history endpoint set?",
+      "options": [
+        "How many products return",
+        "Bucket size, like daily",
+        "Which currency to use",
+        "Who can view the chart"
+      ],
+      "answer": 1,
+      "explain": "Long periods can come back as daily averages, while recent windows can return hourly points."
+    },
+    {
+      "id": "h41-09",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "What does a subscribe request send in its body?",
+      "options": [
+        "Email and password",
+        "Product, threshold, alert type",
+        "Product and full history",
+        "Crawler ID and timestamp"
+      ],
+      "answer": 1,
+      "explain": "POST /subscriptions sends the product ID, the price threshold and the notification type."
+    },
+    {
+      "id": "h41-10",
+      "topic": "Data Flow",
+      "area": "Core Entities & API",
+      "q": "What hidden requirement sits behind showing price history?",
+      "options": [
+        "Drawing charts in the browser",
+        "Sending emails in bulk",
+        "Getting the prices at all",
+        "Logging users in"
+      ],
+      "answer": 2,
+      "explain": "Amazon offers no API, so collecting price data in the first place is the real problem.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-11",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Why can't a price tracker just call an Amazon API for price history?",
+      "options": [
+        "Amazon offers no such API",
+        "It only returns USD prices",
+        "It needs a browser extension",
+        "It is too slow for charts"
+      ],
+      "answer": 0,
+      "explain": "Amazon provides no price API and discourages scraping, so prices must be collected another way.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-12",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Roughly what rate limit does Amazon apply to scrapers?",
+      "options": [
+        "About 1,000 requests/sec per IP",
+        "About 1 request/sec per IP",
+        "About 1 request/day per IP",
+        "No limit at all"
+      ],
+      "answer": 1,
+      "explain": "About one request per second per IP, which makes crawling hundreds of millions of pages slow."
+    },
+    {
+      "id": "h41-13",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "A price tracker should stay within Amazon's limits rather than hammer its site.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Being polite to Amazon is a stated constraint: no API, scraping discouraged, about 1 request/second per IP."
+    },
+    {
+      "id": "h41-14",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Showing price history breaks into which two problems?",
+      "options": [
+        "Search and ranking",
+        "Collecting and serving prices",
+        "Login and billing",
+        "Emails and push alerts"
+      ],
+      "answer": 1,
+      "explain": "First get prices from Amazon, then answer history queries fast. Both shape the design."
+    },
+    {
+      "id": "h41-15",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Which component authenticates and routes a chart request?",
+      "options": [
+        "Web Crawler Service",
+        "Price Database",
+        "API Gateway",
+        "Notification cron job"
+      ],
+      "answer": 2,
+      "explain": "The gateway handles auth, rate limiting and routing, then passes the request to the Price History Service.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-16",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Where do the Users, Products and Subscriptions tables live?",
+      "options": [
+        "The price database",
+        "The Chrome extension",
+        "The crawler's URL queue",
+        "A primary database"
+      ],
+      "answer": 3,
+      "explain": "These small tables with normal CRUD access share one primary database; price history gets its own store."
+    },
+    {
+      "id": "h41-17",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Why give price history its own database?",
+      "options": [
+        "It needs strong consistency",
+        "Its tables are small and CRUD",
+        "Billions of append-only rows",
+        "Users edit it constantly"
+      ],
+      "answer": 2,
+      "explain": "Price data grows to billions of append-only rows and needs time-series tuning, unlike the small CRUD tables."
+    },
+    {
+      "id": "h41-18",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Price history needs strong consistency, so it shares a database with subscriptions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Price data tolerates eventual consistency and is split out so it can be tuned and scaled on its own."
+    },
+    {
+      "id": "h41-19",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "What load pattern does the Web Crawler Service have?",
+      "options": [
+        "Scheduled, steady writes",
+        "Bursty user reads",
+        "Long-lived WebSockets",
+        "Mostly deletes"
+      ],
+      "answer": 0,
+      "explain": "The crawler writes on a schedule, while the history service faces many concurrent user reads."
+    },
+    {
+      "id": "h41-20",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Chart traffic doubles during a big sale. Which service do you scale out?",
+      "options": [
+        "Web Crawler Service",
+        "Subscription Service",
+        "Notification cron job",
+        "Price History Service"
+      ],
+      "answer": 3,
+      "explain": "The read-heavy history service is separate, so it can add hosts without touching crawl capacity."
+    },
+    {
+      "id": "h41-21",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "The Web Crawler Service answers chart requests from users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The crawler only writes prices; the Price History Service serves user reads."
+    },
+    {
+      "id": "h41-22",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "Why treat the crawler as a black box at first?",
+      "options": [
+        "Crawling is trivial",
+        "Amazon supplies the data",
+        "Prices aren't stored yet",
+        "Get a working flow first"
+      ],
+      "answer": 3,
+      "explain": "Assume it refreshes the Price table on a schedule, get the end-to-end design working, then dig in later."
+    },
+    {
+      "id": "h41-23",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "What does the Price History Service filter on?",
+      "options": [
+        "User ID and email",
+        "Subscription threshold",
+        "Product and time range",
+        "Crawler IP address"
+      ],
+      "answer": 2,
+      "explain": "A chart request names a product and a period, so the query selects that product's rows in that window."
+    },
+    {
+      "id": "h41-24",
+      "topic": "Price History",
+      "area": "HLD: Price History",
+      "q": "The extension shows a chart on an Amazon page. Where does the history come from?",
+      "options": [
+        "Our price history API",
+        "Amazon's price API",
+        "The user's browser cache",
+        "A nightly email digest"
+      ],
+      "answer": 0,
+      "explain": "The extension calls GET /products/{id}/price through the gateway, just like the website."
+    },
+    {
+      "id": "h41-25",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "What powers the first version of price-drop alerts?",
+      "options": [
+        "Database triggers",
+        "A cron job that polls",
+        "WebSocket pushes",
+        "Kafka consumers"
+      ],
+      "answer": 1,
+      "explain": "Start dead simple: a scheduled job checks recent price changes and emails matching subscribers.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-26",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "Which new service manages users' price thresholds?",
+      "options": [
+        "Price History Service",
+        "Web Crawler Service",
+        "Subscription Service",
+        "API Gateway"
+      ],
+      "answer": 2,
+      "explain": "The Subscription Service creates, updates and deletes subscriptions and their thresholds.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-27",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "What is the polling job's first step on each run?",
+      "options": [
+        "Email every subscriber",
+        "Find recent changes",
+        "Crawl all of Amazon",
+        "Delete old prices"
+      ],
+      "answer": 1,
+      "explain": "It pulls price changes from the last window, then looks up subscriptions for each changed product."
+    },
+    {
+      "id": "h41-28",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "Which table does the cron job query to find users to alert?",
+      "options": [
+        "Subscriptions",
+        "Price history",
+        "User profiles",
+        "Product details"
+      ],
+      "answer": 0,
+      "explain": "Price changes come from the Price table; the users to alert come from Subscriptions in the primary database."
+    },
+    {
+      "id": "h41-29",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "A user's threshold is $50. The price drops from $60 to $45. What happens?",
+      "options": [
+        "An alert is sent",
+        "No alert; it fell past $50",
+        "Alert only at exactly $50",
+        "Alert after a 24-hour wait"
+      ],
+      "answer": 0,
+      "explain": "Alerts fire when the threshold is at or above the new price, and $50 is above $45."
+    },
+    {
+      "id": "h41-30",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "Why does the cron job mark notifications as sent?",
+      "options": [
+        "To free up disk space",
+        "To track open rates",
+        "To rank products",
+        "To stop repeat emails"
+      ],
+      "answer": 3,
+      "explain": "Without a record, the next run could email the same user about the same drop again."
+    },
+    {
+      "id": "h41-31",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "Why keep the Subscription Service apart from the Price History Service?",
+      "options": [
+        "Different programming languages",
+        "Fewer network hops",
+        "History needs strong consistency",
+        "Different actions and access"
+      ],
+      "answer": 3,
+      "explain": "Subscriptions are account-style create, update and delete; price history is read-heavy queries."
+    },
+    {
+      "id": "h41-32",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "With a 2-hour cron job, a price-drop alert can arrive up to about 2 hours late.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A change just after a run waits for the next one, roughly two hours later.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-33",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "What becomes the polling job's main cost as data grows?",
+      "options": [
+        "Repeated database scans",
+        "Too many WebSockets",
+        "Extra DNS lookups",
+        "Large email attachments"
+      ],
+      "answer": 0,
+      "explain": "Each run scans for changes across a growing price table, whether or not anything relevant changed."
+    },
+    {
+      "id": "h41-34",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "Starting with a simple polling job is reasonable even though faster options exist.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It meets the functional requirements and is easy to debug; deep dives replace it with something faster."
+    },
+    {
+      "id": "h41-35",
+      "topic": "Polling Alerts",
+      "area": "HLD: Price Drop Alerts",
+      "q": "A periodic alert job doesn't interfere with core price tracking.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Alerts run on their own schedule, so they don't compete with collecting and storing prices."
+    },
+    {
+      "id": "h41-36",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Tracking 500M products splits into which two problems?",
+      "options": [
+        "Search and ranking",
+        "Discovery and price monitoring",
+        "Billing and refunds",
+        "Caching and CDNs"
+      ],
+      "answer": 1,
+      "explain": "Find every product, including new ones, and keep known products' prices fresh. Both hit the rate limit.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-37",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "One crawler at 1 request/second visits 500M pages once. About how long does it take?",
+      "options": [
+        "About 15 days",
+        "About 15 hours",
+        "Over 150 years",
+        "Over 15 years"
+      ],
+      "answer": 3,
+      "explain": "500M seconds is about 15.9 years, since a year has about 31.5M seconds."
+    },
+    {
+      "id": "h41-38",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Spread across 1,000 IPs at 1 request/second each, how long is one pass over 500M pages?",
+      "options": [
+        "About 6 hours",
+        "About 6 minutes",
+        "About 6 months",
+        "About 6 days"
+      ],
+      "answer": 3,
+      "explain": "500M / 1,000 = 500,000 seconds, about 5.8 days, and prices keep changing meanwhile."
+    },
+    {
+      "id": "h41-39",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Adding more crawler IPs is enough to keep 500M products fresh.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Even 1,000 IPs need 5+ days per pass and cost a fortune; the fix is choosing what to crawl."
+    },
+    {
+      "id": "h41-40",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Why might a naive crawler miss a new product for weeks?",
+      "options": [
+        "Its turn comes late",
+        "Amazon hides new products",
+        "New products have no price",
+        "The database rejects them"
+      ],
+      "answer": 0,
+      "explain": "Discovery depends on where a product falls in the crawl order, so it can take weeks or months."
+    },
+    {
+      "id": "h41-41",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Product discovery is a one-time job done at launch.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Beyond the initial catalog, Amazon adds about 3,000 products a day that must keep being found."
+    },
+    {
+      "id": "h41-42",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "What distribution does product popularity follow?",
+      "options": [
+        "Uniform",
+        "Pareto",
+        "Bell curve",
+        "Bimodal"
+      ],
+      "answer": 1,
+      "explain": "A small share of products draws most of the attention, with a long tail that few people check.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-43",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Which signal gives a product the highest crawl priority?",
+      "options": [
+        "Lowest price",
+        "Newest listing",
+        "Most subscriptions",
+        "Random category pick"
+      ],
+      "answer": 2,
+      "explain": "Many price-drop subscriptions mean many users are waiting on that product's next change."
+    },
+    {
+      "id": "h41-44",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Why does frequent searching on the site raise a product's priority?",
+      "options": [
+        "It lowers Amazon's limit",
+        "Early sign of interest",
+        "It proves the price",
+        "It saves storage"
+      ],
+      "answer": 1,
+      "explain": "Searches show current interest even before anyone has subscribed."
+    },
+    {
+      "id": "h41-45",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Under prioritized crawling, how often might a low-interest product be checked?",
+      "options": [
+        "Every few minutes",
+        "Every hour",
+        "Weekly or less",
+        "Never again"
+      ],
+      "answer": 2,
+      "explain": "High-interest items every few hours, medium daily, low weekly or less. Niche items still get refreshed."
+    },
+    {
+      "id": "h41-46",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "What feedback raises a product's crawl priority over time?",
+      "options": [
+        "Crawl errors on its page",
+        "Alerts that get clicks",
+        "A long, stable price",
+        "Fewer subscribers"
+      ],
+      "answer": 1,
+      "explain": "Notifications that lead to clicks or purchases boost the score, focusing crawls where they pay off."
+    },
+    {
+      "id": "h41-47",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "What is the main weakness of interest-based crawling?",
+      "options": [
+        "Popular items go stale",
+        "New items lack interest signals",
+        "Needs more servers than naive",
+        "It ignores subscriptions"
+      ],
+      "answer": 1,
+      "explain": "A hot new release has no searches or subscriptions yet, so it may be found late, when prices move most."
+    },
+    {
+      "id": "h41-48",
+      "topic": "Crawling",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Prioritized crawling covers what matters with a fraction of the naive crawler's servers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Spending limited crawl capacity on high-interest products gives good coverage without thousands of crawl servers."
+    },
+    {
+      "id": "h41-49",
+      "topic": "Extension Data",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Where does the best design get most of its price data?",
+      "options": [
+        "Data bought from Amazon",
+        "Hourly crawls of every page",
+        "Extension users",
+        "Users typing in prices"
+      ],
+      "answer": 2,
+      "explain": "While users browse Amazon, the extension reads product IDs and prices and sends them to the backend.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-50",
+      "topic": "Extension Data",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "How does the extension read the price on an Amazon page?",
+      "options": [
+        "Calling an Amazon API",
+        "Reading order emails",
+        "Parsing the page's DOM",
+        "Querying our database"
+      ],
+      "answer": 2,
+      "explain": "It extracts the product ID, price and metadata from the page's HTML structure and reports them."
+    },
+    {
+      "id": "h41-51",
+      "topic": "Extension Data",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Extension reports naturally favor popular and trending products.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Data arrives for pages people actually view, so popular items stay fresh without extra crawling.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-52",
+      "topic": "Extension Data",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "Once the extension is reporting, what do crawlers mainly cover?",
+      "options": [
+        "Only the top products",
+        "Products not seen lately",
+        "Every product each hour",
+        "Nothing; they are retired"
+      ],
+      "answer": 1,
+      "explain": "Crawlers fill the gaps for products extension users haven't looked at recently."
+    },
+    {
+      "id": "h41-53",
+      "topic": "Extension Data",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "How does the extension help discover new products?",
+      "options": [
+        "Unknown pages become products",
+        "It searches Amazon in the background",
+        "It reads users' order history",
+        "It guesses product IDs"
+      ],
+      "answer": 0,
+      "explain": "When a user opens a product page we don't know yet, we add it to the Product table."
+    },
+    {
+      "id": "h41-54",
+      "topic": "Extension Data",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "What is the biggest risk of relying on extension reports?",
+      "options": [
+        "Sparse data on popular items",
+        "Higher crawler costs",
+        "Slower chart queries",
+        "Wrong or faked prices"
+      ],
+      "answer": 3,
+      "explain": "User-submitted prices can be mistaken or manipulated, so they need validation before they trigger alerts."
+    },
+    {
+      "id": "h41-55",
+      "topic": "Extension Data",
+      "area": "Deep Dive: Tracking 500M Products",
+      "q": "With the extension in place, crawlers are no longer needed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Selective crawling still covers products users haven't viewed, and it verifies suspicious reports."
+    },
+    {
+      "id": "h41-56",
+      "topic": "Validation",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "A fake $0.01 price slips through. What is the main damage?",
+      "options": [
+        "The database crashes",
+        "Amazon drops the price",
+        "Charts load slower",
+        "False alerts erode trust"
+      ],
+      "answer": 3,
+      "explain": "Thousands of users get an alert, find the real price on Amazon, and stop trusting the service."
+    },
+    {
+      "id": "h41-57",
+      "topic": "Validation",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "How does consensus validation accept a price change?",
+      "options": [
+        "One crawler confirms it",
+        "The first report wins",
+        "N matching user reports",
+        "An admin approves it"
+      ],
+      "answer": 2,
+      "explain": "A change counts only after several independent users report the same price within a time window.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-58",
+      "topic": "Validation",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Where does a new report wait under consensus validation?",
+      "options": [
+        "In the live price table",
+        "In the user's browser",
+        "In the email queue",
+        "In a pending state"
+      ],
+      "answer": 3,
+      "explain": "Reports sit as pending while a consensus table counts unique reporters for that product and price."
+    },
+    {
+      "id": "h41-59",
+      "topic": "Validation",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Which price change should need the most confirmations?",
+      "options": [
+        "A big drop on a hot product",
+        "A small change on a book",
+        "A tiny niche-item change",
+        "A drop matching the last crawl"
+      ],
+      "answer": 0,
+      "explain": "Big drops and products with many subscribers get higher thresholds, say 5 reports instead of 2."
+    },
+    {
+      "id": "h41-60",
+      "topic": "Validation",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Reports from users with a strong accuracy record can count more toward consensus.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Tracking reputation over time lets consistently accurate users carry more weight."
+    },
+    {
+      "id": "h41-61",
+      "topic": "Validation",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Why does consensus also filter out technical glitches?",
+      "options": [
+        "Amazon logs every glitch",
+        "Crawlers fix glitches first",
+        "Glitches only affect crawlers",
+        "Few users share a glitch"
+      ],
+      "answer": 3,
+      "explain": "A cache bug or network error is unlikely to give several independent users the same wrong price."
+    },
+    {
+      "id": "h41-62",
+      "topic": "Validation",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "What is consensus validation's main drawback for niche products?",
+      "options": [
+        "Real drops confirm slowly",
+        "Too many false alerts",
+        "Huge storage costs",
+        "It needs TimescaleDB"
+      ],
+      "answer": 0,
+      "explain": "Few users view niche items, so reaching N reports can take hours or days, and flash deals expire."
+    },
+    {
+      "id": "h41-63",
+      "topic": "Validation",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Consensus validation also stops coordinated groups of bad actors.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It stops a lone bad actor, but accomplices can all report the same fake price and reach the threshold."
+    },
+    {
+      "id": "h41-64",
+      "topic": "Trust but Verify",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "What does trust-but-verify do with a new extension report?",
+      "options": [
+        "Holds it for a week",
+        "Rejects it until crawled",
+        "Accepts it right away",
+        "Asks the user to confirm"
+      ],
+      "answer": 2,
+      "explain": "It accepts and can alert at once; only suspicious changes get a quick verification crawl.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-65",
+      "topic": "Trust but Verify",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Which report should trigger a verification crawl?",
+      "options": [
+        "Matching the last crawl",
+        "From a user wrong before",
+        "A tiny niche-item change",
+        "From a long-accurate user"
+      ],
+      "answer": 1,
+      "explain": "Huge drops, reporters with a bad record and products with many subscribers get flagged for a fast check."
+    },
+    {
+      "id": "h41-66",
+      "topic": "Trust but Verify",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "How soon should a verification crawl check a suspicious price?",
+      "options": [
+        "Within a few minutes",
+        "At the next weekly crawl",
+        "Within a month",
+        "Only if users complain"
+      ],
+      "answer": 0,
+      "explain": "Verification jobs jump the queue and run within about 1-5 minutes."
+    },
+    {
+      "id": "h41-67",
+      "topic": "Trust but Verify",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "A verification crawl shows a reported price was fake. What happens next?",
+      "options": [
+        "Delete the product",
+        "Block the Amazon seller",
+        "Correct alerts, lower trust",
+        "Nothing; alerts already went"
+      ],
+      "answer": 2,
+      "explain": "Subscribers get a correction and the reporting user's trust score drops."
+    },
+    {
+      "id": "h41-68",
+      "topic": "Trust but Verify",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Two users report different prices for one product. What should happen?",
+      "options": [
+        "Keep the lower price",
+        "Average the two prices",
+        "Send a crawler to settle it",
+        "Keep the first report"
+      ],
+      "answer": 2,
+      "explain": "Conflicting reports trigger an immediate crawl of Amazon to find the real price."
+    },
+    {
+      "id": "h41-69",
+      "topic": "Trust but Verify",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Trust-but-verify can briefly send a wrong alert before it is corrected.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It accepts data first, so a bad report can slip out; a correction follows within minutes."
+    },
+    {
+      "id": "h41-70",
+      "topic": "Trust but Verify",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "What is the main cost of trust-but-verify?",
+      "options": [
+        "More crawls, more block risk",
+        "Slow alerts for every report",
+        "No way to fix mistakes",
+        "Five confirmations per report"
+      ],
+      "answer": 0,
+      "explain": "Verification crawls add complexity and extra load on Amazon, raising the risk of rate limits and IP blocks."
+    },
+    {
+      "id": "h41-71",
+      "topic": "Trust but Verify",
+      "area": "Deep Dive: Malicious Price Updates",
+      "q": "Trust-but-verify needs a separate crawler fleet just for verification.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It reuses the existing crawlers and gives verification jobs high priority."
+    },
+    {
+      "id": "h41-72",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "The alert cron runs every 2 hours. Which requirement does it break?",
+      "options": [
+        "Charts under 500 ms",
+        "Alerts within 1 hour",
+        "Tracking 500M products",
+        "Availability first"
+      ],
+      "answer": 1,
+      "explain": "A drop can sit for up to two hours before the next run, missing the one-hour target.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-73",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "What should the alert system ask when a price changes?",
+      "options": [
+        "What changed in 2 hours?",
+        "Who cares about this?",
+        "Which products exist?",
+        "Is Amazon reachable?"
+      ],
+      "answer": 1,
+      "explain": "Rather than scanning for changes on a timer, react to each change and find its subscribers right away."
+    },
+    {
+      "id": "h41-74",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "Which approach replaces the polling alert job?",
+      "options": [
+        "A cron every 10 minutes",
+        "Client-side polling",
+        "A bigger database",
+        "Event-driven alerts"
+      ],
+      "answer": 3,
+      "explain": "Each price change emits an event, so alerts go out right away without scanning tables.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-75",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "In the CDC option, what emits the price-change events?",
+      "options": [
+        "The browser extension",
+        "The email service",
+        "The database itself",
+        "The API Gateway"
+      ],
+      "answer": 2,
+      "explain": "Triggers on new price rows publish events to Kafka automatically."
+    },
+    {
+      "id": "h41-76",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "What does a price-change event carry?",
+      "options": [
+        "Subscriber email list",
+        "Product ID, old and new price",
+        "Full price history",
+        "The raw Amazon HTML"
+      ],
+      "answer": 1,
+      "explain": "The product and both prices are enough for consumers to find users whose thresholds were crossed."
+    },
+    {
+      "id": "h41-77",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "What is the main appeal of CDC?",
+      "options": [
+        "It filters tiny changes",
+        "Publishing is automatic",
+        "It removes Kafka",
+        "It skips database writes"
+      ],
+      "answer": 1,
+      "explain": "Events fire from the database on every insert, so no application path can forget to send one."
+    },
+    {
+      "id": "h41-78",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "In the dual-write option, who publishes events to Kafka?",
+      "options": [
+        "A database trigger",
+        "The notification consumer",
+        "The price collector",
+        "The user's browser"
+      ],
+      "answer": 2,
+      "explain": "The same service that writes the price row also publishes the event."
+    },
+    {
+      "id": "h41-79",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "Which advantage do dual writes have over CDC?",
+      "options": [
+        "Needs no code at all",
+        "Cannot lose an event",
+        "Works without Kafka",
+        "Can skip tiny price changes"
+      ],
+      "answer": 3,
+      "explain": "The service decides what to publish, so it can drop small fluctuations users don't care about."
+    },
+    {
+      "id": "h41-80",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "Dual writes avoid running a database trigger on every price insert.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Publishing from the app skips trigger overhead, one of the reasons to prefer it."
+    },
+    {
+      "id": "h41-81",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "A price flips several times in a minute. Which option can batch it into one event?",
+      "options": [
+        "Dual writes",
+        "CDC triggers",
+        "The cron job",
+        "The API Gateway"
+      ],
+      "answer": 0,
+      "explain": "Because the app controls publishing, it can group rapid changes before sending one event."
+    },
+    {
+      "id": "h41-82",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "Like price charts, price-drop alerts can safely be a day late.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Charts show long-term trends, but alerts must go out within an hour because good deals can sell out."
+    },
+    {
+      "id": "h41-83",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "What does a notification consumer do with each event?",
+      "options": [
+        "Recrawls the product page",
+        "Rewrites the price row",
+        "Rebuilds the chart",
+        "Finds matching users"
+      ],
+      "answer": 3,
+      "explain": "It queries subscriptions for thresholds the new price crossed and sends each user an email."
+    },
+    {
+      "id": "h41-84",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "Notification consumers work the same whether events come from CDC or dual writes.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Either way they read price-change events from Kafka and query matching subscriptions."
+    },
+    {
+      "id": "h41-85",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "Why is event volume manageable for 500M products?",
+      "options": [
+        "Kafka drops old events",
+        "Only hot items are tracked",
+        "Events are sampled",
+        "Most prices rarely change"
+      ],
+      "answer": 3,
+      "explain": "Only real price changes produce events, and most products don't change price often."
+    },
+    {
+      "id": "h41-86",
+      "topic": "Event-Driven",
+      "area": "Deep Dive: Notifying Subscribers",
+      "q": "A popular product drops in price. How are its subscribers found?",
+      "options": [
+        "A scan of all subscriptions",
+        "Wait for the next cron run",
+        "One query on thresholds",
+        "Ask each user"
+      ],
+      "answer": 2,
+      "explain": "One query returns that product's subscriptions with thresholds above the new price."
+    },
+    {
+      "id": "h41-87",
+      "topic": "Pre-Aggregation",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "Why does a plain Postgres price table struggle with 2-year charts?",
+      "options": [
+        "Heavy aggregation per request",
+        "It cannot store timestamps",
+        "Rows expire after a day",
+        "It needs a graph model"
+      ],
+      "answer": 0,
+      "explain": "Thousands of raw rows must be bucketed into daily or weekly averages on every request, too slow for 500 ms."
+    },
+    {
+      "id": "h41-88",
+      "topic": "Pre-Aggregation",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "What does the pre-aggregation job compute each night?",
+      "options": [
+        "A full Amazon crawl",
+        "User trust scores",
+        "Daily, weekly, monthly summaries",
+        "Daily email digests"
+      ],
+      "answer": 2,
+      "explain": "A batch job rolls raw prices into summaries at several granularities for fast chart reads.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-89",
+      "topic": "Pre-Aggregation",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "Which stats does each pre-aggregated bucket hold?",
+      "options": [
+        "Only the latest price",
+        "Subscriber counts",
+        "Page view totals",
+        "Avg, min, max, open, close"
+      ],
+      "answer": 3,
+      "explain": "Each period stores the average, minimum, maximum, opening and closing price."
+    },
+    {
+      "id": "h41-90",
+      "topic": "Pre-Aggregation",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "Which bucket size serves a 2-year chart from the summary table?",
+      "options": [
+        "Hourly",
+        "Raw points",
+        "Per minute",
+        "Monthly"
+      ],
+      "answer": 3,
+      "explain": "A 30-day chart reads daily rows and a 2-year chart reads monthly rows, so each returns only dozens."
+    },
+    {
+      "id": "h41-91",
+      "topic": "Pre-Aggregation",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "Which index fits the price_aggregations table?",
+      "options": [
+        "(product_id, granularity, date)",
+        "(granularity) alone",
+        "(user_id, date)",
+        "(price, date)"
+      ],
+      "answer": 0,
+      "explain": "Charts look up one product at one granularity over a date range, so that composite index matches."
+    },
+    {
+      "id": "h41-92",
+      "topic": "Pre-Aggregation",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "What is the main drawback of nightly pre-aggregation?",
+      "options": [
+        "Queries take minutes",
+        "Raw data is lost",
+        "Alerts stop working",
+        "Day-old charts"
+      ],
+      "answer": 3,
+      "explain": "Summaries are rebuilt once a day, so the newest prices show up late."
+    },
+    {
+      "id": "h41-93",
+      "topic": "Pre-Aggregation",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "A day of chart staleness is usually acceptable for a price tracker.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Users study long-term trends, not the live price, so day-old summaries are fine.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-94",
+      "topic": "Pre-Aggregation",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "Pre-aggregated summaries need no extra storage.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Precomputed rows add storage that grows linearly with products and time periods."
+    },
+    {
+      "id": "h41-95",
+      "topic": "TimescaleDB",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "What is TimescaleDB?",
+      "options": [
+        "A Postgres time-series extension",
+        "A graph database",
+        "An in-memory cache",
+        "A message queue"
+      ],
+      "answer": 0,
+      "explain": "It adds time-series features such as automatic partitioning and compression to PostgreSQL.",
+      "level": "easy"
+    },
+    {
+      "id": "h41-96",
+      "topic": "TimescaleDB",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "Why choose TimescaleDB over a separate analytics store here?",
+      "options": [
+        "It is a NoSQL store",
+        "It needs no indexes",
+        "It caches charts in memory",
+        "It stays within Postgres"
+      ],
+      "answer": 3,
+      "explain": "Postgres already holds the operational data, so we gain time-series speed with the same tools and interface."
+    },
+    {
+      "id": "h41-97",
+      "topic": "TimescaleDB",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "With TimescaleDB, how is a 6-month daily chart produced?",
+      "options": [
+        "Read from a nightly table",
+        "Built in the browser",
+        "Aggregated at query time",
+        "Copied from last week"
+      ],
+      "answer": 2,
+      "explain": "A time_bucket query averages raw prices per day on demand, with no precomputation."
+    },
+    {
+      "id": "h41-98",
+      "topic": "TimescaleDB",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "What makes TimescaleDB's aggregations fast?",
+      "options": [
+        "Auto partitioning, compression",
+        "Storing data in Redis",
+        "Skipping indexes",
+        "Sampling random rows"
+      ],
+      "answer": 0,
+      "explain": "It splits data into time chunks automatically and compresses it, so range aggregations stay quick."
+    },
+    {
+      "id": "h41-99",
+      "topic": "TimescaleDB",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "What does choosing TimescaleDB over ClickHouse give up?",
+      "options": [
+        "SQL support",
+        "Fresh charts",
+        "Some raw speed",
+        "Data compression"
+      ],
+      "answer": 2,
+      "explain": "ClickHouse could be even faster for analytics, but TimescaleDB is fast enough and keeps one Postgres stack."
+    },
+    {
+      "id": "h41-100",
+      "topic": "TimescaleDB",
+      "area": "Deep Dive: Fast Price Charts",
+      "q": "TimescaleDB lets users pick any range or granularity without new batch jobs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Buckets are computed on demand, so no precomputed table limits the choices."
+    }
+  ]
+}

@@ -1,0 +1,1670 @@
+{
+  "book": "hi",
+  "chapter": 42,
+  "title": "Instagram",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Create Posts",
+    "HLD: Follow Users",
+    "HLD: View the Feed",
+    "Deep Dive: Low-Latency Feed",
+    "Deep Dive: Media Uploads",
+    "Deep Dive: Media Delivery",
+    "Deep Dive: Scaling to 500M DAU"
+  ],
+  "questions": [
+    {
+      "id": "h42-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which of these is a core requirement for the Instagram design?",
+      "options": [
+        "Following users",
+        "Liking posts",
+        "Viewing stories",
+        "Live video"
+      ],
+      "answer": 0,
+      "explain": "The core is creating posts, following users and a chronological feed. Likes, comments, stories and live video are out of scope.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Stories and live video are part of the core Instagram design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Both are below the line, along with likes, comments and search.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which consistency stance fits Instagram posts and feeds?",
+      "options": [
+        "Strong on every read",
+        "Serializable writes",
+        "Eventual, ~2 min",
+        "Never stale"
+      ],
+      "answer": 2,
+      "explain": "Availability of photos and videos comes first; a new post may take up to about two minutes to appear."
+    },
+    {
+      "id": "h42-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What end-to-end latency target fits a feed request?",
+      "options": [
+        "Under 5 ms",
+        "Under 500 ms",
+        "Under 5 seconds",
+        "Under 1 minute"
+      ],
+      "answer": 1,
+      "explain": "Feed requests should return in under half a second, end to end."
+    },
+    {
+      "id": "h42-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "The design targets about 500M daily active users and 100M posts a day.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Asking about scale first matters: these numbers drive the feed and storage design."
+    },
+    {
+      "id": "h42-06",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "How are photo posts and video posts modeled?",
+      "options": [
+        "One Post entity for both",
+        "Separate Photo and Video",
+        "As Follow records",
+        "Inside the User entity"
+      ],
+      "answer": 0,
+      "explain": "A single Post entity references the media, whether it is a photo or a video, plus the caption and creator.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-07",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Where do the actual media bytes live?",
+      "options": [
+        "The Posts table",
+        "S3 blob store",
+        "The API Gateway",
+        "The Follow table"
+      ],
+      "answer": 1,
+      "explain": "The Media entity is the raw bytes, kept in S3; the post only stores a reference to them."
+    },
+    {
+      "id": "h42-08",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "What does the Follow entity capture?",
+      "options": [
+        "A mutual friendship",
+        "A user's profile",
+        "A post's caption",
+        "One-way link"
+      ],
+      "answer": 3,
+      "explain": "Follow links a follower to a followee in one direction only."
+    },
+    {
+      "id": "h42-09",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Where does the server get the follower's ID for POST /follows?",
+      "options": [
+        "The auth token",
+        "It is never needed",
+        "A cookie name",
+        "The server guesses it"
+      ],
+      "answer": 0,
+      "explain": "Reading it from the JWT or session is more secure and follows least privilege."
+    },
+    {
+      "id": "h42-10",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "How does GET /feed page through results?",
+      "options": [
+        "Cursor and limit",
+        "Page numbers only",
+        "One huge response",
+        "A new URL per post"
+      ],
+      "answer": 0,
+      "explain": "The client passes a cursor and page size; the response includes a next_cursor for the next page."
+    },
+    {
+      "id": "h42-11",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "Which component routes client requests to the right microservice?",
+      "options": [
+        "Blob store",
+        "Posts DB",
+        "Follow Service",
+        "API Gateway"
+      ],
+      "answer": 3,
+      "explain": "Every client request enters through the gateway, which forwards it to the right service.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-12",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "Besides routing, what can the API Gateway take care of?",
+      "options": [
+        "Auth, rate limits",
+        "Storing media bytes",
+        "Feed fan-out",
+        "Follower lookups"
+      ],
+      "answer": 0,
+      "explain": "Cross-cutting concerns like authentication, rate limiting and logging fit naturally at the gateway."
+    },
+    {
+      "id": "h42-13",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "In the first design, where does the Post Service save a post's caption?",
+      "options": [
+        "The blob store",
+        "The CDN",
+        "The Posts DB",
+        "The Follow table"
+      ],
+      "answer": 2,
+      "explain": "Metadata such as the caption goes to the Posts DB; the media bytes go to the blob store."
+    },
+    {
+      "id": "h42-14",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "What does the Posts DB keep about a post's media?",
+      "options": [
+        "The raw bytes",
+        "A link to the blob",
+        "Every video frame",
+        "A thumbnail only"
+      ],
+      "answer": 1,
+      "explain": "The row points at the file in the blob store rather than holding the bytes itself."
+    },
+    {
+      "id": "h42-15",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "What does POST /posts return to the client?",
+      "options": [
+        "The full feed",
+        "A follower list",
+        "A postId",
+        "The media bytes"
+      ],
+      "answer": 2,
+      "explain": "The client gets the new post's ID back and uses it later, for example during the media upload.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-16",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "In the first design, who writes the media bytes to the blob store?",
+      "options": [
+        "The Post Service",
+        "The client directly",
+        "The CDN",
+        "The API Gateway"
+      ],
+      "answer": 0,
+      "explain": "Before presigned URLs, the Post Service receives the media with the caption and saves the bytes to S3 itself."
+    },
+    {
+      "id": "h42-17",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "The first upload design assumes media is small enough for a single request.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "That simplification is dropped in the media deep dive, which adds presigned URLs and multipart uploads."
+    },
+    {
+      "id": "h42-18",
+      "topic": "Post Service",
+      "area": "HLD: Create Posts",
+      "q": "Media bytes should be stored in the Posts database next to the caption.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Bytes belong in a blob store like S3; the database keeps only metadata and a link."
+    },
+    {
+      "id": "h42-19",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "What is a downside of giving each service its own database?",
+      "options": [
+        "Tighter coupling",
+        "Higher infrastructure cost",
+        "Noisy-neighbor queries",
+        "Harder schema changes"
+      ],
+      "answer": 1,
+      "explain": "More databases mean more to run and pay for. The other three are downsides of a shared database."
+    },
+    {
+      "id": "h42-20",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "What does each POST /follows request write?",
+      "options": [
+        "A row per existing post",
+        "A copy of the profile",
+        "One row: follower, followed",
+        "Two rows, both ways"
+      ],
+      "answer": 2,
+      "explain": "The Followers table stores followerId and followedId, one row per follow.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-21",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "Why give follows their own service?",
+      "options": [
+        "Follows need GPUs",
+        "Different load",
+        "Posts can't use a gateway",
+        "It removes the database"
+      ],
+      "answer": 1,
+      "explain": "Following happens far less often than posting and viewing, so each service is tuned and scaled on its own."
+    },
+    {
+      "id": "h42-22",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "Two services writing to the same database is never acceptable.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Many large production systems do it; strict per-service data ownership is more academic than practical."
+    },
+    {
+      "id": "h42-23",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "What is a benefit of sharing one database across services?",
+      "options": [
+        "Easier transactions",
+        "Stronger isolation",
+        "Independent DB scaling",
+        "Per-service DB choice"
+      ],
+      "answer": 0,
+      "explain": "One database makes transactions and referential integrity across domains easier."
+    },
+    {
+      "id": "h42-24",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "What is a downside of a shared database?",
+      "options": [
+        "Noisy-neighbor queries",
+        "Needs distributed transactions",
+        "More databases to run",
+        "Higher infrastructure cost"
+      ],
+      "answer": 0,
+      "explain": "One service's heavy queries can slow down another; coupling and schema coordination also increase."
+    },
+    {
+      "id": "h42-25",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "With a separate database per service, what gets harder?",
+      "options": [
+        "Picking tech per service",
+        "Cross-service transactions",
+        "Scaling each DB alone",
+        "Isolating failures"
+      ],
+      "answer": 1,
+      "explain": "Operations spanning services need distributed transactions or eventual consistency instead of one local transaction."
+    },
+    {
+      "id": "h42-26",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "Which is a benefit of a separate database per service?",
+      "options": [
+        "Choose tech per service",
+        "Easier referential integrity",
+        "Simpler transactions",
+        "Fewer databases to run"
+      ],
+      "answer": 0,
+      "explain": "Isolation lets each service pick its own database technology and scale it independently."
+    },
+    {
+      "id": "h42-27",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "Many teams start with a shared database and split it later as needs arise.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Isolated data stores are usually an evolution driven by specific needs, not a day-one requirement."
+    },
+    {
+      "id": "h42-28",
+      "topic": "Follow Service",
+      "area": "HLD: Follow Users",
+      "q": "Schema changes are easier to coordinate when several services share a database.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "A shared schema means changes must be coordinated across every service that uses it."
+    },
+    {
+      "id": "h42-29",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "What is the first step of the simple feed read?",
+      "options": [
+        "Get your followees",
+        "Scan every post",
+        "Read a cached feed",
+        "Ask the CDN"
+      ],
+      "answer": 0,
+      "explain": "It queries the Follow table for the followed user IDs, then fetches each one's recent posts.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-30",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "After fetching each followee's recent posts, what does the simple feed do?",
+      "options": [
+        "Rank them by likes",
+        "Push them to a queue",
+        "Merge and sort by time",
+        "Store them in S3"
+      ],
+      "answer": 2,
+      "explain": "The posts are combined and sorted chronologically, then trimmed by cursor and limit."
+    },
+    {
+      "id": "h42-31",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "What is this build-the-feed-on-request approach called?",
+      "options": [
+        "Fan-out on write",
+        "Write-through caching",
+        "Change data capture",
+        "Fan-out on read"
+      ],
+      "answer": 3,
+      "explain": "All the gathering happens when the user asks for the feed.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-32",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "The simple feed can sort posts by timestamp or by a time-ordered postId.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Either gives chronological order, as long as postIds sort by creation time."
+    },
+    {
+      "id": "h42-33",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "Which database does the design pick for metadata?",
+      "options": [
+        "Neo4j",
+        "DynamoDB",
+        "Elasticsearch",
+        "Memcached"
+      ],
+      "answer": 1,
+      "explain": "Huge scale, few relationships and acceptable eventual consistency point to DynamoDB; Postgres works too if justified."
+    },
+    {
+      "id": "h42-34",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "A SQL database like PostgreSQL cannot handle Instagram's scale.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Instagram actually uses PostgreSQL for post metadata; the choice just needs a justification."
+    },
+    {
+      "id": "h42-35",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "What keys does the Follow table use?",
+      "options": [
+        "PK followedId, SK followerId",
+        "PK followerId, SK followedId",
+        "PK postId, SK userId",
+        "PK createdAt only"
+      ],
+      "answer": 1,
+      "explain": "Partitioning by follower fetches everyone a user follows in one query."
+    },
+    {
+      "id": "h42-36",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "What is the Post table's partition key?",
+      "options": [
+        "postId",
+        "caption",
+        "createdAt",
+        "userId"
+      ],
+      "answer": 3,
+      "explain": "Most queries fetch a given user's posts, so the table is partitioned by the author."
+    },
+    {
+      "id": "h42-37",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "Why make the Post sort key createdAt plus postId?",
+      "options": [
+        "Random data spread",
+        "Smaller items",
+        "Faster deletes",
+        "Time order, unique keys"
+      ],
+      "answer": 3,
+      "explain": "Sorting by creation time keeps posts chronological, and the postId keeps each key unique."
+    },
+    {
+      "id": "h42-38",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "Why add these keys and indexes to the tables?",
+      "options": [
+        "Save disk space",
+        "No full scans",
+        "Encrypt the data",
+        "Speed up writes"
+      ],
+      "answer": 1,
+      "explain": "Without them, each feed read would scan every follow row and every post row."
+    },
+    {
+      "id": "h42-39",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "Which user makes the simple feed read slowest?",
+      "options": [
+        "One with no followers",
+        "One who rarely posts",
+        "One following thousands",
+        "A brand-new account"
+      ],
+      "answer": 2,
+      "explain": "Each followed account means another Post query, so thousands of follows means thousands of queries."
+    },
+    {
+      "id": "h42-40",
+      "topic": "Feed Reads",
+      "area": "HLD: View the Feed",
+      "q": "At first, the Post Service builds the feed instead of a new dedicated service.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is a judgment call that trades system complexity against the cost of operations."
+    },
+    {
+      "id": "h42-41",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Why does fan-out on read break down at 500M DAU?",
+      "options": [
+        "Too few writes",
+        "Posts are too large",
+        "The CDN is slow",
+        "Too many reads"
+      ],
+      "answer": 3,
+      "explain": "Every refresh triggers a query per followed account, a load that explodes across hundreds of millions of users.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-42",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "A user follows 1,000 accounts. At minimum, how many DynamoDB batch reads does the feed need?",
+      "options": [
+        "1",
+        "100",
+        "1,000",
+        "10"
+      ],
+      "answer": 3,
+      "explain": "A batch read holds at most 100 items, so 1,000 lookups need at least 10 batches."
+    },
+    {
+      "id": "h42-43",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "What limits a single DynamoDB batch read?",
+      "options": [
+        "10 items or 1 MB",
+        "1,000 items or 1 GB",
+        "100 items or 16 MB",
+        "There is no limit"
+      ],
+      "answer": 2,
+      "explain": "Each batch is capped at 100 items and 16 MB of data."
+    },
+    {
+      "id": "h42-44",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Two users follow mostly the same accounts. What does fan-out on read waste?",
+      "options": [
+        "Storage space",
+        "Repeated work",
+        "Write capacity",
+        "CDN space"
+      ],
+      "answer": 1,
+      "explain": "Both requests re-query the same posts; popular posts may be fetched millions of times."
+    },
+    {
+      "id": "h42-45",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Why is fan-out-on-read latency unpredictable?",
+      "options": [
+        "Follow count varies",
+        "Network jitter alone",
+        "Random hashing",
+        "CDN evictions"
+      ],
+      "answer": 0,
+      "explain": "How many accounts you follow, and how active they are, sets how much work each request does."
+    },
+    {
+      "id": "h42-46",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "500M users each refresh their feed 5 times a day. How many feed builds is that daily?",
+      "options": [
+        "2.5 billion",
+        "250 million",
+        "25 billion",
+        "2.5 million"
+      ],
+      "answer": 0,
+      "explain": "500M x 5 = 2.5 billion feed generations a day, with peaks well over 100k per second."
+    },
+    {
+      "id": "h42-47",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Fan-out on read puts the heavy work exactly when users are waiting.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The work is postponed to read time, which is when users expect an instant result."
+    },
+    {
+      "id": "h42-48",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "What does the simple caching fix add?",
+      "options": [
+        "A second region",
+        "A Kafka topic",
+        "A search index",
+        "A Redis cache"
+      ],
+      "answer": 3,
+      "explain": "Check Redis for recent posts first; on a miss, query the database and fill the cache.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-49",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Which key fits the simple feed-page cache?",
+      "options": [
+        "post:{caption}",
+        "user:{email}",
+        "feed:{user_id}:{cursor}",
+        "media:{size}"
+      ],
+      "answer": 2,
+      "explain": "Keying by user and cursor stores one page of the feed, as a list of postIds."
+    },
+    {
+      "id": "h42-50",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Why is simple caching rated a bad solution?",
+      "options": [
+        "Redis can't hold lists",
+        "It breaks pagination",
+        "Fan-out reads remain",
+        "It requires a CDN"
+      ],
+      "answer": 2,
+      "explain": "The cache must be huge to hit often, and misses still gather posts from every followed account."
+    },
+    {
+      "id": "h42-51",
+      "topic": "Fan-out on Read",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Adding a feed cache fixes the root cause of fan-out on read.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It treats the symptom; the expensive per-request aggregation is still there."
+    },
+    {
+      "id": "h42-52",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Which Redis key holds a user's precomputed feed?",
+      "options": [
+        "post:{post_id}",
+        "feed:{user_id}",
+        "feed:{post_id}",
+        "user:{email}"
+      ],
+      "answer": 1,
+      "explain": "Each user has one sorted set, feed:{user_id}, holding postIds from the accounts they follow."
+    },
+    {
+      "id": "h42-53",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Which index lets fan-out find a poster's followers fast?",
+      "options": [
+        "GSI with PK followedId",
+        "Table PK followerId",
+        "GSI on caption",
+        "GSI on createdAt"
+      ],
+      "answer": 0,
+      "explain": "A GSI keyed by followedId, sorted by followerId, lists everyone who follows the poster."
+    },
+    {
+      "id": "h42-54",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Which Redis type stores each precomputed feed?",
+      "options": [
+        "Sorted set (ZSET)",
+        "Plain string",
+        "HyperLogLog",
+        "Pub/sub channel"
+      ],
+      "answer": 0,
+      "explain": "A ZSET per user keeps postIds ordered by score, so the newest N come back in one call.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-55",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "In each feed's sorted set, what are the members and scores?",
+      "options": [
+        "Captions scored by likes",
+        "Followers scored by age",
+        "postIds scored by time",
+        "Media scored by size"
+      ],
+      "answer": 2,
+      "explain": "Members are postIds; scores are timestamps, or the postIds themselves if they sort by time."
+    },
+    {
+      "id": "h42-56",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Which component writes a new postId into followers' feeds?",
+      "options": [
+        "The client app",
+        "Fan-out service",
+        "The CDN",
+        "The API Gateway"
+      ],
+      "answer": 1,
+      "explain": "A dedicated worker reads the post from a queue, looks up followers and updates each feed in Redis."
+    },
+    {
+      "id": "h42-57",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Why put a new postId on a queue after saving the post?",
+      "options": [
+        "To encrypt it",
+        "To resize the media",
+        "Fan-out runs async",
+        "To block the poster"
+      ],
+      "answer": 2,
+      "explain": "Updating many feeds takes time, so it happens in the background instead of in the post request."
+    },
+    {
+      "id": "h42-58",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "With precomputed feeds, getting a user's feed postIds is one fast Redis read.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The top N entries of the sorted set come back in a single call, then the posts are hydrated."
+    },
+    {
+      "id": "h42-59",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "What does hydrating the feed mean?",
+      "options": [
+        "Warming the CDN",
+        "Compressing images",
+        "Deleting old feeds",
+        "Fetching post details by ID"
+      ],
+      "answer": 3,
+      "explain": "The feed holds only postIds, so their metadata must be looked up before returning posts."
+    },
+    {
+      "id": "h42-60",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "What is the downside of copying full post metadata into feeds?",
+      "options": [
+        "Extra DB query per read",
+        "No time ordering",
+        "More memory, stale copies",
+        "It breaks the ZSET"
+      ],
+      "answer": 2,
+      "explain": "Faster reads, but far more memory and harder consistency when a post changes."
+    },
+    {
+      "id": "h42-61",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "What is the downside of hydrating every postId from DynamoDB?",
+      "options": [
+        "Stale captions",
+        "Huge Redis memory",
+        "An extra query per read",
+        "Lost posts"
+      ],
+      "answer": 2,
+      "explain": "It is simple, but every feed request pays for an additional database lookup."
+    },
+    {
+      "id": "h42-62",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Which hydration option is recommended?",
+      "options": [
+        "Always query DynamoDB",
+        "Post cache, batch the misses",
+        "Copy metadata into every feed",
+        "Client fetches each post"
+      ],
+      "answer": 1,
+      "explain": "Try a short-lived Redis post cache first, batch-fetch misses from DynamoDB, then refill the cache."
+    },
+    {
+      "id": "h42-63",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "On a post-cache miss, how is the metadata fetched?",
+      "options": [
+        "A full table scan",
+        "From the CDN",
+        "BatchGetItem",
+        "From the client"
+      ],
+      "answer": 2,
+      "explain": "Misses are grouped into one batch read, then written back to the post cache."
+    },
+    {
+      "id": "h42-64",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "A user edits a caption. What happens to the post metadata cache?",
+      "options": [
+        "All feeds are rebuilt",
+        "Nothing until a restart",
+        "Captions can't change",
+        "Invalidate that entry"
+      ],
+      "answer": 3,
+      "explain": "Dropping the one cached post means the next feed request loads the new caption."
+    },
+    {
+      "id": "h42-65",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "The post metadata cache keeps entries forever, with no TTL.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is short-lived; the TTL is tuned to memory limits and how fresh data must be."
+    },
+    {
+      "id": "h42-66",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "What is the main cost of fan-out on write?",
+      "options": [
+        "Read amplification",
+        "Slow feed reads",
+        "Write amplification",
+        "Lost follows"
+      ],
+      "answer": 2,
+      "explain": "One post becomes a write to every follower's feed, worst for accounts with millions of followers.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-67",
+      "topic": "Fan-out on Write",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Fan-out on write trades lower read cost for what?",
+      "options": [
+        "Lower availability",
+        "Slower uploads",
+        "Less caching",
+        "Write work and storage"
+      ],
+      "answer": 3,
+      "explain": "Reads get cheap, but posting does more work and every follower keeps a stored feed."
+    },
+    {
+      "id": "h42-68",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "In the hybrid model, a user follows no celebrities. How is their feed read?",
+      "options": [
+        "Full fan-out on read",
+        "Posts table only",
+        "Just their Redis feed",
+        "A CDN-cached page"
+      ],
+      "answer": 2,
+      "explain": "With no celebrities to merge in, their whole feed is already precomputed in Redis."
+    },
+    {
+      "id": "h42-69",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "In the hybrid model, what decides if a poster's posts are fanned out?",
+      "options": [
+        "Their follower count",
+        "Their caption length",
+        "Their account age",
+        "Their region"
+      ],
+      "answer": 0,
+      "explain": "Accounts under a follower threshold (say 100k) get fan-out on write; bigger ones don't."
+    },
+    {
+      "id": "h42-70",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "A celebrity posts in the hybrid model. What happens?",
+      "options": [
+        "Fanned out to everyone",
+        "Queued for fan-out later",
+        "Cached on each client",
+        "Saved to Posts only"
+      ],
+      "answer": 3,
+      "explain": "The post is stored, but no async feed update is triggered for their followers."
+    },
+    {
+      "id": "h42-71",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "How is a hybrid feed assembled at read time?",
+      "options": [
+        "Only the Redis feed",
+        "Redis + celeb posts",
+        "Only the Posts table",
+        "A CDN-cached page"
+      ],
+      "answer": 1,
+      "explain": "Read the precomputed feed, query recent posts from followed celebrities, then merge by time."
+    },
+    {
+      "id": "h42-72",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "How can a team handle uneven feed latency in the hybrid model?",
+      "options": [
+        "Drop the latency target",
+        "Serve feeds from S3",
+        "Remove the Redis feed",
+        "SLAs per user segment"
+      ],
+      "answer": 3,
+      "explain": "Users following many celebrities get slower feeds, so teams set separate SLAs per segment (and cache celebrity posts)."
+    },
+    {
+      "id": "h42-73",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Who gets slower feeds in the hybrid model?",
+      "options": [
+        "Users following few people",
+        "Brand-new users",
+        "Users following many celebs",
+        "The celebrities themselves"
+      ],
+      "answer": 2,
+      "explain": "Each followed celebrity adds a read-time query, so their feeds take longer to build."
+    },
+    {
+      "id": "h42-74",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "What can soften slow celebrity merges?",
+      "options": [
+        "Dropping celebrity posts",
+        "More fan-out writes",
+        "Caching celebrity posts",
+        "Bigger media files"
+      ],
+      "answer": 2,
+      "explain": "Extra caching for celebrity posts, plus per-segment SLAs, keeps those feeds fast."
+    },
+    {
+      "id": "h42-75",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "The hybrid model means running and monitoring two feed paths.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Precomputed Redis feeds and real-time celebrity queries both need care, which adds operational work."
+    },
+    {
+      "id": "h42-76",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Precomputed feeds make read latency grow with how many accounts a user follows.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Reads become one sorted-set lookup plus hydration; only followed celebrities add read-time work."
+    },
+    {
+      "id": "h42-77",
+      "topic": "Hybrid Feed",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Fan-out on write is an example of which pattern?",
+      "options": [
+        "Long-running tasks",
+        "Dealing with contention",
+        "Real-time updates",
+        "Multi-step processes"
+      ],
+      "answer": 0,
+      "explain": "Updating every follower's feed takes a while, so it runs asynchronously as a background job."
+    },
+    {
+      "id": "h42-78",
+      "topic": "Redis Durability",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Asked what happens if the Redis feed store dies, what is a strong answer?",
+      "options": [
+        "Redis never fails",
+        "AOF + Sentinel",
+        "Rebuild from the CDN",
+        "Switch to Memcached"
+      ],
+      "answer": 1,
+      "explain": "Persistence recovers data after a crash, and Sentinel fails over to a replica automatically."
+    },
+    {
+      "id": "h42-79",
+      "topic": "Redis Durability",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "What does Redis Sentinel provide?",
+      "options": [
+        "Sharding across nodes",
+        "Automatic failover",
+        "Disk snapshots",
+        "Query caching"
+      ],
+      "answer": 1,
+      "explain": "Sentinel watches the primary and promotes a replica if it fails, keeping Redis available."
+    },
+    {
+      "id": "h42-80",
+      "topic": "Redis Durability",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Which Redis options let feed data survive a restart?",
+      "options": [
+        "Sentinel alone",
+        "Longer TTLs",
+        "Redis pub/sub",
+        "AOF or RDB"
+      ],
+      "answer": 3,
+      "explain": "Append-only files and point-in-time snapshots write data to disk so it can be reloaded."
+    },
+    {
+      "id": "h42-81",
+      "topic": "Redis Durability",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Without persistence, a Redis crash can wipe out all cached feeds.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "In-memory data is lost on failure unless AOF or RDB persistence is configured."
+    },
+    {
+      "id": "h42-82",
+      "topic": "Redis Durability",
+      "area": "Deep Dive: Low-Latency Feed",
+      "q": "Which Redis setup spreads feed data across many nodes?",
+      "options": [
+        "Redis Sentinel",
+        "RDB snapshots",
+        "A single large node",
+        "Redis Cluster"
+      ],
+      "answer": 3,
+      "explain": "Cluster shards keys across nodes; Sentinel is about failover and RDB about persistence."
+    },
+    {
+      "id": "h42-83",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "Large media raises which two challenges?",
+      "options": [
+        "Search and ranking",
+        "Upload and viewing",
+        "Likes and comments",
+        "Login and billing"
+      ],
+      "answer": 1,
+      "explain": "Getting big files in efficiently and showing them quickly are the two problems to solve.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-84",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "Why can't a 4 GB video go up in one HTTP request?",
+      "options": [
+        "S3 rejects videos",
+        "Requests cap below ~2 GB",
+        "Videos need frame splits",
+        "HTTP forbids video"
+      ],
+      "answer": 1,
+      "explain": "A single request usually tops out under 2 GB, so a 4 GB file needs several chunks."
+    },
+    {
+      "id": "h42-85",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "What does POST /posts return now, besides a postId?",
+      "options": [
+        "Presigned URL",
+        "A CDN link",
+        "A feed cursor",
+        "A transcoded file"
+      ],
+      "answer": 0,
+      "explain": "The URL lets the client upload the media for that post directly to S3.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-86",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "Why upload media through a presigned URL?",
+      "options": [
+        "Bytes skip our servers",
+        "It compresses media",
+        "It skips authentication",
+        "It caches on the CDN"
+      ],
+      "answer": 0,
+      "explain": "The client sends data straight to S3, so our services never carry gigabytes of video."
+    },
+    {
+      "id": "h42-87",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "A presigned upload URL stays valid forever.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It expires after a limited time, for example an hour."
+    },
+    {
+      "id": "h42-88",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "Which S3 feature uploads a large file in chunks?",
+      "options": [
+        "Versioning",
+        "Glacier",
+        "Multipart upload",
+        "Object Lock"
+      ],
+      "answer": 2,
+      "explain": "The multipart API sends parts separately; a failed part can be retried alone.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-89",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "After a multipart upload, who joins the chunks into one file?",
+      "options": [
+        "The client",
+        "S3",
+        "The Post Service",
+        "The CDN"
+      ],
+      "answer": 1,
+      "explain": "S3 reassembles the parts and stores the final object."
+    },
+    {
+      "id": "h42-90",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "What media status does a new post start with?",
+      "options": [
+        "Pending",
+        "Complete",
+        "Failed",
+        "Archived"
+      ],
+      "answer": 0,
+      "explain": "The post is created before the upload finishes, so its media status begins as pending."
+    },
+    {
+      "id": "h42-91",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "When the upload finishes, what changes on the post?",
+      "options": [
+        "Caption and author",
+        "Follower count",
+        "S3 key and status",
+        "Feed scores"
+      ],
+      "answer": 2,
+      "explain": "The post gets the S3 object key and its media status becomes complete."
+    },
+    {
+      "id": "h42-92",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "In the client-driven option, how is upload completion reported?",
+      "options": [
+        "Client PATCH",
+        "An S3 event fires",
+        "A nightly job checks",
+        "The CDN notices"
+      ],
+      "answer": 0,
+      "explain": "Once the multipart upload ends, the client updates the post metadata itself."
+    },
+    {
+      "id": "h42-93",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "What triggers the metadata update in the server-driven option?",
+      "options": [
+        "An S3 event",
+        "A client PATCH",
+        "A user refresh",
+        "An hourly cron job"
+      ],
+      "answer": 0,
+      "explain": "S3 events start a Lambda or background job that updates the post."
+    },
+    {
+      "id": "h42-94",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "Why do most systems choose server-driven completion?",
+      "options": [
+        "It is simpler",
+        "Backend controls it",
+        "It avoids S3",
+        "It is faster to build"
+      ],
+      "answer": 1,
+      "explain": "The backend keeps control of metadata updates, giving better consistency despite more complexity."
+    },
+    {
+      "id": "h42-95",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "Client-driven completion is simpler but less reliable than server-driven.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is easy to build, but the system depends on every client reporting completion correctly."
+    },
+    {
+      "id": "h42-96",
+      "topic": "Uploads",
+      "area": "Deep Dive: Media Uploads",
+      "q": "Large uploads should stream through the Post Service on their way to S3.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Presigned URLs let clients upload straight to S3, keeping huge payloads off our servers."
+    },
+    {
+      "id": "h42-97",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "What is the main problem with serving media straight from S3 worldwide?",
+      "options": [
+        "S3 loses files",
+        "S3 can't store video",
+        "Captions break",
+        "High latency far away"
+      ],
+      "answer": 3,
+      "explain": "Users far from the bucket's region can wait seconds for each image.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-98",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "Serving media straight from S3 is fine for a small app.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It is simple and works at small scale; it falls short for a global app."
+    },
+    {
+      "id": "h42-99",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "Besides latency, what else is wrong with direct S3 serving?",
+      "options": [
+        "It forbids images",
+        "It needs WebSockets",
+        "Costly, with no caching",
+        "It breaks uploads"
+      ],
+      "answer": 2,
+      "explain": "Every view hits S3, which gets expensive, and everyone gets the same full-size file."
+    },
+    {
+      "id": "h42-100",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "A user in Singapore loads a photo stored in us-east-1. What cuts the delay?",
+      "options": [
+        "A bigger S3 bucket",
+        "More Post Service hosts",
+        "A Redis feed",
+        "A CDN edge cache"
+      ],
+      "answer": 3,
+      "explain": "A CDN like CloudFront serves the file from an edge location near the user.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-101",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "On a CDN cache miss, what happens?",
+      "options": [
+        "The user gets an error",
+        "The client re-uploads",
+        "Redis serves the image",
+        "Edge fetches from S3"
+      ],
+      "answer": 3,
+      "explain": "The edge pulls the file from the S3 origin and caches it for later requests."
+    },
+    {
+      "id": "h42-102",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "Why can images get long edge TTLs, like 24 hours?",
+      "options": [
+        "They are tiny",
+        "They rarely change",
+        "Users never reload",
+        "S3 is slow"
+      ],
+      "answer": 1,
+      "explain": "Once uploaded, an image almost never changes, so caching it long is safe."
+    },
+    {
+      "id": "h42-103",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "What weakness remains with a plain CDN?",
+      "options": [
+        "Same file for all",
+        "No global reach",
+        "No caching at all",
+        "Uploads fail"
+      ],
+      "answer": 0,
+      "explain": "A phone on a slow network gets the same large image as a fast desktop."
+    },
+    {
+      "id": "h42-104",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "With a plain CDN, why can popular media still cause origin fetches?",
+      "options": [
+        "Uploads clear the cache",
+        "CDNs skip images",
+        "Redis failover",
+        "Cache size evictions"
+      ],
+      "answer": 3,
+      "explain": "Edge caches are limited in size and offer little control, so even popular files can be evicted and refetched from S3."
+    },
+    {
+      "id": "h42-105",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "What does dynamic media optimization create at upload?",
+      "options": [
+        "Variants per device",
+        "Thumbnails only",
+        "Encrypted copies",
+        "Extra S3 buckets"
+      ],
+      "answer": 0,
+      "explain": "A processing service makes several resolutions and formats so each device gets a fitting version."
+    },
+    {
+      "id": "h42-106",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "Which image format might be sent to browsers that support it?",
+      "options": [
+        "BMP",
+        "TIFF",
+        "RAW",
+        "WebP"
+      ],
+      "answer": 3,
+      "explain": "Serving WebP where supported shrinks images without visible loss."
+    },
+    {
+      "id": "h42-107",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "How does video playback adapt to a slow network?",
+      "options": [
+        "Adaptive streaming",
+        "One high-res file",
+        "Audio-only mode",
+        "Emailing the file"
+      ],
+      "answer": 0,
+      "explain": "Several quality levels are encoded, and the player switches between them as bandwidth changes."
+    },
+    {
+      "id": "h42-108",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "A video is about to go viral in Brazil. What proactive step helps?",
+      "options": [
+        "Purge the CDN",
+        "Move the S3 bucket",
+        "Pause fan-out",
+        "Warm caches there"
+      ],
+      "answer": 3,
+      "explain": "Pre-loading edge caches in that region avoids a flood of origin fetches."
+    },
+    {
+      "id": "h42-109",
+      "topic": "Media Delivery",
+      "area": "Deep Dive: Media Delivery",
+      "q": "What is a cost of dynamic media optimization?",
+      "options": [
+        "Slower feed reads",
+        "No CDN needed",
+        "Less caching",
+        "More variants to store"
+      ],
+      "answer": 3,
+      "explain": "Each file has several versions, raising storage cost, and processing adds upload latency."
+    },
+    {
+      "id": "h42-110",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "100M posts a day at about 2 MB each is how much media per day?",
+      "options": [
+        "About 200 GB",
+        "About 200 TB",
+        "About 2 PB",
+        "About 20 TB"
+      ],
+      "answer": 1,
+      "explain": "100M x 2 MB = 200 TB of new media every day."
+    },
+    {
+      "id": "h42-111",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "At about 200 TB a day, how much media piles up over 10 years?",
+      "options": [
+        "About 7.5 PB",
+        "About 750 PB",
+        "About 75 PB",
+        "About 7,500 PB"
+      ],
+      "answer": 1,
+      "explain": "200 TB x 3,650 days is roughly 730 PB, about three quarters of an exabyte."
+    },
+    {
+      "id": "h42-112",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "At about 1 KB of metadata per post, how much is added per day?",
+      "options": [
+        "About 100 TB",
+        "About 1 GB",
+        "About 100 GB",
+        "About 10 TB"
+      ],
+      "answer": 2,
+      "explain": "100M posts x 1 KB = 100 GB of new metadata a day."
+    },
+    {
+      "id": "h42-113",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "Where can media nobody has viewed in years move to save money?",
+      "options": [
+        "Glacier",
+        "Redis",
+        "The CDN",
+        "DynamoDB"
+      ],
+      "answer": 0,
+      "explain": "Cold archive storage costs far less than standard S3 for files rarely read.",
+      "level": "easy"
+    },
+    {
+      "id": "h42-114",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "What is the general rule for rarely accessed data?",
+      "options": [
+        "Replicate it more",
+        "Cache it at the edge",
+        "Move it down a tier",
+        "Delete it at once"
+      ],
+      "answer": 2,
+      "explain": "Warmer storage costs more, so cold data can drop to a cheaper, slower tier."
+    },
+    {
+      "id": "h42-115",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "Rarely accessed post metadata can move from DynamoDB to S3 to cut cost.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The same tiering idea applies to metadata when database cost becomes a concern."
+    },
+    {
+      "id": "h42-116",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "How do the microservices absorb growing traffic?",
+      "options": [
+        "One bigger server",
+        "More Redis keys",
+        "Longer CDN TTLs",
+        "Autoscale horizontally"
+      ],
+      "answer": 3,
+      "explain": "Cloud providers add or remove service hosts automatically as load changes."
+    },
+    {
+      "id": "h42-117",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "What usually triggers autoscaling?",
+      "options": [
+        "Caption counts",
+        "Time of day only",
+        "Manual tickets",
+        "CPU or memory"
+      ],
+      "answer": 3,
+      "explain": "Scaling rules fire when CPU or memory use crosses a set level."
+    },
+    {
+      "id": "h42-118",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "Each horizontally scaled group of service hosts sits behind a load balancer.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A load balancer spreads requests across the hosts in each group."
+    },
+    {
+      "id": "h42-119",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "Which choice is the cornerstone of feed scalability?",
+      "options": [
+        "Direct S3 serving",
+        "Hybrid feeds",
+        "A single SQL node",
+        "Client-side merging"
+      ],
+      "answer": 1,
+      "explain": "Precomputing most feeds slashes read load, with celebrity posts merged at read time."
+    },
+    {
+      "id": "h42-120",
+      "topic": "Scale & Storage",
+      "area": "Deep Dive: Scaling to 500M DAU",
+      "q": "Besides reliability, what do chunked uploads make possible?",
+      "options": [
+        "Smaller captions",
+        "Free storage",
+        "Parallel parts",
+        "Skipping S3"
+      ],
+      "answer": 2,
+      "explain": "Parts can upload at the same time, which speeds up large files."
+    }
+  ]
+}

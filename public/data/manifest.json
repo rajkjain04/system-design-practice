@@ -380,6 +380,13 @@
           "file": "hi-ch41.json",
           "count": 100,
           "hash": "065146a2"
+        },
+        {
+          "chapter": 42,
+          "title": "Instagram",
+          "file": "hi-ch42.json",
+          "count": 120,
+          "hash": "fe5bfc3f"
         }
       ],
       "sections": [
@@ -500,7 +507,8 @@
               "chapters": [
                 31,
                 40,
-                41
+                41,
+                42
               ]
             }
           ]

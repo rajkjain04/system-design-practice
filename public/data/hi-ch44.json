@@ -1,0 +1,1664 @@
+{
+  "book": "hi",
+  "chapter": 44,
+  "title": "Dropbox",
+  "areas": [
+    "Requirements",
+    "Core Entities & API",
+    "HLD: Upload Files",
+    "HLD: Download Files",
+    "HLD: Share Files",
+    "HLD: Sync Across Devices",
+    "Deep Dive: Large Files",
+    "Deep Dive: Fast Uploads & Sync",
+    "Deep Dive: File Security"
+  ],
+  "questions": [
+    {
+      "id": "h44-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which of these is a core Dropbox requirement?",
+      "options": [
+        "Edit files in the browser",
+        "Automatic sync across devices",
+        "Preview without downloading",
+        "Per-user storage limits"
+      ],
+      "answer": 1,
+      "explain": "Upload, download, share and automatic sync are core. Editing, previews and storage limits are out of scope.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "File versioning is part of the core Dropbox design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Versioning is below the line, along with per-user storage limits and virus scanning.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "What is the largest file size the design must handle?",
+      "options": [
+        "50 MB",
+        "50 GB",
+        "500 MB",
+        "50 TB"
+      ],
+      "answer": 1,
+      "explain": "Files up to 50 GB are what force chunked, resumable uploads in the large-file deep dive."
+    },
+    {
+      "id": "h44-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Besides sharing files, what must the sharing feature let users do?",
+      "options": [
+        "Co-edit files in real time",
+        "Set storage quotas",
+        "See files shared with them",
+        "Scan files for malware"
+      ],
+      "answer": 2,
+      "explain": "Users share files and also view everything others have shared with them, which shapes the sharing data model."
+    },
+    {
+      "id": "h44-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "A stock trading app is a case where consistency should beat availability.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Every trade must see the latest state. Dropbox can tolerate a few seconds of staleness, so it favors availability."
+    },
+    {
+      "id": "h44-06",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "Which core entity holds the raw file bytes?",
+      "options": [
+        "File",
+        "FileMetadata",
+        "User",
+        "SharedFiles"
+      ],
+      "answer": 0,
+      "explain": "File is the raw data users upload and download; FileMetadata holds the name, size, MIME type and uploader.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-07",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "What does each ChangeEvent from GET /files/changes contain?",
+      "options": [
+        "The full file bytes",
+        "ID, type, new metadata",
+        "Only a timestamp",
+        "A presigned URL"
+      ],
+      "answer": 1,
+      "explain": "Each event names the file, says whether it was created, updated or deleted, and carries its new metadata."
+    },
+    {
+      "id": "h44-08",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "How should you build up the high-level design for a product question?",
+      "options": [
+        "Start with deep dives",
+        "Database schema first",
+        "One requirement at a time",
+        "Draw every component at once"
+      ],
+      "answer": 2,
+      "explain": "Walk through the functional requirements in order; the non-functional ones then guide the deep dives."
+    },
+    {
+      "id": "h44-09",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "The simple upload and download APIs stay the same through the whole design.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Both evolve into presigned URL flows, so say up front that you may revisit the first APIs."
+    },
+    {
+      "id": "h44-10",
+      "topic": "Entities & API",
+      "area": "Core Entities & API",
+      "q": "After reading the user from the session token, what must the server still check?",
+      "options": [
+        "The file's MIME type",
+        "The client's clock",
+        "The nearest CDN edge",
+        "Their access to the file"
+      ],
+      "answer": 3,
+      "explain": "The token says who is asking; the server must also confirm that user may access the requested file."
+    },
+    {
+      "id": "h44-11",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "Where should the raw file bytes live?",
+      "options": [
+        "The metadata database",
+        "The API Gateway",
+        "Blob storage like S3",
+        "A Redis cache"
+      ],
+      "answer": 2,
+      "explain": "Blob storage scales almost without limit and survives server failures; the database keeps only metadata.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-12",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "PostgreSQL would work about as well as DynamoDB for file metadata.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "DynamoDB is a solid pick, but don't get stuck on it: a SQL database fits this metadata just as well."
+    },
+    {
+      "id": "h44-13",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "Why is saving uploads on one server's disk a bad design?",
+      "options": [
+        "Won't scale, not reliable",
+        "Uploads need presigned URLs",
+        "Metadata can't be indexed",
+        "Disks can't hold big files"
+      ],
+      "answer": 0,
+      "explain": "Storage runs out as files pile up, and if that server dies every file becomes unreachable."
+    },
+    {
+      "id": "h44-14",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "When the backend relays uploads to S3, what is wasted?",
+      "options": [
+        "A second metadata row",
+        "A second encryption",
+        "A second upload of the file",
+        "A second CDN copy"
+      ],
+      "answer": 2,
+      "explain": "Bytes travel client to server, then server to S3; uploading straight to S3 cuts the extra hop."
+    },
+    {
+      "id": "h44-15",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "What lets a client upload straight to S3 without sending bytes through the backend?",
+      "options": [
+        "A WebSocket",
+        "A presigned URL",
+        "A CDN edge",
+        "A database trigger"
+      ],
+      "answer": 1,
+      "explain": "The backend signs a URL that grants permission to write one S3 location for a limited time.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-16",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "In the direct upload flow, when is the file's metadata first saved?",
+      "options": [
+        "Only after upload finishes",
+        "On the first download",
+        "After the CDN caches it",
+        "When the URL is requested"
+      ],
+      "answer": 3,
+      "explain": "The backend saves metadata with status 'uploading' while it creates the presigned URL."
+    },
+    {
+      "id": "h44-17",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "How does the backend learn that a direct S3 upload finished?",
+      "options": [
+        "A CDN cache miss",
+        "Polling the client",
+        "A nightly bucket scan",
+        "An S3 event notification"
+      ],
+      "answer": 3,
+      "explain": "S3 notifies the backend, which flips the file's status from 'uploading' to 'uploaded'."
+    },
+    {
+      "id": "h44-18",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "Generating a presigned URL requires a network call to S3.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The File Service signs the URL locally with its AWS credentials; S3 isn't contacted."
+    },
+    {
+      "id": "h44-19",
+      "topic": "Uploads",
+      "area": "HLD: Upload Files",
+      "q": "What kind of component is the File Service?",
+      "options": [
+        "A data proxy",
+        "A blob store",
+        "A control plane",
+        "A CDN edge"
+      ],
+      "answer": 2,
+      "explain": "It stores metadata and signs URLs; the bytes flow directly between clients and S3 or the CDN."
+    },
+    {
+      "id": "h44-20",
+      "topic": "Downloads",
+      "area": "HLD: Download Files",
+      "q": "Why is downloading through the File Server rated bad?",
+      "options": [
+        "File moves twice",
+        "Links expire too fast",
+        "Metadata isn't stored",
+        "S3 can't serve reads"
+      ],
+      "answer": 0,
+      "explain": "Bytes go from S3 to the server, then from the server to the client, which is slow and expensive."
+    },
+    {
+      "id": "h44-21",
+      "topic": "Downloads",
+      "area": "HLD: Download Files",
+      "q": "What does GET /files/{fileId}/presigned-url return?",
+      "options": [
+        "The file bytes",
+        "A list of changes",
+        "A short-lived link",
+        "The file's share list"
+      ],
+      "answer": 2,
+      "explain": "The client uses that time-limited URL to fetch the file directly from blob storage.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-22",
+      "topic": "Downloads",
+      "area": "HLD: Download Files",
+      "q": "What is the main drawback of serving downloads straight from S3?",
+      "options": [
+        "Files download twice",
+        "No access control",
+        "Slow for far users",
+        "Uploads slow down"
+      ],
+      "answer": 2,
+      "explain": "The bucket sits in one region, so distant users get slow downloads; a CDN moves copies closer."
+    },
+    {
+      "id": "h44-23",
+      "topic": "Downloads",
+      "area": "HLD: Download Files",
+      "q": "On a CDN cache miss, where does the CDN fetch the file from?",
+      "options": [
+        "The client",
+        "The metadata DB",
+        "The File Service",
+        "S3"
+      ],
+      "answer": 3,
+      "explain": "The first request pulls the file from S3 and caches it at the edge; later requests are served from the edge."
+    },
+    {
+      "id": "h44-24",
+      "topic": "Downloads",
+      "area": "HLD: Download Files",
+      "q": "What is the main downside of serving files through a CDN?",
+      "options": [
+        "Higher latency",
+        "Cost",
+        "No access control",
+        "One region only"
+      ],
+      "answer": 1,
+      "explain": "CDNs are relatively expensive, so cache selectively instead of caching everything.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-25",
+      "topic": "Downloads",
+      "area": "HLD: Download Files",
+      "q": "What controls how long the CDN keeps a cached file?",
+      "options": [
+        "Cache-Control header",
+        "Presigned URL expiry",
+        "The sharelist",
+        "An S3 notification"
+      ],
+      "answer": 0,
+      "explain": "A Cache-Control header sets how long the edge may keep the file."
+    },
+    {
+      "id": "h44-26",
+      "topic": "Downloads",
+      "area": "HLD: Download Files",
+      "q": "A file is updated. What stops the CDN from serving the old copy?",
+      "options": [
+        "Cache invalidation",
+        "A longer cache TTL",
+        "HTTPS",
+        "A bigger edge cache"
+      ],
+      "answer": 0,
+      "explain": "Invalidation removes updated or deleted files from the CDN so the next request fetches fresh bytes."
+    },
+    {
+      "id": "h44-27",
+      "topic": "Downloads",
+      "area": "HLD: Download Files",
+      "q": "Caching only frequently accessed files helps keep CDN costs down.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Caching rarely read files wastes money, so cache the hot ones and let the rest come from S3."
+    },
+    {
+      "id": "h44-28",
+      "topic": "Sharing",
+      "area": "HLD: Share Files",
+      "q": "In the simplest sharing design, where are the allowed users stored?",
+      "options": [
+        "A separate bucket",
+        "A list on the file",
+        "The CDN config",
+        "The client device"
+      ],
+      "answer": 1,
+      "explain": "A sharelist field in each file's metadata names who may access it.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-29",
+      "topic": "Sharing",
+      "area": "HLD: Share Files",
+      "q": "With a sharelist on each file, which lookup is slow?",
+      "options": [
+        "Files I uploaded",
+        "A file's size",
+        "Files shared with me",
+        "A file's owner"
+      ],
+      "answer": 2,
+      "explain": "It means scanning every file's sharelist, while your own uploads come fast from an index on uploadedBy."
+    },
+    {
+      "id": "h44-30",
+      "topic": "Sharing",
+      "area": "HLD: Share Files",
+      "q": "What does the sharedFiles cache map?",
+      "options": [
+        "User to fileIds",
+        "File to its owner",
+        "Chunk to its ETag",
+        "Device to its socket"
+      ],
+      "answer": 0,
+      "explain": "It is the inverse of the sharelist, e.g. user1 -> [fileId1, fileId2], so one lookup lists shared files."
+    },
+    {
+      "id": "h44-31",
+      "topic": "Sharing",
+      "area": "HLD: Share Files",
+      "q": "How do you keep the sharelist and the sharedFiles list in sync?",
+      "options": [
+        "A nightly batch job",
+        "One transaction",
+        "Let clients update",
+        "CDN invalidation"
+      ],
+      "answer": 1,
+      "explain": "Keep both in the same database and change them together in a single transaction."
+    },
+    {
+      "id": "h44-32",
+      "topic": "Sharing",
+      "area": "HLD: Share Files",
+      "q": "What keys does the SharedFiles table use?",
+      "options": [
+        "PK fileId, SK userId",
+        "PK fileName only",
+        "PK mimeType, SK size",
+        "PK userId, SK fileId"
+      ],
+      "answer": 3,
+      "explain": "Partitioning by userId returns all files shared with a user in one query; in SQL, use a composite primary key."
+    },
+    {
+      "id": "h44-33",
+      "topic": "Sharing",
+      "area": "HLD: Share Files",
+      "q": "A separate SharedFiles table removes the need to keep a sharelist in sync.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The table replaces the sharelist, so there is only one record of who can see each file."
+    },
+    {
+      "id": "h44-34",
+      "topic": "Sharing",
+      "area": "HLD: Share Files",
+      "q": "What does the SharedFiles table give up compared with the cache?",
+      "options": [
+        "Strong consistency",
+        "A little read speed",
+        "Sharing with many users",
+        "Permission checks"
+      ],
+      "answer": 1,
+      "explain": "Reads use an index query instead of one key lookup, a small price for not syncing two lists."
+    },
+    {
+      "id": "h44-35",
+      "topic": "Sync",
+      "area": "HLD: Sync Across Devices",
+      "q": "Which copy is the source of truth for a synced file?",
+      "options": [
+        "The newest device",
+        "The first device",
+        "The remote server",
+        "The CDN edge"
+      ],
+      "answer": 2,
+      "explain": "Local changes must reach the server fast so every other device knows what to pull.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-36",
+      "topic": "Sync",
+      "area": "HLD: Sync Across Devices",
+      "q": "How does the desktop sync agent notice local edits?",
+      "options": [
+        "File system events",
+        "Polling S3",
+        "Server push",
+        "Manual uploads"
+      ],
+      "answer": 0,
+      "explain": "It watches the Dropbox folder with OS events like FSEvents on macOS or FileSystemWatcher on Windows, then queues changes."
+    },
+    {
+      "id": "h44-37",
+      "topic": "Sync",
+      "area": "HLD: Sync Across Devices",
+      "q": "How are conflicting edits to the same file resolved?",
+      "options": [
+        "First write wins",
+        "Manual merge",
+        "Last write wins",
+        "Both are rejected"
+      ],
+      "answer": 2,
+      "explain": "The most recent edit is the one that is kept.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-38",
+      "topic": "Sync",
+      "area": "HLD: Sync Across Devices",
+      "q": "With versioning, a new edit would overwrite the file's only copy.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "You would add a new file or new chunks, then update a version number and pointer in the metadata."
+    },
+    {
+      "id": "h44-39",
+      "topic": "Sync",
+      "area": "HLD: Sync Across Devices",
+      "q": "What is the downside of polling alone for remote changes?",
+      "options": [
+        "Hard to build",
+        "Slow and wasteful",
+        "One socket per file",
+        "Breaks last write wins"
+      ],
+      "answer": 1,
+      "explain": "Changes show up only at the next poll, and most polls find nothing new."
+    },
+    {
+      "id": "h44-40",
+      "topic": "Sync",
+      "area": "HLD: Sync Across Devices",
+      "q": "How many push connections does each device keep open?",
+      "options": [
+        "One per file",
+        "One per folder",
+        "One per chunk",
+        "One per device"
+      ],
+      "answer": 3,
+      "explain": "A single WebSocket or SSE connection per device or session carries changes for every file the user can access."
+    },
+    {
+      "id": "h44-41",
+      "topic": "Sync",
+      "area": "HLD: Sync Across Devices",
+      "q": "WebSocket push is simpler to build than polling.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Push is more complex but near real-time; polling is simple but slow to notice changes."
+    },
+    {
+      "id": "h44-42",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "Which two user needs drive the large-file design?",
+      "options": [
+        "Previews and edits",
+        "Search and tags",
+        "Versions and quotas",
+        "Progress and resume"
+      ],
+      "answer": 3,
+      "explain": "Users should see how far an upload has got and be able to pick up where it stopped.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-43",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "About how long does a 50 GB upload take at 100 Mbps?",
+      "options": [
+        "About 4 minutes",
+        "About 1.1 hours",
+        "About 11 hours",
+        "About 3 days"
+      ],
+      "answer": 1,
+      "explain": "50 GB x 8 = 400 Gb, and 400,000 Mb / 100 Mbps = 4,000 seconds, about 1.1 hours."
+    },
+    {
+      "id": "h44-44",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "Why do timeouts threaten a single 50 GB request?",
+      "options": [
+        "Uploads finish too fast",
+        "DNS answers are cached",
+        "Too many small requests",
+        "No response for an hour"
+      ],
+      "answer": 3,
+      "explain": "Servers and clients give up long before an hour-plus request finishes."
+    },
+    {
+      "id": "h44-45",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "What request size limit does Amazon API Gateway enforce?",
+      "options": [
+        "10 GB",
+        "10 MB",
+        "1 TB",
+        "No limit"
+      ],
+      "answer": 1,
+      "explain": "It is a hard cap that can't be raised, so large files can't pass through the gateway in one request."
+    },
+    {
+      "id": "h44-46",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "Web servers like NGINX can be configured to accept very large payloads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Raw web servers can raise their limits; managed services like Amazon API Gateway have hard caps."
+    },
+    {
+      "id": "h44-47",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "A single-request upload drops at 39 of 40 GB. What happens next?",
+      "options": [
+        "Start over from zero",
+        "Resume at 39 GB",
+        "S3 keeps the 39 GB",
+        "The CDN finishes it"
+      ],
+      "answer": 0,
+      "explain": "One big request has nothing to resume from, so the whole file must be sent again."
+    },
+    {
+      "id": "h44-48",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "Besides failures, what is the user-facing problem with one huge upload?",
+      "options": [
+        "No sign of progress",
+        "Files lose metadata",
+        "Sharing stops working",
+        "Downloads get slower"
+      ],
+      "answer": 0,
+      "explain": "The user stares at a spinner for an hour with no idea whether it is working."
+    },
+    {
+      "id": "h44-49",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "What is splitting a file into small pieces for upload called?",
+      "options": [
+        "Sharding",
+        "Chunking",
+        "Replication",
+        "Compression"
+      ],
+      "answer": 1,
+      "explain": "Pieces upload one at a time or in parallel, which enables progress bars and resumable uploads.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-50",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "Where should a file be split into chunks?",
+      "options": [
+        "On the File Service",
+        "In the CDN",
+        "Inside the database",
+        "On the client"
+      ],
+      "answer": 3,
+      "explain": "Chunking on the server defeats the point, since the whole file must reach the server first.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-51",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "What chunk size is typical for uploads?",
+      "options": [
+        "5-10 MB",
+        "5-10 KB",
+        "5-10 GB",
+        "50-100 GB"
+      ],
+      "answer": 0,
+      "explain": "Pieces of about 5-10 MB are common, tuned to network conditions and file size."
+    },
+    {
+      "id": "h44-52",
+      "topic": "Chunking",
+      "area": "Deep Dive: Large Files",
+      "q": "How does chunking make a progress bar easy?",
+      "options": [
+        "Count finished chunks",
+        "Ask the CDN",
+        "Guess from file type",
+        "Time the WebSocket"
+      ],
+      "answer": 0,
+      "explain": "Each chunk that uploads successfully moves the bar forward."
+    },
+    {
+      "id": "h44-53",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "Which FileMetadata field makes uploads resumable?",
+      "options": [
+        "mimeType",
+        "sharelist",
+        "chunks",
+        "uploadedBy"
+      ],
+      "answer": 2,
+      "explain": "It lists each chunk with a status, so a resumed upload sends only what is missing."
+    },
+    {
+      "id": "h44-54",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "In the client-driven approach, how does the backend learn a chunk is done?",
+      "options": [
+        "A PATCH from the client",
+        "An S3 event per chunk",
+        "A CDN callback",
+        "A nightly audit"
+      ],
+      "answer": 0,
+      "explain": "After S3 accepts a chunk, the client PATCHes /files/{fileId}/chunks to mark it uploaded."
+    },
+    {
+      "id": "h44-55",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "What is the risk of trusting client PATCH updates?",
+      "options": [
+        "Fake chunk statuses",
+        "Too many S3 calls",
+        "Leaked share links",
+        "Slower CDN reads"
+      ],
+      "answer": 0,
+      "explain": "A malicious client could mark every chunk uploaded without sending it, leaving state that doesn't match S3."
+    },
+    {
+      "id": "h44-56",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "A lying client in the PATCH approach can corrupt other users' files.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It can only break its own file, but the mismatch is still risky and hard to debug."
+    },
+    {
+      "id": "h44-57",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "S3 sends an event notification for every part of a multipart upload.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Notifications fire only when the whole object is completed, so per-part checks need ListParts."
+    },
+    {
+      "id": "h44-58",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "What does S3 return for each part that uploads successfully?",
+      "options": [
+        "A CDN URL",
+        "An ETag",
+        "A new uploadId",
+        "A session JWT"
+      ],
+      "answer": 1,
+      "explain": "The client passes that ETag to the backend, which can verify the part with S3."
+    },
+    {
+      "id": "h44-59",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "Which S3 API lets the backend verify uploaded parts?",
+      "options": [
+        "ListParts",
+        "GetObject",
+        "CreateMultipartUpload",
+        "CompleteMultipartUpload"
+      ],
+      "answer": 0,
+      "explain": "ListParts returns the parts uploaded so far with their ETags, so the backend can check the client's claims."
+    },
+    {
+      "id": "h44-60",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "One ListParts call can check many uploaded parts at once.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It returns every uploaded part and its ETag for an in-progress upload, so chunks are verified in bulk."
+    },
+    {
+      "id": "h44-61",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "How does server-side verification treat client PATCH updates?",
+      "options": [
+        "Ignore them entirely",
+        "Treat them as final",
+        "Reject them outright",
+        "Show progress, then verify"
+      ],
+      "answer": 3,
+      "explain": "Client updates drive live progress, but the server checks S3 before marking the file uploaded: trust but verify."
+    },
+    {
+      "id": "h44-62",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "When resuming an upload, what is the first question to answer?",
+      "options": [
+        "Which CDN edge is closest?",
+        "Tried this file before?",
+        "Is the user on Wi-Fi?",
+        "What is the MIME type?"
+      ],
+      "answer": 1,
+      "explain": "First check, by fingerprint, whether this file was uploaded before; then find which chunks are done."
+    },
+    {
+      "id": "h44-63",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "Why can't a file name identify an earlier upload attempt?",
+      "options": [
+        "Names are too long",
+        "Names are encrypted",
+        "Names aren't unique",
+        "Names change in S3"
+      ],
+      "answer": 2,
+      "explain": "Different users, or the same user, can upload different files with the same name, so use a content fingerprint."
+    },
+    {
+      "id": "h44-64",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "Which hash function is a common choice for file fingerprints?",
+      "options": [
+        "Base64",
+        "SHA-256",
+        "Gzip",
+        "UUIDv4"
+      ],
+      "answer": 1,
+      "explain": "A cryptographic hash like SHA-256 gives a unique value from the content, whatever the file is called.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-65",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "Two users uploading identical files get the same fingerprint.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The fingerprint comes from content only, so it identifies the bytes, not the file record."
+    },
+    {
+      "id": "h44-66",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "Two users upload the same file. What should each record's fileId be?",
+      "options": [
+        "A UUID",
+        "The content fingerprint",
+        "The file name",
+        "The uploader's email"
+      ],
+      "answer": 0,
+      "explain": "Fingerprints repeat across users, so keep a unique ID for the record and store the fingerprint separately."
+    },
+    {
+      "id": "h44-67",
+      "topic": "Resumable Uploads",
+      "area": "Deep Dive: Large Files",
+      "q": "Why fingerprint each chunk, not only the whole file?",
+      "options": [
+        "Encrypt each chunk",
+        "Shrink each chunk",
+        "Find sent chunks",
+        "Pick a CDN edge"
+      ],
+      "answer": 2,
+      "explain": "Chunk hashes pinpoint which parts of the file have already been transmitted."
+    },
+    {
+      "id": "h44-68",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "What does the client compute before starting a large upload?",
+      "options": [
+        "An uploadId",
+        "Chunks and hashes",
+        "ETags for each part",
+        "A CDN signed URL"
+      ],
+      "answer": 1,
+      "explain": "It splits the file into 5-10 MB chunks and fingerprints each chunk plus the whole file."
+    },
+    {
+      "id": "h44-69",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "A matching fingerprint exists with status 'uploading'. What does the client do?",
+      "options": [
+        "Start a new upload",
+        "Delete the old record",
+        "Download it first",
+        "Resume it"
+      ],
+      "answer": 3,
+      "explain": "It fetches the existing chunk statuses and uploads only the chunks that are missing."
+    },
+    {
+      "id": "h44-70",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "In this design, the client asks to start a multipart upload. Who calls CreateMultipartUpload?",
+      "options": [
+        "The client",
+        "The CDN",
+        "The backend",
+        "The metadata DB"
+      ],
+      "answer": 2,
+      "explain": "The File Service starts the upload, saves metadata as 'uploading' and returns a presigned URL for each part."
+    },
+    {
+      "id": "h44-71",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "What does CreateMultipartUpload return?",
+      "options": [
+        "An ETag",
+        "A CDN signed URL",
+        "An uploadId",
+        "A file fingerprint"
+      ],
+      "answer": 2,
+      "explain": "The uploadId ties all the parts together until S3 assembles them."
+    },
+    {
+      "id": "h44-72",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "How many presigned URLs does a multipart upload need?",
+      "options": [
+        "One per file",
+        "One per user",
+        "None at all",
+        "One per part"
+      ],
+      "answer": 3,
+      "explain": "Each part gets its own presigned URL carrying the uploadId and part number."
+    },
+    {
+      "id": "h44-73",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "When does the backend call CompleteMultipartUpload?",
+      "options": [
+        "After the first chunk",
+        "Before any upload",
+        "On first download",
+        "Once all chunks are uploaded"
+      ],
+      "answer": 3,
+      "explain": "Once every chunk is verified as uploaded, the backend asks S3 to assemble them."
+    },
+    {
+      "id": "h44-74",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "What does CompleteMultipartUpload need from the backend?",
+      "options": [
+        "Parts and ETags",
+        "The whole file again",
+        "The user's password",
+        "A CDN signed URL"
+      ],
+      "answer": 0,
+      "explain": "It passes the list of part numbers with their ETags so S3 knows exactly what to stitch together."
+    },
+    {
+      "id": "h44-75",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "What does S3 do on CompleteMultipartUpload?",
+      "options": [
+        "Builds one object",
+        "Keeps parts separate",
+        "Pushes to devices",
+        "Starts a new upload"
+      ],
+      "answer": 0,
+      "explain": "S3 stitches the parts into a single object, which then behaves like any other file."
+    },
+    {
+      "id": "h44-76",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "The file is marked 'uploaded' as soon as the last chunk's PATCH arrives.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is marked uploaded only after S3 confirms assembly through CompleteMultipartUpload."
+    },
+    {
+      "id": "h44-77",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "S3 Multipart Upload already provides chunked, resumable uploads.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Clients upload parts and S3 combines them; AWS even offers a JavaScript SDK that does the chunking.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-78",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "Just naming S3 Multipart Upload is usually not enough in an interview.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Expect to explain how it works and how you would build it, though mentioning it does show hands-on experience."
+    },
+    {
+      "id": "h44-79",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "A 50 GB file was uploaded in parts. How is it downloaded?",
+      "options": [
+        "Part by part, in order",
+        "Through the File Service",
+        "As one normal object",
+        "Only over WebSocket"
+      ],
+      "answer": 2,
+      "explain": "After assembly S3 holds a single object, fetched with one presigned or CDN signed URL."
+    },
+    {
+      "id": "h44-80",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "Which HTTP feature lets a client resume an interrupted download?",
+      "options": [
+        "Cache-Control",
+        "Keep-alive",
+        "CORS headers",
+        "Range requests"
+      ],
+      "answer": 3,
+      "explain": "Range requests fetch chosen byte ranges, so a client can resume or download pieces in parallel."
+    },
+    {
+      "id": "h44-81",
+      "topic": "Multipart Upload",
+      "area": "Deep Dive: Large Files",
+      "q": "A client needs the original chunk boundaries to download the file.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Range requests work on any byte ranges, no matter how the file was uploaded."
+    },
+    {
+      "id": "h44-82",
+      "topic": "Chunking",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Bandwidth is fixed. Besides parallel parts, what helps chunked uploads use it fully?",
+      "options": [
+        "Longer URL expiry",
+        "Adaptive chunk sizes",
+        "Extra metadata fields",
+        "Bigger file names"
+      ],
+      "answer": 1,
+      "explain": "Adjusting chunk size to current network conditions keeps the available pipe busy."
+    },
+    {
+      "id": "h44-83",
+      "topic": "Chunking",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "What can't chunking improve on its own?",
+      "options": [
+        "Resuming after a drop",
+        "Showing progress",
+        "Dodging size limits",
+        "The link's bandwidth"
+      ],
+      "answer": 3,
+      "explain": "The pipe is only so big; chunking just keeps it full with parallel parts and adaptive sizes."
+    },
+    {
+      "id": "h44-84",
+      "topic": "Delta Sync",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "A user edits a 2 GB file. What should sync upload?",
+      "options": [
+        "Only changed chunks",
+        "The whole file",
+        "Every file in the folder",
+        "Nothing until tonight"
+      ],
+      "answer": 0,
+      "explain": "Delta sync sends just the chunks whose fingerprints changed, not the entire file.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-85",
+      "topic": "Delta Sync",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "What does delta sync compare to find changed chunks?",
+      "options": [
+        "File names",
+        "Chunk hashes",
+        "Upload times",
+        "File sizes"
+      ],
+      "answer": 1,
+      "explain": "Each chunk's fingerprint is compared; only chunks with new fingerprints are uploaded."
+    },
+    {
+      "id": "h44-86",
+      "topic": "Delta Sync",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "One byte is inserted near the start of a file with fixed 5 MB chunks. Which chunks change?",
+      "options": [
+        "Only the first",
+        "Only the last",
+        "None of them",
+        "Nearly all of them"
+      ],
+      "answer": 3,
+      "explain": "The insert shifts every later boundary, so almost every chunk gets a new fingerprint."
+    },
+    {
+      "id": "h44-87",
+      "topic": "Delta Sync",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "What fixes the boundary-shift problem in delta sync?",
+      "options": [
+        "Smaller fixed chunks",
+        "Content-defined chunking",
+        "Larger fixed chunks",
+        "Compressing first"
+      ],
+      "answer": 1,
+      "explain": "Boundaries are set by the content itself, so an insert no longer shifts every later chunk."
+    },
+    {
+      "id": "h44-88",
+      "topic": "Delta Sync",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "How does content-defined chunking choose boundaries?",
+      "options": [
+        "Every 5 MB exactly",
+        "Rolling hash",
+        "At random offsets",
+        "By file name"
+      ],
+      "answer": 1,
+      "explain": "A rolling hash over the bytes marks boundaries wherever the content matches a pattern."
+    },
+    {
+      "id": "h44-89",
+      "topic": "Delta Sync",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Which technique is a classic rolling hash for chunk boundaries?",
+      "options": [
+        "SHA-256 hashing",
+        "Consistent hashing",
+        "Round robin",
+        "Rabin fingerprinting"
+      ],
+      "answer": 3,
+      "explain": "Rabin fingerprinting computes a hash over a sliding window cheaply, which suits finding boundaries."
+    },
+    {
+      "id": "h44-90",
+      "topic": "Delta Sync",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "With content-defined chunking, a small edit changes only the nearby chunks.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Boundaries follow the content, so most chunks stay identical and never need re-uploading."
+    },
+    {
+      "id": "h44-91",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "When uploading straight to S3, where does compression happen?",
+      "options": [
+        "In the File Service",
+        "Inside S3",
+        "On the client",
+        "At the API Gateway"
+      ],
+      "answer": 2,
+      "explain": "The client compresses before uploading, and S3 stores the compressed bytes as-is."
+    },
+    {
+      "id": "h44-92",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "S3 decompresses files before serving them to clients.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "S3 stores and serves the compressed bytes as-is; the client decompresses after download."
+    },
+    {
+      "id": "h44-93",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Why compress on the client rather than on the backend?",
+      "options": [
+        "Servers can't compress",
+        "S3 requires it",
+        "Bytes skip the backend",
+        "It encrypts the file"
+      ],
+      "answer": 2,
+      "explain": "Uploads go straight to S3, so compressing on the client keeps the backend out of the data path."
+    },
+    {
+      "id": "h44-94",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "When is compressing before upload worth it?",
+      "options": [
+        "Savings beat CPU cost",
+        "Always, for every file",
+        "Only for photos",
+        "Never on mobile"
+      ],
+      "answer": 0,
+      "explain": "Sending fewer bytes must save more time than compressing and decompressing costs."
+    },
+    {
+      "id": "h44-95",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Which file type usually shrinks the most with compression?",
+      "options": [
+        "PNG image",
+        "MP4 video",
+        "Plain text",
+        "JPEG photo"
+      ],
+      "answer": 2,
+      "explain": "Text compresses very well, say 5 GB down to about 1 GB; media is already compressed.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-96",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Zstandard offers only one fixed speed/ratio setting.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Zstandard is tunable across many speed/ratio trade-offs, from very fast to high compression."
+    },
+    {
+      "id": "h44-97",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "What should the client weigh when deciding whether to compress?",
+      "options": [
+        "Uploader's name",
+        "Time of day",
+        "Number of shares",
+        "Type, size, network"
+      ],
+      "answer": 3,
+      "explain": "The client decides per upload based on file type, file size and current network conditions."
+    },
+    {
+      "id": "h44-98",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Which compression algorithm has the broadest support everywhere?",
+      "options": [
+        "Zstandard",
+        "Gzip",
+        "Brotli",
+        "LZ4"
+      ],
+      "answer": 1,
+      "explain": "Gzip is the most widely used and works nearly everywhere."
+    },
+    {
+      "id": "h44-99",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Which algorithm usually beats Gzip's ratio, especially on text?",
+      "options": [
+        "LZ4",
+        "Base64",
+        "CRC32",
+        "Brotli"
+      ],
+      "answer": 3,
+      "explain": "Brotli generally compresses text smaller than Gzip and runs in all modern browsers."
+    },
+    {
+      "id": "h44-100",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Why is Zstandard a strong pick for client-side compression?",
+      "options": [
+        "It also encrypts",
+        "Smallest output always",
+        "Uses no CPU",
+        "Fast at good ratios"
+      ],
+      "answer": 3,
+      "explain": "zstd compresses and decompresses much faster than Gzip at similar ratios, and its speed/ratio is tunable."
+    },
+    {
+      "id": "h44-101",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Gzip compresses faster than Zstandard at similar ratios.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Zstandard is significantly faster than Gzip at comparable compression ratios."
+    },
+    {
+      "id": "h44-102",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Files must also be encrypted. What order is best?",
+      "options": [
+        "Encrypt, then compress",
+        "Compress, then encrypt",
+        "Encrypt twice",
+        "Skip compression"
+      ],
+      "answer": 1,
+      "explain": "Compressing first gives a much better ratio than trying to shrink encrypted bytes."
+    },
+    {
+      "id": "h44-103",
+      "topic": "Compression",
+      "area": "Deep Dive: Fast Uploads & Sync",
+      "q": "Encrypted data is hard to compress because it looks random.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Encryption adds randomness that leaves few patterns for a compressor to exploit."
+    },
+    {
+      "id": "h44-104",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "What protects files while they travel over the network?",
+      "options": [
+        "Encryption at rest",
+        "A sharelist",
+        "Compression",
+        "HTTPS"
+      ],
+      "answer": 3,
+      "explain": "HTTPS encrypts data in transit between client and server; it is standard everywhere.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-105",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "How does S3 encryption at rest protect a stolen file?",
+      "options": [
+        "Files are compressed",
+        "Links expire quickly",
+        "Key kept separately",
+        "Names are hashed"
+      ],
+      "answer": 2,
+      "explain": "S3 encrypts each file with a unique key stored apart from it, so the bytes alone can't be read."
+    },
+    {
+      "id": "h44-106",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "Encryption at rest is a built-in S3 feature that is easy to enable.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "You ask S3 to encrypt files on upload and it handles the keys for you.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-107",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "HTTPS alone protects stored files if a disk is stolen.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "HTTPS covers data in transit; files sitting in S3 need encryption at rest."
+    },
+    {
+      "id": "h44-108",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "What serves as the basic access control list for files?",
+      "options": [
+        "The share table",
+        "The CDN cache",
+        "The bucket name",
+        "The WebSocket"
+      ],
+      "answer": 0,
+      "explain": "The sharelist, share table or cache records who may access each file, and only they get download links."
+    },
+    {
+      "id": "h44-109",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "A user posts a valid download link on a public forum. What limits the damage?",
+      "options": [
+        "HTTPS",
+        "Encryption at rest",
+        "Short link expiry",
+        "Compression"
+      ],
+      "answer": 2,
+      "explain": "Signed URLs valid for just a few minutes stop working soon after they leak."
+    },
+    {
+      "id": "h44-110",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "About how long should a signed download URL stay valid?",
+      "options": [
+        "A few months",
+        "A few minutes",
+        "Forever",
+        "Until deletion"
+      ],
+      "answer": 1,
+      "explain": "A short window, such as 5 minutes, limits how long a leaked link keeps working."
+    },
+    {
+      "id": "h44-111",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "Anyone holding a valid, unexpired signed URL can download the file.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Signed URLs are bearer tokens; short expiry limits exposure but doesn't stop sharing."
+    },
+    {
+      "id": "h44-112",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "Which extra restriction makes a leaked signed URL harder to misuse?",
+      "options": [
+        "IP binding",
+        "Longer expiry",
+        "Bigger chunks",
+        "Gzip compression"
+      ],
+      "answer": 0,
+      "explain": "Tying the URL to an IP address, or also requiring an auth cookie, blocks other people from using it."
+    },
+    {
+      "id": "h44-113",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "Signed URLs work with S3 but not with CDNs.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Modern CDNs like CloudFront support signed URLs too."
+    },
+    {
+      "id": "h44-114",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "Where are signed URLs generated?",
+      "options": [
+        "On the server",
+        "In the browser",
+        "At the CDN edge",
+        "Inside the file"
+      ],
+      "answer": 0,
+      "explain": "The server creates and signs them; clients only receive and use them."
+    },
+    {
+      "id": "h44-115",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "What does a signed URL's signature usually cover?",
+      "options": [
+        "The file's bytes",
+        "The user's password",
+        "The chunk list",
+        "Path and expiry"
+      ],
+      "answer": 3,
+      "explain": "It signs the URL path, an expiration time and optional limits such as an IP address."
+    },
+    {
+      "id": "h44-116",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "Which key signs a CloudFront signed URL?",
+      "options": [
+        "CloudFront's public key",
+        "The user's password",
+        "The file's fingerprint",
+        "Provider's private key"
+      ],
+      "answer": 3,
+      "explain": "You sign with your private key; CloudFront checks with the matching public key you registered."
+    },
+    {
+      "id": "h44-117",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "How does the CDN check a signed URL?",
+      "options": [
+        "Signature and expiry",
+        "Asks the File Service",
+        "Reads the sharelist",
+        "Queries S3 metadata"
+      ],
+      "answer": 0,
+      "explain": "It verifies the signature with the public key registered with CloudFront, then checks expiry and other limits."
+    },
+    {
+      "id": "h44-118",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "A signed URL has expired. What does the CDN do?",
+      "options": [
+        "Denies access",
+        "Serves it anyway",
+        "Extends the expiry",
+        "Emails the owner"
+      ],
+      "answer": 0,
+      "explain": "An invalid or expired signature means the request is refused.",
+      "level": "easy"
+    },
+    {
+      "id": "h44-119",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "Once a CDN is added, which download link does the File Service hand out?",
+      "options": [
+        "An S3 presigned URL",
+        "A raw S3 path",
+        "A CDN signed URL",
+        "A WebSocket URL"
+      ],
+      "answer": 2,
+      "explain": "Users then download from the nearest CDN edge instead of from the S3 region."
+    },
+    {
+      "id": "h44-120",
+      "topic": "Security",
+      "area": "Deep Dive: File Security",
+      "q": "After getting a signed URL, where does the user download from?",
+      "options": [
+        "Through the File Service",
+        "From the metadata DB",
+        "Directly from the CDN",
+        "From another device"
+      ],
+      "answer": 2,
+      "explain": "The authorized user takes the URL straight to the CDN, which validates it and serves the file."
+    }
+  ]
+}

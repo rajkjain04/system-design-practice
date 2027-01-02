@@ -85,6 +85,12 @@
             ]
           },
           {
+            "title": "Handling Large Blobs",
+            "chapters": [
+              44
+            ]
+          },
+          {
             "title": "Managing Long Running Tasks",
             "chapters": [
               33,
@@ -129,7 +135,8 @@
               31,
               40,
               41,
-              42
+              42,
+              43
             ]
           }
         ]

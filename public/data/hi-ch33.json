@@ -10,1389 +10,1656 @@
     "HLD: Submit & Get Feedback",
     "HLD: Live Leaderboard",
     "Deep Dive: Isolation & Security",
-    "Deep Dive: Faster Leaderboard",
-    "Deep Dive: Scaling to 100k Users",
-    "Deep Dive: Running Test Cases",
-    "Expected at Each Level"
+    "Deep Dive: Efficient Leaderboard",
+    "Deep Dive: Scale to 100k Users",
+    "Deep Dive: Running Test Cases"
   ],
   "questions": [
     {
-      "id": "h33-01",
+      "id": "h33-101",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "Which is a core functional requirement for LeetCode?",
+      "q": "Which feature is a core requirement for a LeetCode-style platform?",
       "options": [
-        "Submitting solutions",
-        "Editing user profiles",
-        "Pay for premium",
-        "Follow other users"
-      ],
-      "answer": 0,
-      "explain": "The core is listing problems, coding a problem, submitting for feedback and a live competition leaderboard.",
-      "level": "easy"
-    },
-    {
-      "id": "h33-02",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "Which feature is out of scope for this design?",
-      "options": [
-        "Viewing a problem",
+        "User profiles",
         "Live leaderboard",
-        "Coding in many languages",
-        "User authentication"
+        "Payment processing",
+        "Social features"
       ],
-      "answer": 3,
-      "explain": "Auth, profiles, payments, analytics and social features are below the line.",
+      "answer": 1,
+      "explain": "The core is listing problems, coding a solution, submitting for feedback and a live competition leaderboard. Profiles, payments and social features are out of scope.",
       "level": "easy"
     },
     {
-      "id": "h33-03",
+      "id": "h33-102",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "How do we get the user's identity if auth is out of scope?",
+      "q": "User authentication is part of the core LeetCode design.",
       "options": [
-        "From a userId query param",
-        "From the request body",
-        "From the session or JWT",
-        "From a cookie the client writes"
+        "True",
+        "False"
       ],
-      "answer": 2,
-      "explain": "Assume users are already signed in and their ID lives in the session or JWT."
-    },
-    {
-      "id": "h33-04",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "For LeetCode, what should win: availability or consistency?",
-      "options": [
-        "Consistency",
-        "Neither matters",
-        "Both equally",
-        "Availability"
-      ],
-      "answer": 3,
-      "explain": "A slightly stale problem list or leaderboard is fine; staying up matters more.",
+      "answer": 1,
+      "explain": "It is below the line: users are assumed logged in, with their ID already in the session or JWT.",
       "level": "easy"
     },
     {
-      "id": "h33-05",
+      "id": "h33-103",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "How fast should submission results come back?",
+      "q": "How quickly must a submission's result come back?",
       "options": [
-        "Within 5 seconds",
-        "Within 100 ms",
+        "Within 50 ms",
+        "Within 5 s",
         "Within 1 minute",
-        "Within 30 seconds"
+        "Within 1 hour"
       ],
-      "answer": 0,
-      "explain": "The target is results within 5 seconds of submitting.",
-      "level": "easy"
+      "answer": 1,
+      "explain": "Users expect near-instant feedback, so results must return within about 5 seconds."
     },
     {
-      "id": "h33-06",
+      "id": "h33-104",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "How many users should a single competition support?",
+      "q": "How many users must a single competition support?",
       "options": [
         "1,000",
         "10 million",
-        "1 billion",
-        "100,000"
+        "100,000",
+        "1 billion"
       ],
-      "answer": 3,
-      "explain": "The design must handle competitions with up to 100k users."
+      "answer": 2,
+      "explain": "Competitions can reach about 100k users, which drives the code execution and leaderboard deep dives."
     },
     {
-      "id": "h33-07",
+      "id": "h33-105",
       "topic": "Requirements",
       "area": "Requirements",
-      "q": "Running user code safely, with isolation, is a core non-functional requirement.",
+      "q": "Compared with most interview problems, a LeetCode-style platform is small-scale.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "Isolation and security for user code is one of the four core non-functional requirements.",
-      "level": "easy"
+      "explain": "A few hundred thousand users and about 4,000 problems is small, which keeps the design simple."
     },
     {
-      "id": "h33-08",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "Fault tolerance and regular backups are core requirements in this design.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "They are listed below the line, along with CI/CD and secure purchases."
-    },
-    {
-      "id": "h33-09",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "Why does LeetCode's size shape the design?",
-      "options": [
-        "It has billions of users",
-        "It is a small system",
-        "It stores huge videos",
-        "It needs global writes"
-      ],
-      "answer": 1,
-      "explain": "A few hundred thousand users and about 4,000 problems is small, so keep the design simple."
-    },
-    {
-      "id": "h33-10",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "LeetCode has roughly how many problems?",
-      "options": [
-        "About 4,000",
-        "About 400",
-        "About 400,000",
-        "About 40 million"
-      ],
-      "answer": 0,
-      "explain": "Only a few thousand problems, which is tiny by system design standards."
-    },
-    {
-      "id": "h33-11",
-      "topic": "Requirements",
-      "area": "Requirements",
-      "q": "Adding out-of-scope features is worth a lot of interview time.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "It is a nice-to-have that shows product sense; if ideas don't come fast, move on."
-    },
-    {
-      "id": "h33-12",
-      "topic": "Data Model",
-      "area": "Core Entities & API",
-      "q": "Which entity stores the test cases and expected outputs?",
-      "options": [
-        "Problem",
-        "Submission",
-        "Leaderboard",
-        "User"
-      ],
-      "answer": 0,
-      "explain": "A Problem holds the statement, test cases and expected output.",
-      "level": "easy"
-    },
-    {
-      "id": "h33-13",
-      "topic": "Data Model",
+      "id": "h33-106",
+      "topic": "API Design",
       "area": "Core Entities & API",
       "q": "Which entity stores a user's code and its test results?",
       "options": [
+        "Submission",
         "Problem",
         "Leaderboard",
-        "Competition",
-        "Submission"
+        "Competition"
       ],
-      "answer": 3,
-      "explain": "A Submission holds the submitted code and the result of running it.",
+      "answer": 0,
+      "explain": "A Submission holds the submitted code and the outcome of running it against the test cases.",
       "level": "easy"
     },
     {
-      "id": "h33-14",
-      "topic": "Data Model",
+      "id": "h33-107",
+      "topic": "API Design",
       "area": "Core Entities & API",
-      "q": "You must list User as a core entity for this design.",
+      "q": "A User entity must be listed for the core entities to be complete.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "It is fine to add, but it is implied and usually not worth calling out."
+      "explain": "User is implied; you can add it, but Problem, Submission and Leaderboard cover the requirements."
     },
     {
-      "id": "h33-15",
+      "id": "h33-108",
       "topic": "API Design",
       "area": "Core Entities & API",
-      "q": "What does GET /problems return for each problem?",
+      "q": "What goes in the body of POST /problems/:id/submit?",
       "options": [
-        "The full problem",
-        "All test cases",
-        "Every code stub",
-        "A partial problem"
-      ],
-      "answer": 3,
-      "explain": "The list only needs id, title, level and tags, not the full statement or stubs."
-    },
-    {
-      "id": "h33-16",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Why paginate the problem list endpoint?",
-      "options": [
-        "To hide hard problems",
-        "To save code stubs",
-        "Too many problems",
-        "To rank problems"
-      ],
-      "answer": 2,
-      "explain": "There are far more problems than one request or page should hold."
-    },
-    {
-      "id": "h33-17",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Why does GET /problems/:id take a language parameter?",
-      "options": [
-        "To translate the statement",
-        "To return that code stub",
-        "To pick a database",
-        "To set the time limit"
-      ],
-      "answer": 1,
-      "explain": "It returns the starter code in the user's language, with a default like Python."
-    },
-    {
-      "id": "h33-18",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "What does the submit endpoint's body contain?",
-      "options": [
-        "Code, language and userId",
-        "Only the userId",
+        "Code and user ID",
         "Code and language",
+        "User ID and timestamp",
         "Test cases and outputs"
       ],
-      "answer": 2,
-      "explain": "The user ID comes from the session, so the body only needs code and language."
+      "answer": 1,
+      "explain": "The body carries only the code and its language; the problem ID is in the path and the user comes from the session."
     },
     {
-      "id": "h33-19",
+      "id": "h33-109",
       "topic": "API Design",
       "area": "Core Entities & API",
-      "q": "Passing userId in the submit request body is a red flag.",
+      "q": "Where should the server get the submitter's user ID?",
       "options": [
-        "True",
-        "False"
+        "The request body",
+        "A query parameter",
+        "Session or JWT",
+        "The code itself"
       ],
-      "answer": 0,
-      "explain": "Client data can be faked; user identity belongs in the session or JWT."
+      "answer": 2,
+      "explain": "Client-sent data can be forged, so identity comes from the authenticated session or token."
     },
     {
-      "id": "h33-20",
+      "id": "h33-110",
       "topic": "API Design",
       "area": "Core Entities & API",
       "q": "Where should a submission's timestamp come from?",
       "options": [
-        "The client",
-        "The browser clock",
-        "The server",
-        "The user"
+        "The client's clock",
+        "A query parameter",
+        "The request body",
+        "The server's clock"
+      ],
+      "answer": 3,
+      "explain": "Anything the client sends can be faked, so timestamps are generated on the server."
+    },
+    {
+      "id": "h33-111",
+      "topic": "API Design",
+      "area": "HLD: View Problem List",
+      "q": "Which fields should each entry in the problem list return?",
+      "options": [
+        "The full statement",
+        "All code stubs",
+        "Title, level, tags",
+        "Every test case"
       ],
       "answer": 2,
-      "explain": "Never trust client-sent times; the server generates timestamps."
-    },
-    {
-      "id": "h33-21",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "Which endpoint serves the competition ranking?",
-      "options": [
-        "POST /leaderboard",
-        "GET /problems/:id",
-        "POST /problems/:id/submit",
-        "GET /leaderboard/:id"
-      ],
-      "answer": 3,
-      "explain": "A paginated GET per competition returns the ranked users."
-    },
-    {
-      "id": "h33-22",
-      "topic": "API Design",
-      "area": "Core Entities & API",
-      "q": "A good way to draft the API is one endpoint per functional requirement.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Walking the requirements one by one makes sure nothing is missed.",
+      "explain": "A list needs only summary fields; the statement, stubs and tests load when a problem is opened.",
       "level": "easy"
     },
     {
-      "id": "h33-23",
-      "topic": "Data Model",
+      "id": "h33-112",
+      "topic": "API Design",
       "area": "HLD: View Problem List",
-      "q": "Which architecture fits a system as small as LeetCode?",
+      "q": "Why does GET /problems take page and limit parameters?",
       "options": [
-        "Dozens of microservices",
-        "A peer-to-peer mesh",
-        "A global event bus",
-        "A simple monolith"
+        "Too many to send at once",
+        "To rank by difficulty",
+        "To pick a language",
+        "To hide solved ones"
       ],
-      "answer": 3,
-      "explain": "For a small system, one codebase is easy to run and microservice overhead isn't worth it."
+      "answer": 0,
+      "explain": "There are far more problems than one response or page should hold, so the list is paginated."
     },
     {
-      "id": "h33-24",
-      "topic": "Data Model",
+      "id": "h33-113",
+      "topic": "Architecture",
       "area": "HLD: View Problem List",
-      "q": "Most interview designs suit microservices, but small systems like this can suit a monolith.",
+      "q": "Which database type suits the Problem data?",
+      "options": [
+        "Redis only",
+        "A graph database",
+        "NoSQL (DynamoDB)",
+        "A blob store"
+      ],
+      "answer": 2,
+      "explain": "No complex queries are needed and test cases nest inside each problem document, so a document store fits."
+    },
+    {
+      "id": "h33-114",
+      "topic": "Architecture",
+      "area": "HLD: View Problem List",
+      "q": "How are test cases stored with a problem?",
+      "options": [
+        "One table per language",
+        "Nested in its document",
+        "Inside each submission",
+        "In the Redis cache"
+      ],
+      "answer": 1,
+      "explain": "Each problem holds its test cases (type, input, output) as a subdocument."
+    },
+    {
+      "id": "h33-115",
+      "topic": "Architecture",
+      "area": "HLD: View Problem List",
+      "q": "Either a SQL or a NoSQL database could store the problems.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "The overhead of many services is not worth it at this size."
+      "explain": "Both work; NoSQL gets the nod because queries are simple and test cases nest inside each problem."
     },
     {
-      "id": "h33-25",
-      "topic": "Data Model",
+      "id": "h33-116",
+      "topic": "Architecture",
       "area": "HLD: View Problem List",
-      "q": "Which database is chosen for problems?",
-      "options": [
-        "A graph database",
-        "DynamoDB",
-        "A time-series DB",
-        "Elasticsearch"
-      ],
-      "answer": 1,
-      "explain": "A NoSQL store fits: no complex queries, and test cases nest inside each problem."
-    },
-    {
-      "id": "h33-26",
-      "topic": "Data Model",
-      "area": "HLD: View Problem List",
-      "q": "Why does a NoSQL store fit the Problem data?",
-      "options": [
-        "It needs many joins",
-        "Nested test cases",
-        "Strong transactions",
-        "It is append-only"
-      ],
-      "answer": 1,
-      "explain": "Queries are simple and test cases can live as a subdocument of the problem."
-    },
-    {
-      "id": "h33-27",
-      "topic": "Data Model",
-      "area": "HLD: View Problem List",
-      "q": "Only a NoSQL database could work for storing problems.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Either SQL or NoSQL could work; NoSQL is just a fine pick here."
-    },
-    {
-      "id": "h33-28",
-      "topic": "Data Model",
-      "area": "HLD: View Problem List",
-      "q": "How are a problem's code stubs stored?",
-      "options": [
-        "One shared stub",
-        "In the submission",
-        "In the client only",
-        "One per language"
-      ],
-      "answer": 3,
-      "explain": "codeStubs maps each language to its own starter code."
-    },
-    {
-      "id": "h33-29",
-      "topic": "Data Model",
-      "area": "HLD: View Problem List",
-      "q": "How can code stubs for many languages be produced cheaply?",
+      "q": "How can code stubs for many languages be created?",
       "options": [
         "Users write them",
-        "LLM from one example",
-        "Copy one to all",
-        "Compile at runtime"
+        "Built from test output",
+        "Copied from submissions",
+        "Admin or LLM"
       ],
-      "answer": 1,
-      "explain": "An admin can enter them, or an LLM can generate them from one language's version."
+      "answer": 3,
+      "explain": "An admin can enter each stub, or an LLM can generate them all from one language's example."
     },
     {
-      "id": "h33-30",
-      "topic": "Data Model",
+      "id": "h33-117",
+      "topic": "Architecture",
       "area": "HLD: View Problem List",
-      "q": "Which server handles pagination of the problem list?",
+      "q": "After the high-level design, what should guide your choice of deep dives?",
       "options": [
-        "The code container",
-        "The API server",
-        "The client only",
-        "Redis"
+        "The entity list",
+        "The API endpoint order",
+        "The database schema",
+        "The non-functional requirements"
       ],
-      "answer": 1,
-      "explain": "The API server fetches problems from the database and handles paging.",
+      "answer": 3,
+      "explain": "Build the design one functional requirement at a time, then let the non-functional requirements (isolation, 5 s results, 100k scale) pick the deep dives.",
       "level": "easy"
     },
     {
-      "id": "h33-31",
-      "topic": "Code Execution",
+      "id": "h33-118",
+      "topic": "Architecture",
       "area": "HLD: View & Code a Problem",
       "q": "What lets users write code in the browser?",
       "options": [
-        "Monaco Editor",
         "A Docker container",
-        "A Redis set",
+        "A Redis sorted set",
+        "Monaco Editor",
         "An SQS queue"
       ],
-      "answer": 0,
-      "explain": "The Monaco Editor gives an in-browser code editor.",
+      "answer": 2,
+      "explain": "The Monaco Editor, the editor behind VS Code, gives users an in-browser code editor.",
       "level": "easy"
     },
     {
-      "id": "h33-32",
+      "id": "h33-119",
       "topic": "API Design",
       "area": "HLD: View & Code a Problem",
-      "q": "How does the client get the full problem to show?",
+      "q": "A user opens a problem without choosing a language. What stub comes back?",
       "options": [
-        "POST /problems/:id/submit",
-        "GET /leaderboard",
-        "GET /problems/:id",
-        "GET /check/:id"
+        "A default (Python)",
+        "No stub at all",
+        "Every language's stub",
+        "An error"
+      ],
+      "answer": 0,
+      "explain": "The language query parameter is optional and falls back to a default such as Python."
+    },
+    {
+      "id": "h33-120",
+      "topic": "Architecture",
+      "area": "HLD: View & Code a Problem",
+      "q": "Viewing a single problem needs its own service, separate from listing problems.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The same API server handles both: it fetches the full problem and code stub from the database."
+    },
+    {
+      "id": "h33-121",
+      "topic": "Code Execution",
+      "area": "HLD: Submit & Get Feedback",
+      "q": "What is the biggest risk of running user code inside the API server?",
+      "options": [
+        "Stale problem lists",
+        "Missing code stubs",
+        "Malicious code",
+        "Extra disk use"
       ],
       "answer": 2,
-      "explain": "The API server fetches the full statement and stub from the database.",
+      "explain": "Untrusted code could delete or leak data, mine crypto or attack others. It can also hog CPU and crash the server.",
       "level": "easy"
     },
     {
-      "id": "h33-33",
-      "topic": "API Design",
-      "area": "HLD: View & Code a Problem",
-      "q": "Where does the client get the problem ID for GET /problems/:id?",
-      "options": [
-        "The user session",
-        "The leaderboard",
-        "A random pick",
-        "The problem list"
-      ],
-      "answer": 3,
-      "explain": "The user clicks a problem from the list, which carries its ID."
-    },
-    {
-      "id": "h33-34",
-      "topic": "API Design",
-      "area": "HLD: View & Code a Problem",
-      "q": "Viewing a single problem needs a new kind of backend component.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "It is another read through the same API server and database."
-    },
-    {
-      "id": "h33-35",
+      "id": "h33-122",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "What is the main risk when running user code?",
+      "q": "User code crashes inside the API server process. What happens?",
       "options": [
-        "Slow page loads",
-        "Unsafe code",
-        "Too many problems",
-        "Large code stubs"
+        "Only that test fails",
+        "Its container restarts",
+        "The server goes down",
+        "The database rolls back"
       ],
-      "answer": 1,
-      "explain": "User code may attack the system or crash it, so it must be run carefully.",
-      "level": "easy"
+      "answer": 2,
+      "explain": "Sharing a process means a crash takes the API server down, and no other requests get served."
     },
     {
-      "id": "h33-36",
+      "id": "h33-123",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "Running user code directly on the API server is the bad solution.",
+      "q": "User code run on the API server could be used to mine crypto or launch DDoS attacks.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "It is a huge security, performance and isolation risk.",
-      "level": "easy"
+      "explain": "With no sandbox, an attacker gets your server's CPU and network for any purpose."
     },
     {
-      "id": "h33-37",
+      "id": "h33-124",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "A user's code has an infinite loop. Why is running it on the API server bad?",
+      "q": "What is the main drawback of running submissions in VMs?",
       "options": [
-        "It hogs the server",
-        "It corrupts the DB",
-        "It leaks the JWT",
-        "It breaks pagination"
-      ],
-      "answer": 0,
-      "explain": "Code is CPU heavy; loops or leaks can starve or crash the API server."
-    },
-    {
-      "id": "h33-38",
-      "topic": "Code Execution",
-      "area": "HLD: Submit & Get Feedback",
-      "q": "User code crashes while running in the API server process. What else breaks?",
-      "options": [
-        "Only that submission",
-        "Only the leaderboard",
-        "Nothing",
-        "All other requests"
-      ],
-      "answer": 3,
-      "explain": "Same process means the crash takes the server down for everyone."
-    },
-    {
-      "id": "h33-39",
-      "topic": "Code Execution",
-      "area": "HLD: Submit & Get Feedback",
-      "q": "Which abuse is possible if user code runs on your server?",
-      "options": [
-        "Mining cryptocurrency",
-        "Slower CSS",
-        "Longer stubs",
-        "Duplicate problems"
-      ],
-      "answer": 0,
-      "explain": "Malicious code could mine crypto, launch DDoS attacks or steal and delete data."
-    },
-    {
-      "id": "h33-40",
-      "topic": "Code Execution",
-      "area": "HLD: Submit & Get Feedback",
-      "q": "Why is a VM better than running code on the API server?",
-      "options": [
-        "It starts instantly",
-        "It is isolated",
-        "It uses less memory",
-        "It needs no OS"
-      ],
-      "answer": 1,
-      "explain": "A VM is isolated and resettable, so a crash there doesn't hurt the server."
-    },
-    {
-      "id": "h33-41",
-      "topic": "Code Execution",
-      "area": "HLD: Submit & Get Feedback",
-      "q": "What is the main downside of running user code in VMs?",
-      "options": [
-        "No isolation at all",
-        "Slow, heavy startup",
+        "No real isolation",
         "Cannot run Python",
-        "Shares the host kernel"
+        "Shares the host kernel",
+        "Heavy, slow to start"
+      ],
+      "answer": 3,
+      "explain": "Each VM carries a full OS, so VMs eat resources and boot slowly; idle ones left running also cost money."
+    },
+    {
+      "id": "h33-125",
+      "topic": "Code Execution",
+      "area": "HLD: Submit & Get Feedback",
+      "q": "Why do containers start faster than VMs?",
+      "options": [
+        "They use more memory",
+        "No full OS to boot",
+        "A faster hypervisor",
+        "No isolation at all"
       ],
       "answer": 1,
-      "explain": "Each VM carries a full OS, so it costs resources and boots slowly."
+      "explain": "A container packs only the app and its libraries, while a VM must boot an entire guest OS."
     },
     {
-      "id": "h33-42",
+      "id": "h33-126",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "What does each VM include that a container does not?",
+      "q": "What do containers share with their host?",
       "options": [
-        "A full OS",
-        "The app's libraries",
-        "The app binaries",
-        "A process ID"
+        "The kernel",
+        "A full guest OS",
+        "The hypervisor",
+        "The API server process"
       ],
       "answer": 0,
-      "explain": "VMs run a full OS through a hypervisor; containers share the host kernel."
+      "explain": "Containers isolate processes but share the host kernel, which makes them light but less isolated than VMs."
     },
     {
-      "id": "h33-43",
+      "id": "h33-127",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "Containers share the host kernel, which makes them lighter than VMs.",
+      "q": "How are the code execution containers organized?",
       "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "No full OS per container means less overhead and faster starts.",
-      "level": "easy"
-    },
-    {
-      "id": "h33-44",
-      "topic": "Code Execution",
-      "area": "HLD: Submit & Get Feedback",
-      "q": "Containers give stronger isolation than VMs.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "VMs isolate more strongly; containers trade some isolation for speed and efficiency."
-    },
-    {
-      "id": "h33-45",
-      "topic": "Code Execution",
-      "area": "HLD: Submit & Get Feedback",
-      "q": "Which option is chosen to run user code?",
-      "options": [
-        "Containers",
-        "VMs",
-        "The API server",
-        "Client-side JS"
-      ],
-      "answer": 0,
-      "explain": "Docker containers are lightweight, fast and isolated enough when locked down.",
-      "level": "easy"
-    },
-    {
-      "id": "h33-46",
-      "topic": "Code Execution",
-      "area": "HLD: Submit & Get Feedback",
-      "q": "How are containers organised for running submissions?",
-      "options": [
+        "One per language",
         "One per user",
         "One per problem",
-        "One per language",
         "One per test case"
       ],
-      "answer": 2,
-      "explain": "Each runtime gets its own image, reused across many submissions."
+      "answer": 0,
+      "explain": "Each supported runtime, like Python, JavaScript or Java, gets a container with its dependencies installed."
     },
     {
-      "id": "h33-47",
+      "id": "h33-128",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "Since containers share the host kernel, what must you guard against?",
+      "q": "Every submission gets a freshly created container.",
       "options": [
-        "Slow boot times",
-        "Missing libraries",
-        "Too few languages",
-        "Container escape"
+        "True",
+        "False"
       ],
-      "answer": 3,
-      "explain": "Locked-down config stops code escaping the container and limits resource use."
+      "answer": 1,
+      "explain": "The language containers are reused across submissions, saving resources and startup time."
     },
     {
-      "id": "h33-48",
+      "id": "h33-129",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "What is the main drawback of serverless functions here?",
+      "q": "What is the main security risk with containers?",
       "options": [
-        "Cold starts",
-        "No auto-scaling",
-        "No isolation",
+        "Slow cold starts",
+        "Container breakout",
+        "Huge OS images",
         "No language support"
       ],
-      "answer": 0,
-      "explain": "The first call can be slow, and functions also have resource limits."
+      "answer": 1,
+      "explain": "Containers share the host kernel, so they must be locked down to stop code escaping to the host."
     },
     {
-      "id": "h33-49",
+      "id": "h33-130",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "Why pick containers over serverless here?",
+      "q": "What is the main drawback of running code in serverless functions?",
       "options": [
-        "Serverless can't scale",
-        "Containers need no limits",
-        "Avoid cold starts",
+        "No auto scaling",
+        "A full OS per call",
+        "Cold start latency",
+        "Servers to patch"
+      ],
+      "answer": 2,
+      "explain": "The first call to an idle function is slow to start, and resource limits can hurt heavy code.",
+      "level": "easy"
+    },
+    {
+      "id": "h33-131",
+      "topic": "Code Execution",
+      "area": "HLD: Submit & Get Feedback",
+      "q": "Why pick containers over serverless for code execution?",
+      "options": [
+        "Steady load, no cold starts",
+        "Serverless is insecure",
+        "Containers are free",
         "Serverless lacks Python"
       ],
-      "answer": 2,
-      "explain": "Submission volume isn't expected to swing much, and containers avoid cold-start lag."
+      "answer": 0,
+      "explain": "Submission volume isn't expected to swing much, and containers avoid cold-start delays."
     },
     {
-      "id": "h33-50",
+      "id": "h33-132",
       "topic": "Code Execution",
       "area": "HLD: Submit & Get Feedback",
-      "q": "How does the worker get the result from the container?",
+      "q": "Serverless functions must be scaled by hand ahead of demand.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "The cloud provider scales them up and down automatically, which suits bursty CPU-heavy work."
+    },
+    {
+      "id": "h33-133",
+      "topic": "Code Execution",
+      "area": "HLD: Submit & Get Feedback",
+      "q": "How does the worker get results from a sandbox container?",
       "options": [
         "Container calls the API",
+        "Worker reads stdout",
         "Container writes the DB",
-        "Client polls the container",
-        "Reads its stdout"
+        "Container posts to Redis"
       ],
-      "answer": 3,
-      "explain": "The worker invokes the container (e.g. docker exec), waits and reads stdout or a mounted volume."
+      "answer": 1,
+      "explain": "The container makes no outbound calls; the worker runs it synchronously, for example via Docker exec, and reads stdout or a mounted volume."
     },
     {
-      "id": "h33-51",
+      "id": "h33-134",
       "topic": "Leaderboard",
       "area": "HLD: Live Leaderboard",
-      "q": "How is a competition score decided?",
+      "q": "What does a competitor's score count?",
       "options": [
+        "Submissions made",
         "Lines of code",
-        "Problems solved",
-        "Number of submissions",
-        "Runtime speed only"
-      ],
-      "answer": 1,
-      "explain": "Score is problems solved in 90 minutes; ties go to whoever finished faster.",
-      "level": "easy"
-    },
-    {
-      "id": "h33-52",
-      "topic": "Leaderboard",
-      "area": "HLD: Live Leaderboard",
-      "q": "Two users solved the same number of problems. Who ranks higher?",
-      "options": [
-        "Who submitted more",
-        "Who joined first",
-        "Who finished sooner",
-        "Who wrote less code"
-      ],
-      "answer": 2,
-      "explain": "Ties break by time taken from the competition start."
-    },
-    {
-      "id": "h33-53",
-      "topic": "Leaderboard",
-      "area": "HLD: Live Leaderboard",
-      "q": "Why count DISTINCT problem IDs for the leaderboard?",
-      "options": [
-        "To hide failed runs",
-        "Users resubmit",
-        "To save memory",
-        "To sort by language"
-      ],
-      "answer": 1,
-      "explain": "A user can pass the same problem more than once; it should count once."
-    },
-    {
-      "id": "h33-54",
-      "topic": "Leaderboard",
-      "area": "HLD: Live Leaderboard",
-      "q": "In the naive leaderboard query, which submissions are counted?",
-      "options": [
-        "All submissions",
-        "Passed ones only",
-        "Failed ones only",
-        "The latest one only"
-      ],
-      "answer": 1,
-      "explain": "Filter by competitionId and passed = true, then group by user."
-    },
-    {
-      "id": "h33-55",
-      "topic": "Leaderboard",
-      "area": "HLD: Live Leaderboard",
-      "q": "In DynamoDB, how do you query all submissions for one competition?",
-      "options": [
-        "Scan the whole table",
-        "competitionId as table key",
-        "A GSI on competitionId",
-        "A Redis list"
-      ],
-      "answer": 2,
-      "explain": "A GSI keyed by competitionId allows the query without changing the table key."
-    },
-    {
-      "id": "h33-56",
-      "topic": "Leaderboard",
-      "area": "HLD: Live Leaderboard",
-      "q": "competitionId works well as the submissions table's primary key.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "It is optional and not unique, so it fits a secondary index instead."
-    },
-    {
-      "id": "h33-57",
-      "topic": "Leaderboard",
-      "area": "HLD: Live Leaderboard",
-      "q": "In the first design, how does the client keep the leaderboard fresh?",
-      "options": [
-        "WebSocket push",
-        "Reloads once a minute",
-        "Polls every 5 s",
-        "Email updates"
-      ],
-      "answer": 2,
-      "explain": "The client simply requests the leaderboard again every few seconds."
-    },
-    {
-      "id": "h33-58",
-      "topic": "Leaderboard",
-      "area": "HLD: Live Leaderboard",
-      "q": "What is wrong with building the leaderboard from a DB query on each request?",
-      "options": [
-        "Wrong rankings",
-        "Heavy database load",
-        "No pagination",
-        "Weak security"
-      ],
-      "answer": 1,
-      "explain": "Grouping and sorting submissions on every poll puts big load on the database."
-    },
-    {
-      "id": "h33-59",
-      "topic": "Leaderboard",
-      "area": "HLD: Live Leaderboard",
-      "q": "A competition here lasts 90 minutes with 10 problems.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Up to 100k users solve up to 10 problems in 90 minutes."
-    },
-    {
-      "id": "h33-60",
-      "topic": "Sandboxing",
-      "area": "Deep Dive: Isolation & Security",
-      "q": "How do you stop user code writing to the filesystem?",
-      "options": [
-        "Read-only mount",
-        "A bigger disk",
-        "Seccomp only",
-        "A memory cap"
-      ],
-      "answer": 0,
-      "explain": "Mount the code read-only; output goes to a temp directory deleted soon after.",
-      "level": "easy"
-    },
-    {
-      "id": "h33-61",
-      "topic": "Sandboxing",
-      "area": "Deep Dive: Isolation & Security",
-      "q": "How do you stop one submission hogging the machine?",
-      "options": [
-        "A read-only disk",
-        "A faster CPU",
-        "More test cases",
-        "CPU and memory limits"
+        "Tests attempted",
+        "Problems solved"
       ],
       "answer": 3,
-      "explain": "If a container passes its limits it is killed.",
+      "explain": "A score is the number of problems solved within the 90-minute competition.",
       "level": "easy"
     },
     {
-      "id": "h33-62",
-      "topic": "Sandboxing",
-      "area": "Deep Dive: Isolation & Security",
-      "q": "What protects against infinite loops?",
+      "id": "h33-135",
+      "topic": "Leaderboard",
+      "area": "HLD: Live Leaderboard",
+      "q": "How are ties on problems solved broken?",
       "options": [
-        "Memory limits",
-        "Seccomp",
-        "A timeout",
-        "Network rules"
-      ],
-      "answer": 2,
-      "explain": "A time limit (say 5 s) kills the process and also fits the 5-second target."
-    },
-    {
-      "id": "h33-63",
-      "topic": "Sandboxing",
-      "area": "Deep Dive: Isolation & Security",
-      "q": "A submission tries to send your data to an outside server. What stops it?",
-      "options": [
-        "A read-only disk",
-        "No network access",
-        "A timeout",
-        "A memory cap"
+        "Most languages used",
+        "Least time taken",
+        "Alphabetical order",
+        "Random draw"
       ],
       "answer": 1,
-      "explain": "Disable networking in the container so it can't make external calls."
+      "explain": "Tied users are ranked by how long they took, measured from the competition start."
     },
     {
-      "id": "h33-64",
+      "id": "h33-136",
+      "topic": "Leaderboard",
+      "area": "HLD: Live Leaderboard",
+      "q": "Why count DISTINCT problems when ranking?",
+      "options": [
+        "To skip failed runs",
+        "To group by language",
+        "No double counting",
+        "To save storage"
+      ],
+      "answer": 2,
+      "explain": "A user may pass the same problem more than once; each problem should count only once."
+    },
+    {
+      "id": "h33-137",
+      "topic": "Leaderboard",
+      "area": "HLD: Live Leaderboard",
+      "q": "Which DynamoDB feature finds one competition's submissions efficiently?",
+      "options": [
+        "A GSI on competitionId",
+        "A full table scan",
+        "Strongly consistent reads",
+        "A larger partition"
+      ],
+      "answer": 0,
+      "explain": "A Global Secondary Index keyed by competitionId lets you query them directly; results are grouped and sorted in memory."
+    },
+    {
+      "id": "h33-138",
+      "topic": "Leaderboard",
+      "area": "HLD: Live Leaderboard",
+      "q": "Why not make competitionId the submissions table's primary key?",
+      "options": [
+        "It is too long",
+        "It changes often",
+        "Optional and not unique",
+        "It breaks sorting"
+      ],
+      "answer": 2,
+      "explain": "Many submissions aren't in a competition, and many share one, so it can't identify a row."
+    },
+    {
+      "id": "h33-139",
+      "topic": "Leaderboard",
+      "area": "HLD: Live Leaderboard",
+      "q": "In the basic design, how does the leaderboard stay fresh?",
+      "options": [
+        "Server pushes on change",
+        "Client polls every ~5 s",
+        "Refresh once per day",
+        "Email on rank change"
+      ],
+      "answer": 1,
+      "explain": "The client simply requests the leaderboard again about every 5 seconds.",
+      "level": "easy"
+    },
+    {
+      "id": "h33-140",
+      "topic": "Leaderboard",
+      "area": "HLD: Live Leaderboard",
+      "q": "Failed submissions also count toward a user's leaderboard score.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Only passing submissions count; the score is the number of distinct problems a user solved."
+    },
+    {
+      "id": "h33-141",
       "topic": "Sandboxing",
       "area": "Deep Dive: Isolation & Security",
-      "q": "In AWS, what can block a container's inbound and outbound traffic?",
+      "q": "Why is isolation a core requirement for a coding platform?",
+      "options": [
+        "Problems are secret",
+        "Leaderboards are public",
+        "Payments need audits",
+        "It runs untrusted code"
+      ],
+      "answer": 3,
+      "explain": "Anyone can submit code, so every run must be walled off from the host and other users.",
+      "level": "easy"
+    },
+    {
+      "id": "h33-142",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "Once code runs in a container, no further hardening is needed.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Containers are a big step, but you still add a read-only filesystem, resource limits, a timeout, no network and seccomp."
+    },
+    {
+      "id": "h33-143",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "Why mount the code directory read-only?",
+      "options": [
+        "Speed up compiles",
+        "Save disk space",
+        "Cache test results",
+        "Block file writes"
+      ],
+      "answer": 3,
+      "explain": "User code can't change or plant files in the mounted directory."
+    },
+    {
+      "id": "h33-144",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "With a read-only code mount, where does run output go?",
+      "options": [
+        "The code directory",
+        "A temp dir, deleted soon",
+        "The host's root disk",
+        "The problems table"
+      ],
+      "answer": 1,
+      "explain": "Output is written to a temporary directory that is removed shortly after the run finishes."
+    },
+    {
+      "id": "h33-145",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "A submission hits its container's memory limit. What happens?",
+      "options": [
+        "It gets more memory",
+        "It moves to a VM",
+        "The host reboots",
+        "It is killed"
+      ],
+      "answer": 3,
+      "explain": "Exceeding CPU or memory bounds kills the container, so one run can't exhaust the machine."
+    },
+    {
+      "id": "h33-146",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "Which control keeps one heavy submission from starving the rest?",
+      "options": [
+        "Read-only filesystem",
+        "CPU and memory limits",
+        "Network block",
+        "Code stubs"
+      ],
+      "answer": 1,
+      "explain": "Resource bounds cap what any single run can use, protecting other submissions on the host."
+    },
+    {
+      "id": "h33-147",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "With CPU and memory limits set, a timeout adds nothing.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Limits cap how much a run uses, not how long; a timeout kills code that runs too long."
+    },
+    {
+      "id": "h33-148",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "Besides ending runaway code, what does a 5-second timeout help with?",
+      "options": [
+        "The 5 s result goal",
+        "Blocking network calls",
+        "Ranking contestants",
+        "Saving disk space"
+      ],
+      "answer": 0,
+      "explain": "Capping each run helps keep feedback inside the 5-second requirement."
+    },
+    {
+      "id": "h33-149",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "A submission tries to download a script from the internet. What stops it?",
+      "options": [
+        "No network access",
+        "Read-only filesystem",
+        "Memory limit",
+        "Execution timeout"
+      ],
+      "answer": 0,
+      "explain": "Network access is disabled in the sandbox, so user code can't reach outside hosts.",
+      "level": "easy"
+    },
+    {
+      "id": "h33-150",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "Which network rule fits the sandbox?",
+      "options": [
+        "Allow all outbound",
+        "Essentials only",
+        "Allow all inbound",
+        "Block only port 80"
+      ],
+      "answer": 1,
+      "explain": "All inbound and outbound traffic is denied except a few predefined, essential connections."
+    },
+    {
+      "id": "h33-151",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "On AWS, what can restrict a sandbox's network traffic?",
       "options": [
         "S3 bucket policies",
-        "Auto Scaling groups",
-        "SQS queues",
-        "Security groups"
+        "ECS Auto Scaling",
+        "DynamoDB indexes",
+        "Security Groups and NACLs"
       ],
       "answer": 3,
-      "explain": "VPC security groups and NACLs restrict traffic to only what's needed."
+      "explain": "VPC Security Groups and network ACLs can block traffic in and out of the execution hosts."
     },
     {
-      "id": "h33-65",
+      "id": "h33-152",
       "topic": "Sandboxing",
       "area": "Deep Dive: Isolation & Security",
       "q": "What does seccomp restrict?",
       "options": [
-        "Disk size",
         "System calls",
-        "Network ports",
-        "CPU time"
-      ],
-      "answer": 1,
-      "explain": "Seccomp limits which system calls the container can make."
-    },
-    {
-      "id": "h33-66",
-      "topic": "Sandboxing",
-      "area": "Deep Dive: Isolation & Security",
-      "q": "A container needs no extra security settings to run user code safely.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Containers share the host kernel, so add limits, a timeout, no network and seccomp on top."
-    },
-    {
-      "id": "h33-67",
-      "topic": "Sandboxing",
-      "area": "Deep Dive: Isolation & Security",
-      "q": "A timeout alone also prevents memory exhaustion.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "A timeout handles long runs; memory and CPU limits handle resource hogging."
-    },
-    {
-      "id": "h33-68",
-      "topic": "Sandboxing",
-      "area": "Deep Dive: Isolation & Security",
-      "q": "In an interview, you must explain every security setting in detail.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 1,
-      "explain": "Naming the main controls at a high level is usually enough unless asked to go deeper."
-    },
-    {
-      "id": "h33-69",
-      "topic": "Sandboxing",
-      "area": "Deep Dive: Isolation & Security",
-      "q": "Where does user code's output go with a read-only filesystem?",
-      "options": [
-        "A temp directory",
-        "The API server disk",
-        "The problem table",
-        "The host root folder"
+        "Memory usage",
+        "Disk size",
+        "Run time"
       ],
       "answer": 0,
-      "explain": "Output is written to a temp directory that is deleted shortly after."
-    },
-    {
-      "id": "h33-70",
-      "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "What is the bad leaderboard approach?",
-      "options": [
-        "Redis sorted set",
-        "Query the DB on each poll",
-        "Cache refreshed often",
-        "Precomputed ranks"
-      ],
-      "answer": 1,
-      "explain": "Every poll triggers a heavy query and sort, which doesn't scale."
-    },
-    {
-      "id": "h33-71",
-      "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "What does the \"good\" leaderboard approach add?",
-      "options": [
-        "A WebSocket server",
-        "A second database",
-        "A bigger DB instance",
-        "A periodic cache"
-      ],
-      "answer": 3,
-      "explain": "A cache like Redis is rebuilt from the DB every ~30 s; polls read the cache."
-    },
-    {
-      "id": "h33-72",
-      "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "What is the weakness of a cache rebuilt every 30 seconds?",
-      "options": [
-        "Heavy DB load per poll",
-        "No pagination",
-        "Stale rankings",
-        "Data loss"
-      ],
-      "answer": 2,
-      "explain": "Rankings are only as fresh as the last refresh."
-    },
-    {
-      "id": "h33-73",
-      "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "Which Redis structure powers the great leaderboard?",
-      "options": [
-        "List",
-        "Sorted set",
-        "Hash",
-        "Stream"
-      ],
-      "answer": 1,
-      "explain": "A sorted set keeps members ordered by score, ideal for top-N queries.",
+      "explain": "seccomp limits which system calls a container can make, closing paths to the host.",
       "level": "easy"
     },
     {
-      "id": "h33-74",
-      "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "With the sorted set approach, when is the leaderboard updated?",
+      "id": "h33-153",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "Sandboxed code crashes its container. What happens to other users?",
       "options": [
-        "On each result",
-        "Every 30 seconds",
-        "At competition end",
-        "When a client polls"
+        "They are unaffected",
+        "Their runs all fail",
+        "The API server restarts",
+        "The leaderboard resets"
       ],
       "answer": 0,
-      "explain": "Each result updates both the database and the sorted set."
+      "explain": "Isolation keeps the crash inside that container; the host and other submissions carry on."
     },
     {
-      "id": "h33-75",
-      "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "In the leaderboard sorted set, what is the member?",
+      "id": "h33-154",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "How much sandbox detail should you give unprompted in an interview?",
       "options": [
-        "problemId",
-        "userId",
-        "competitionId",
-        "submissionId"
+        "Write seccomp profiles",
+        "Explain kernel internals",
+        "Name the key controls",
+        "Skip security entirely"
+      ],
+      "answer": 2,
+      "explain": "Saying containers with no network, CPU and memory bounds and a timeout is usually enough; go deeper if asked."
+    },
+    {
+      "id": "h33-155",
+      "topic": "Sandboxing",
+      "area": "Deep Dive: Isolation & Security",
+      "q": "Because containers share the host kernel, restricting system calls with seccomp matters.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Unrestricted system calls could compromise the shared host, so seccomp limits them."
+    },
+    {
+      "id": "h33-156",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "Which Redis data structure fits a live leaderboard?",
+      "options": [
+        "Sorted set",
+        "List",
+        "Hash",
+        "Pub/sub channel"
+      ],
+      "answer": 0,
+      "explain": "A sorted set keeps members ordered by score, so the top N is a cheap range read.",
+      "level": "easy"
+    },
+    {
+      "id": "h33-157",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "What is the main problem with polling the database for the leaderboard?",
+      "options": [
+        "Heavy DB load",
+        "Hours-old data",
+        "Needs WebSockets",
+        "Lost submissions"
+      ],
+      "answer": 0,
+      "explain": "Every poll re-runs a big query and sort, so load and latency climb with contest size."
+    },
+    {
+      "id": "h33-158",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "Moving the polling approach to a relational database fixes its scaling problem.",
+      "options": [
+        "True",
+        "False"
       ],
       "answer": 1,
-      "explain": "The member is the userId; the score is their score or solve time."
+      "explain": "SQL can group and sort better, but querying on every poll still overloads the database."
     },
     {
-      "id": "h33-76",
+      "id": "h33-159",
       "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "Which command adds or updates a user's leaderboard score?",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "Which approach gives fresh ranks without a database query per poll?",
       "options": [
-        "ZADD",
-        "LPUSH",
-        "HSET",
-        "SADD"
+        "Polling the database",
+        "Redis sorted set",
+        "30-second cache",
+        "Nightly batch job"
+      ],
+      "answer": 1,
+      "explain": "The sorted set is updated on every processed submission, so polls read current ranks straight from Redis."
+    },
+    {
+      "id": "h33-160",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "How does a periodic cache keep the leaderboard updated?",
+      "options": [
+        "Re-query DB every ~30 s",
+        "On every submission",
+        "Once per competition",
+        "When users log in"
       ],
       "answer": 0,
-      "explain": "ZADD sets a member's score in the sorted set."
+      "explain": "A job rebuilds the cached leaderboard from the database on a timer, say every 30 seconds."
     },
     {
-      "id": "h33-77",
+      "id": "h33-161",
       "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "How do you read the top N users from a sorted set?",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "What is the main drawback of a leaderboard cache refreshed every 30 seconds?",
       "options": [
+        "Heavy DB load",
+        "Needs a queue",
+        "Loses scores",
+        "Up to 30 s stale"
+      ],
+      "answer": 3,
+      "explain": "Ranks only move when the cache refreshes, and clients still have to poll to see them."
+    },
+    {
+      "id": "h33-162",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "A periodically refreshed leaderboard cache can work for smaller competitions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "It cuts DB load a lot; its staleness is the main reason to go further for big contests."
+    },
+    {
+      "id": "h33-163",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "What do the periodic cache and sorted set approaches share?",
+      "options": [
+        "WebSocket pushes",
+        "Clients still poll",
+        "A DB query per poll",
+        "30 s staleness"
+      ],
+      "answer": 1,
+      "explain": "Both serve polls from Redis; the sorted set just stays current with every submission."
+    },
+    {
+      "id": "h33-164",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "In the leaderboard sorted set, what is each member?",
+      "options": [
+        "A problemId",
+        "The submitted code",
+        "A userId",
+        "A test case"
+      ],
+      "answer": 2,
+      "explain": "Members are user IDs, and each one's score sets its rank.",
+      "level": "easy"
+    },
+    {
+      "id": "h33-165",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "In the leaderboard sorted set, what does the score hold?",
+      "options": [
+        "Submission count",
+        "Total score or solve time",
+        "The userId",
+        "Code length"
+      ],
+      "answer": 1,
+      "explain": "The score orders users, so it holds their total score or solve time."
+    },
+    {
+      "id": "h33-166",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "How many sorted sets does the leaderboard use?",
+      "options": [
+        "One per competition",
+        "One per user",
+        "One per problem",
+        "One for all time"
+      ],
+      "answer": 0,
+      "explain": "Each competition gets its own key, like competition:leaderboard:{competitionId}."
+    },
+    {
+      "id": "h33-167",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "Which Redis command records a user's new score?",
+      "options": [
+        "ZRANGE",
+        "LPUSH",
+        "ZADD",
+        "INCR"
+      ],
+      "answer": 2,
+      "explain": "ZADD adds the user or updates their score, and the set stays ordered."
+    },
+    {
+      "id": "h33-168",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "Which Redis command reads the top N users?",
+      "options": [
+        "HGETALL",
         "ZRANGE with REV",
         "LRANGE",
-        "HGETALL",
         "SMEMBERS"
       ],
-      "answer": 0,
-      "explain": "ZRANGE 0 N-1 REV WITHSCORES returns the highest scores; ZREVRANGE is deprecated."
+      "answer": 1,
+      "explain": "ZRANGE key 0 N-1 REV WITHSCORES returns the highest scores first."
     },
     {
-      "id": "h33-78",
+      "id": "h33-169",
       "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "For this leaderboard, WebSockets are recommended over polling.",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "ZREVRANGE is deprecated in favor of ZRANGE with the REV flag.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Since Redis 6.2, ZRANGE with REV is the preferred way to read in descending order."
+    },
+    {
+      "id": "h33-170",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "The sorted set replaces the database as the record of submission results.",
       "options": [
         "True",
         "False"
       ],
       "answer": 1,
-      "explain": "With modest users and a 5-second delay being fine, WebSockets are overkill."
+      "explain": "Results are still stored in the main database; the sorted set is a fast view kept beside it."
     },
     {
-      "id": "h33-79",
+      "id": "h33-171",
       "topic": "Leaderboard",
-      "area": "Deep Dive: Faster Leaderboard",
-      "q": "What is progressive polling here?",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "Why is serving the top N from a sorted set fast?",
       "options": [
-        "Poll only once",
-        "Poll slower for top users",
-        "Poll faster near the end",
-        "Poll only on errors"
+        "Cached on a CDN",
+        "Sorted by the client",
+        "Stored on SSD",
+        "Sorted, in memory"
+      ],
+      "answer": 3,
+      "explain": "Redis keeps the set ordered in memory, so no database query or sort runs per poll."
+    },
+    {
+      "id": "h33-172",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "Leaderboard polls every 5 s feel wasteful mid-contest. What is the simplest fix?",
+      "options": [
+        "Switch to WebSockets",
+        "Query the DB instead",
+        "Poll less often",
+        "Add a second queue"
       ],
       "answer": 2,
-      "explain": "E.g. every 2 s in the final minutes, every 10 s otherwise."
+      "explain": "The polling interval is an easy knob; ranks change rarely, so a longer interval is fine."
     },
     {
-      "id": "h33-80",
-      "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "During a competition spike, what is the real bottleneck?",
+      "id": "h33-173",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "How much of the leaderboard does the first response send?",
       "options": [
-        "The API server",
+        "All 100k users",
+        "Only first place",
+        "The first few pages",
+        "Only the viewer's row"
+      ],
+      "answer": 2,
+      "explain": "It sends the top results, maybe the top 1,000, and fetches later pages as the user pages through."
+    },
+    {
+      "id": "h33-174",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "Why skip WebSockets for the leaderboard?",
+      "options": [
+        "Browsers lack support",
+        "They are insecure",
+        "Redis can't feed them",
+        "Overkill here"
+      ],
+      "answer": 3,
+      "explain": "Users are modest in number and a 5-second delay is fine, so polling is simpler and enough.",
+      "level": "easy"
+    },
+    {
+      "id": "h33-175",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "A leaderboard that updates every 5 seconds is good enough for most users.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Rank changes aren't that frequent, so a few seconds of delay still feels live."
+    },
+    {
+      "id": "h33-176",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "What does progressive polling do?",
+      "options": [
+        "Never stops polling",
+        "Polls once per submit",
+        "Retries failed runs",
+        "Faster polls near end"
+      ],
+      "answer": 3,
+      "explain": "For example, poll every 2 s in the last few minutes of a competition and every 10 s the rest of the time."
+    },
+    {
+      "id": "h33-177",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "A staff candidate knows WebSockets would work for the leaderboard. What should they do?",
+      "options": [
+        "Explain why it's overkill",
+        "Build it anyway",
+        "Never mention it",
+        "Add Kafka too"
+      ],
+      "answer": 0,
+      "explain": "Strong candidates show they know the complex option and say clearly why simple polling wins here."
+    },
+    {
+      "id": "h33-178",
+      "topic": "Leaderboard",
+      "area": "Deep Dive: Efficient Leaderboard",
+      "q": "The periodic cache approach still queries the database, just far less often.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Instead of one query per poll, there is one refresh query about every 30 seconds."
+    },
+    {
+      "id": "h33-179",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "During a contest spike, which part is most at risk of overload?",
+      "options": [
+        "Code execution",
         "The problem list",
         "The code editor",
-        "Code execution CPU"
+        "Code stub storage"
       ],
-      "answer": 3,
-      "explain": "API servers scale out easily; running code is the CPU-heavy part.",
+      "answer": 0,
+      "explain": "Running code is CPU-heavy; the API server itself scales out easily at 100k users.",
       "level": "easy"
     },
     {
-      "id": "h33-81",
+      "id": "h33-180",
       "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "10k submissions each run 100 test cases. How many test runs is that?",
-      "options": [
-        "1 million",
-        "100,000",
-        "10 million",
-        "10,000"
-      ],
-      "answer": 0,
-      "explain": "10,000 x 100 = 1,000,000 test case runs."
-    },
-    {
-      "id": "h33-82",
-      "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "At 100 ms each, about how much CPU time do 1 million test runs need?",
-      "options": [
-        "10,000 seconds",
-        "1,000 seconds",
-        "100,000 seconds",
-        "1 million seconds"
-      ],
-      "answer": 2,
-      "explain": "1,000,000 x 0.1 s = 100,000 CPU-seconds, about 27.8 hours on one core."
-    },
-    {
-      "id": "h33-83",
-      "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "About how many cores finish 100,000 CPU-seconds in one minute?",
-      "options": [
-        "About 167",
-        "About 16,667",
-        "About 1,667",
-        "About 100"
-      ],
-      "answer": 2,
-      "explain": "100,000 CPU-seconds / 60 seconds is about 1,667 cores working in parallel."
-    },
-    {
-      "id": "h33-84",
-      "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "Why is vertical scaling the bad option here?",
-      "options": [
-        "Containers can't use big boxes",
-        "It breaks isolation",
-        "It needs a queue",
-        "Too few cores"
-      ],
-      "answer": 3,
-      "explain": "Even the largest instances top out at a few hundred vCPUs, and idle time wastes money."
-    },
-    {
-      "id": "h33-85",
-      "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "A huge single machine is also wasteful between competitions.",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "The API server can handle 100k users simply by scaling horizontally.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "It is hard to resize dynamically, so it sits mostly idle and costs a lot."
+      "explain": "A hundred thousand users is not a lot; the real pressure is CPU for running code."
     },
     {
-      "id": "h33-86",
+      "id": "h33-181",
       "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "How do you scale code execution with demand?",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Which resource does code execution run out of first at peak?",
       "options": [
-        "Buy a bigger server",
-        "Auto-scale containers",
-        "Run code on clients",
-        "Add DB replicas"
+        "Disk space",
+        "Network bandwidth",
+        "CPU",
+        "Database connections"
+      ],
+      "answer": 2,
+      "explain": "Running many test cases is CPU-bound, so cores are the bottleneck."
+    },
+    {
+      "id": "h33-182",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "At 100 ms per test, how long can a 100-test submission take?",
+      "options": [
+        "About 1 second",
+        "About 100 ms",
+        "About 100 seconds",
+        "About 10 seconds"
+      ],
+      "answer": 3,
+      "explain": "100 x 100 ms = 10 s in the worst case; real tests often take 10-50 ms, so most land within 5 s."
+    },
+    {
+      "id": "h33-183",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "At 100 ms each, how long do 1 million test runs take on one core?",
+      "options": [
+        "About 27 minutes",
+        "About 27 hours",
+        "About 3 hours",
+        "About 27 days"
       ],
       "answer": 1,
-      "explain": "Add more containers per language, adjusted by auto-scaling on load or CPU.",
-      "level": "easy"
+      "explain": "1,000,000 x 0.1 s = 100,000 s, which is roughly 27.8 hours."
     },
     {
-      "id": "h33-87",
+      "id": "h33-184",
       "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "What is the main risk of dynamic horizontal scaling?",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "About how many cores clear 100,000 CPU-seconds in one minute?",
+      "options": [
+        "About 170",
+        "About 17,000",
+        "About 17",
+        "About 1,700"
+      ],
+      "answer": 3,
+      "explain": "100,000 / 60 is roughly 1,667 cores, far beyond any single machine."
+    },
+    {
+      "id": "h33-185",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "The largest cloud instances have enough vCPUs to absorb a contest peak on one box.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They top out at a few hundred vCPUs, far short of the roughly 1,700 cores needed."
+    },
+    {
+      "id": "h33-186",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Besides too few cores, what is wrong with one huge machine?",
+      "options": [
+        "Sits idle, costly",
+        "Too little disk",
+        "No network access",
+        "Cannot run Docker"
+      ],
+      "answer": 0,
+      "explain": "It's hard to resize on the fly, so an expensive box sits mostly unused between contests."
+    },
+    {
+      "id": "h33-187",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "A single popular problem, not just a competition, can cause a submission spike.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The scaling concern is any sudden surge of submissions, whether from a competition or a problem that suddenly gets popular."
+    },
+    {
+      "id": "h33-188",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "How should execution containers scale for spikes?",
+      "options": [
+        "Vertically, on one host",
+        "Horizontally, per language",
+        "By adding Redis nodes",
+        "By trimming test cases"
+      ],
+      "answer": 1,
+      "explain": "Run many containers for each language and spread submissions across them."
+    },
+    {
+      "id": "h33-189",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Which signals can trigger container autoscaling?",
+      "options": [
+        "Problem difficulty",
+        "Code length",
+        "Language count",
+        "Traffic, CPU, memory"
+      ],
+      "answer": 3,
+      "explain": "Auto-scaling groups add or remove instances based on demand, CPU use or memory metrics."
+    },
+    {
+      "id": "h33-190",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "On AWS, what can run and autoscale the execution containers?",
+      "options": [
+        "S3 lifecycle rules",
+        "ECS Auto Scaling",
+        "DynamoDB Streams",
+        "CloudFront"
+      ],
+      "answer": 1,
+      "explain": "ECS manages the containers, and ECS Auto Scaling adjusts their count with demand."
+    },
+    {
+      "id": "h33-191",
+      "topic": "Scaling",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "What is the main downside of dynamic horizontal scaling?",
       "options": [
         "Lost submissions",
-        "Over-provisioning",
+        "Over-provisioning cost",
         "Weaker isolation",
         "Stale problems"
       ],
       "answer": 1,
-      "explain": "Too many containers waste money, though cloud auto-scaling makes this manageable."
+      "explain": "Spinning up too many containers wastes money, though cloud scaling makes this manageable."
     },
     {
-      "id": "h33-88",
-      "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
+      "id": "h33-192",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
       "q": "What does a queue between the API server and containers add?",
       "options": [
-        "Stronger isolation",
-        "Faster single runs",
-        "A buffer for spikes",
-        "Fewer languages"
-      ],
-      "answer": 2,
-      "explain": "Submissions wait in the queue (e.g. SQS) and workers pull them as they free up."
-    },
-    {
-      "id": "h33-89",
-      "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "After adding a queue, how does the client get its result?",
-      "options": [
-        "The submit call waits",
-        "Email",
-        "Reads Redis directly",
-        "Polls GET /check/:id"
+        "Leaderboard sorting",
+        "Problem storage",
+        "Network blocking",
+        "A buffer for spikes"
       ],
       "answer": 3,
-      "explain": "The flow is now async, so the client polls about every second until it's done."
+      "explain": "Submissions wait in the queue during peaks, so containers aren't overwhelmed and none are lost.",
+      "level": "easy"
     },
     {
-      "id": "h33-90",
-      "topic": "Scaling",
-      "area": "Deep Dive: Scaling to 100k Users",
-      "q": "Given it may be overkill for volume, what is the main reason to still add the queue?",
+      "id": "h33-193",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Which managed AWS service fits that submission queue?",
       "options": [
-        "Lower latency",
-        "Better isolation",
-        "Retries",
-        "Cheaper storage"
+        "S3",
+        "DynamoDB",
+        "SQS",
+        "CloudFront"
       ],
       "answer": 2,
-      "explain": "If a container crashes, the submission is requeued and nothing is lost."
+      "explain": "SQS is a managed queue: the API server enqueues submissions and workers take them off.",
+      "level": "easy"
     },
     {
-      "id": "h33-91",
+      "id": "h33-194",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "How do containers get work once the queue is in place?",
+      "options": [
+        "The API pushes to each",
+        "Clients call them directly",
+        "They pull from it",
+        "They scan the database"
+      ],
+      "answer": 2,
+      "explain": "Workers take the next submission whenever they have capacity, which smooths bursts."
+    },
+    {
+      "id": "h33-195",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "With the queue, what does the client do after submitting?",
+      "options": [
+        "Polls GET /check/:id",
+        "Holds the submit call open",
+        "Waits for an email",
+        "Reads Redis directly"
+      ],
+      "answer": 0,
+      "explain": "The submit call returns right away, so the client polls a check endpoint for the result."
+    },
+    {
+      "id": "h33-196",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "How often does the client poll for a submission's result?",
+      "options": [
+        "Every 30 seconds",
+        "Every 5 minutes",
+        "Every second",
+        "Only once"
+      ],
+      "answer": 2,
+      "explain": "Polling about once a second keeps feedback quick without a persistent connection."
+    },
+    {
+      "id": "h33-197",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "What does the check endpoint return before the run finishes?",
+      "options": [
+        "An error code",
+        "The test cases",
+        "A WebSocket URL",
+        "\"Processing\""
+      ],
+      "answer": 3,
+      "explain": "It looks up the submission in the database and returns results if ready, or \"processing\" if not."
+    },
+    {
+      "id": "h33-198",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Adding the queue makes submission handling asynchronous.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The API server can no longer return results in the submit response; the client polls for them."
+    },
+    {
+      "id": "h33-199",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Once the queue is added, WebSockets are needed to deliver results.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "They could work, but polling every second is simpler and good enough."
+    },
+    {
+      "id": "h33-200",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "After a worker finishes a run, who updates the database and leaderboard cache?",
+      "options": [
+        "The client",
+        "The app server",
+        "The sandbox container",
+        "The queue"
+      ],
+      "answer": 1,
+      "explain": "The worker notifies the app server, which updates the database and cache together."
+    },
+    {
+      "id": "h33-201",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "What is the strongest argument against adding the queue?",
+      "options": [
+        "It loses submissions",
+        "It weakens isolation",
+        "It forces WebSockets",
+        "Likely overengineering"
+      ],
+      "answer": 3,
+      "explain": "At this scale the containers can probably keep up without a buffer."
+    },
+    {
+      "id": "h33-202",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Users must register for competitions. How does that help scaling?",
+      "options": [
+        "Skip the sandbox",
+        "Precompute results",
+        "Drop the leaderboard",
+        "Scale up in advance"
+      ],
+      "answer": 3,
+      "explain": "Known start times and sign-up counts let you add containers before the rush."
+    },
+    {
+      "id": "h33-203",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Why keep the queue even if volume doesn't need it?",
+      "options": [
+        "Faster single runs",
+        "Retries after crashes",
+        "Stronger sandboxing",
+        "Cheaper storage"
+      ],
+      "answer": 1,
+      "explain": "If a container fails, the submission is simply requeued and run again; the buffer also guards against spikes."
+    },
+    {
+      "id": "h33-204",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "In the long-running task pattern, what does the submit call return?",
+      "options": [
+        "The final verdict",
+        "The test cases",
+        "A container address",
+        "A submission ID"
+      ],
+      "answer": 3,
+      "explain": "The API hands back an ID at once while workers run the code; the client uses it to check status."
+    },
+    {
+      "id": "h33-205",
+      "topic": "Async Queue",
+      "area": "Deep Dive: Scale to 100k Users",
+      "q": "Whether to add the queue is a judgment call with no single right answer.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "What counts is weighing its retries and buffering against the extra complexity."
+    },
+    {
+      "id": "h33-206",
       "topic": "Test Harness",
       "area": "Deep Dive: Running Test Cases",
       "q": "How many sets of test cases should each problem have?",
       "options": [
         "One per language",
-        "One, for all languages",
         "One per user",
-        "One per container"
+        "One shared set",
+        "One per submission"
       ],
-      "answer": 1,
-      "explain": "Writing tests per language would be a maintenance nightmare.",
+      "answer": 2,
+      "explain": "Writing tests per language would be a maintenance nightmare; one language-neutral set serves all.",
       "level": "easy"
     },
     {
-      "id": "h33-92",
+      "id": "h33-207",
       "topic": "Test Harness",
       "area": "Deep Dive: Running Test Cases",
-      "q": "What runs a problem's shared test cases against code in any language?",
+      "q": "What lets one set of tests run against any language?",
       "options": [
-        "One universal compiler",
-        "The API server",
-        "The client browser",
-        "Per-language harness"
+        "Standard serialization",
+        "One shared compiler",
+        "A single runtime",
+        "Manual grading"
       ],
-      "answer": 3,
-      "explain": "Each language's harness deserializes inputs, calls the user's code and compares outputs."
+      "answer": 0,
+      "explain": "Inputs and outputs use a common serialized format that every language can read."
     },
     {
-      "id": "h33-93",
+      "id": "h33-208",
       "topic": "Test Harness",
       "area": "Deep Dive: Running Test Cases",
-      "q": "What makes one set of test cases work across languages?",
+      "q": "What does each language's test harness do with a test input?",
       "options": [
-        "Separate stubs per test",
-        "A shared runtime",
-        "Native binary inputs",
-        "Standard serialization"
+        "Sends it to the client",
+        "Saves it to Redis",
+        "Deserializes it",
+        "Rewrites it per user"
       ],
-      "answer": 3,
-      "explain": "Inputs and outputs use a standard format that every harness can read."
+      "answer": 2,
+      "explain": "The harness decodes the serialized input into that language's objects before calling the user's code."
     },
     {
-      "id": "h33-94",
+      "id": "h33-209",
       "topic": "Test Harness",
       "area": "Deep Dive: Running Test Cases",
-      "q": "How is a binary tree input stored in a test case?",
+      "q": "How does the harness decide if a test passed?",
       "options": [
-        "Pre-order string",
-        "Level-order array",
-        "Adjacency matrix",
-        "Pointer list"
+        "Asks the user",
+        "Compares outputs",
+        "Checks only run time",
+        "Reviews code style"
       ],
       "answer": 1,
-      "explain": "E.g. [3,9,20,null,null,15,7], read breadth-first."
+      "explain": "It deserializes the expected output and checks the user's return value against it."
     },
     {
-      "id": "h33-95",
+      "id": "h33-210",
       "topic": "Test Harness",
       "area": "Deep Dive: Running Test Cases",
-      "q": "Each language needs its own TreeNode class to rebuild tree inputs.",
+      "q": "Which traversal produces a tree array like [3,9,20,null,null,15,7]?",
+      "options": [
+        "Level-order (BFS)",
+        "Preorder",
+        "Inorder",
+        "Postorder"
+      ],
+      "answer": 0,
+      "explain": "Nodes are listed level by level, left to right, with null for missing children."
+    },
+    {
+      "id": "h33-211",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "In a level-order tree array, null marks a missing child.",
       "options": [
         "True",
         "False"
       ],
       "answer": 0,
-      "explain": "The harness deserializes the array into that language's TreeNode before calling user code."
+      "explain": "For [1,null,2], the root 1 has no left child and a right child 2."
     },
     {
-      "id": "h33-96",
+      "id": "h33-212",
       "topic": "Test Harness",
       "area": "Deep Dive: Running Test Cases",
-      "q": "The harness checks the user's output against the deserialized expected output.",
+      "q": "In the level-order array [3,9,20,null,null,15,7], what are 20's children?",
+      "options": [
+        "15 and 7",
+        "9 and 15",
+        "null and null",
+        "3 and 9"
+      ],
+      "answer": 0,
+      "explain": "Root 3 has children 9 and 20; 9's children are null, so 15 and 7 belong to 20."
+    },
+    {
+      "id": "h33-213",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "For tree problems, users must write their own TreeNode class.",
       "options": [
         "True",
         "False"
-      ],
-      "answer": 0,
-      "explain": "Expected output is stored serialized in the test case and decoded before the check."
-    },
-    {
-      "id": "h33-97",
-      "topic": "Test Harness",
-      "area": "Deep Dive: Running Test Cases",
-      "q": "Why ask how test cases actually run?",
-      "options": [
-        "To test SQL skills",
-        "To pick a cloud",
-        "To size the DB",
-        "Beyond box drawing"
-      ],
-      "answer": 3,
-      "explain": "It forces candidates to think about real implementation, not just boxes."
-    },
-    {
-      "id": "h33-98",
-      "topic": "Interview Levels",
-      "area": "Expected at Each Level",
-      "q": "Where should a senior candidate spend most time on this problem?",
-      "options": [
-        "Safe code execution",
-        "API naming",
-        "Problem list UI",
-        "Database choice"
-      ],
-      "answer": 0,
-      "explain": "Move fast through the HLD, then go deep on secure, isolated execution and running tests."
-    },
-    {
-      "id": "h33-99",
-      "topic": "Interview Levels",
-      "area": "Expected at Each Level",
-      "q": "A strong staff answer here favors a simple design with a clear path to scale.",
-      "options": [
-        "True",
-        "False"
-      ],
-      "answer": 0,
-      "explain": "Avoid over-engineering, while showing how it would grow if needed."
-    },
-    {
-      "id": "h33-100",
-      "topic": "Interview Levels",
-      "area": "Expected at Each Level",
-      "q": "How should a mid-level candidate propose running user code?",
-      "options": [
-        "On the API server",
-        "An isolated sandbox",
-        "In the browser",
-        "Inside the database"
       ],
       "answer": 1,
-      "explain": "Mid-level should see the need for isolation and suggest a container, VM or serverless function."
+      "explain": "The platform places a TreeNode definition next to the user's code in the container."
+    },
+    {
+      "id": "h33-214",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "How many TreeNode implementations does the platform need?",
+      "options": [
+        "One shared by all",
+        "One per problem",
+        "One per test case",
+        "One per language"
+      ],
+      "answer": 3,
+      "explain": "Each language has its own TreeNode class that rebuilds the tree from the same array."
+    },
+    {
+      "id": "h33-215",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "For a tree problem, where must the TreeNode class be?",
+      "options": [
+        "In the problems table",
+        "In the Redis cache",
+        "In the client browser",
+        "Beside the user's code"
+      ],
+      "answer": 3,
+      "explain": "The harness builds a TreeNode from the array and passes it in, so the class must sit in the same container directory as the user's code."
+    },
+    {
+      "id": "h33-216",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "Each data structure needs its own agreed serialization strategy.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Trees, lists and others each need a defined format that every harness can decode."
+    },
+    {
+      "id": "h33-217",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "Why do interviewers ask how test cases actually run?",
+      "options": [
+        "Break box-drawing mode",
+        "Test SQL skills",
+        "Check typing speed",
+        "Skip the deep dives"
+      ],
+      "answer": 0,
+      "explain": "It forces candidates to think about real implementation, not just boxes and arrows."
+    },
+    {
+      "id": "h33-218",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "A new language is added. What testing code must be built for it?",
+      "options": [
+        "Its own test harness",
+        "New tests per problem",
+        "A new test database",
+        "A judge per problem"
+      ],
+      "answer": 0,
+      "explain": "Tests stay the same; the new language needs a harness plus classes like TreeNode."
+    },
+    {
+      "id": "h33-219",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "Which fields make up a test case?",
+      "options": [
+        "Language, code, runtime",
+        "User, score, time",
+        "Type, input, output",
+        "Stub, tags, level"
+      ],
+      "answer": 2,
+      "explain": "Each test case has a type plus serialized input and expected output, all language-neutral."
+    },
+    {
+      "id": "h33-220",
+      "topic": "Test Harness",
+      "area": "Deep Dive: Running Test Cases",
+      "q": "For a tree problem, what does the user's function receive?",
+      "options": [
+        "A JSON string",
+        "A file path",
+        "A TreeNode",
+        "A raw array"
+      ],
+      "answer": 2,
+      "explain": "The harness rebuilds the tree from the array and passes the root node in."
     }
   ]
 }

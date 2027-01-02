@@ -322,15 +322,15 @@
           "chapter": 33,
           "title": "LeetCode",
           "file": "hi-ch33.json",
-          "count": 100,
-          "hash": "ee7beaa0"
+          "count": 120,
+          "hash": "16d9b4eb"
         },
         {
           "chapter": 34,
           "title": "Web Crawler",
           "file": "hi-ch34.json",
-          "count": 100,
-          "hash": "5d08ebb9"
+          "count": 120,
+          "hash": "ba6bf7de"
         },
         {
           "chapter": 35,
@@ -387,6 +387,20 @@
           "file": "hi-ch42.json",
           "count": 120,
           "hash": "fe5bfc3f"
+        },
+        {
+          "chapter": 43,
+          "title": "Job Scheduler",
+          "file": "hi-ch43.json",
+          "count": 120,
+          "hash": "db82ea8f"
+        },
+        {
+          "chapter": 44,
+          "title": "Dropbox",
+          "file": "hi-ch44.json",
+          "count": 120,
+          "hash": "90b460ea"
         }
       ],
       "sections": [
@@ -464,6 +478,12 @@
               ]
             },
             {
+              "title": "Handling Large Blobs",
+              "chapters": [
+                44
+              ]
+            },
+            {
               "title": "Managing Long Running Tasks",
               "chapters": [
                 33,
@@ -508,7 +528,8 @@
                 31,
                 40,
                 41,
-                42
+                42,
+                43
               ]
             }
           ]

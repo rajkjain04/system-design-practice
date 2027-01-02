@@ -1,0 +1,1666 @@
+{
+  "book": "hi",
+  "chapter": 43,
+  "title": "Job Scheduler",
+  "areas": [
+    "Requirements",
+    "Entities, API & Data Flow",
+    "HLD: Schedule Jobs",
+    "HLD: Monitor Job Status",
+    "Deep Dive: 2s Precision",
+    "Deep Dive: 10k Jobs per Second",
+    "Deep Dive: At-Least-Once Runs"
+  ],
+  "questions": [
+    {
+      "id": "h43-01",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "In a job scheduler, what is a job?",
+      "options": [
+        "The reusable work type",
+        "A worker process",
+        "A retry policy",
+        "An instance of a task"
+      ],
+      "answer": 3,
+      "explain": "A task is the reusable work, like \"send an email\"; a job is one instance of it with a schedule and parameters.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-02",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which feature is out of scope for the core design?",
+      "options": [
+        "Recurring schedules",
+        "Checking job status",
+        "Running a job now",
+        "Rescheduling a job"
+      ],
+      "answer": 3,
+      "explain": "Cancelling and rescheduling are below the line; scheduling (now, later, recurring) and monitoring are core.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-03",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "The job scheduler favors consistency over availability.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It should be highly available; availability beats consistency for this system."
+    },
+    {
+      "id": "h43-04",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Jobs should start within about 2 seconds of their scheduled time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The 2-second precision target is what drives the two-layer scheduler in the deep dives.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-05",
+      "topic": "Requirements",
+      "area": "Requirements",
+      "q": "Which execution guarantee does the scheduler promise?",
+      "options": [
+        "At-most-once",
+        "Exactly-once",
+        "At-least-once",
+        "Best-effort only"
+      ],
+      "answer": 2,
+      "explain": "Every job must run at least once; retries can cause duplicates, which idempotent tasks absorb."
+    },
+    {
+      "id": "h43-06",
+      "topic": "Entities & API",
+      "area": "Entities, API & Data Flow",
+      "q": "A Schedule is either a CRON expression or a specific date and time.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "CRON covers recurring jobs; a single DateTime covers one-time jobs.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-07",
+      "topic": "Entities & API",
+      "area": "Entities, API & Data Flow",
+      "q": "Which fields does a POST /jobs body carry?",
+      "options": [
+        "Worker ID and lease",
+        "Status and attempt count",
+        "Task ID, schedule, params",
+        "Queue name and offset"
+      ],
+      "answer": 2,
+      "explain": "The client says which task to run, when, and with what inputs; status and retries are tracked by the system."
+    },
+    {
+      "id": "h43-08",
+      "topic": "Entities & API",
+      "area": "Entities, API & Data Flow",
+      "q": "What does the CRON schedule \"0 10 * * *\" mean?",
+      "options": [
+        "Every 10 minutes",
+        "On the 10th monthly",
+        "At 10 seconds past",
+        "Every day at 10:00"
+      ],
+      "answer": 3,
+      "explain": "It is minute 0 of hour 10, every day; \"every 10 minutes\" would be */10 in the minute field."
+    },
+    {
+      "id": "h43-09",
+      "topic": "Entities & API",
+      "area": "Entities, API & Data Flow",
+      "q": "Besides user_id, what can GET /jobs filter on?",
+      "options": [
+        "Worker and lease",
+        "Queue partition",
+        "Status, time range",
+        "Task code version"
+      ],
+      "answer": 2,
+      "explain": "Users can narrow their jobs by status and by a start and end time."
+    },
+    {
+      "id": "h43-10",
+      "topic": "Entities & API",
+      "area": "Entities, API & Data Flow",
+      "q": "In the basic data flow, what happens when a job fails?",
+      "options": [
+        "Drop it silently",
+        "Retry instantly forever",
+        "Retry with backoff",
+        "Email the user"
+      ],
+      "answer": 2,
+      "explain": "Failed jobs are retried with exponential backoff, and the job status is updated.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-11",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "What status does a newly created job start with?",
+      "options": [
+        "RUNNING",
+        "PENDING",
+        "COMPLETED",
+        "RETRYING"
+      ],
+      "answer": 1,
+      "explain": "The job is saved as PENDING until a worker picks it up.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-12",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Why save a job to the database before it runs?",
+      "options": [
+        "Survive crashes",
+        "Run it faster",
+        "Skip the queue",
+        "Shrink the payload"
+      ],
+      "answer": 0,
+      "explain": "A durable record means no job is lost if the system crashes, and its status can be tracked."
+    },
+    {
+      "id": "h43-13",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Which database does the job scheduler use for jobs?",
+      "options": [
+        "DynamoDB",
+        "Neo4j",
+        "Elasticsearch",
+        "Memcached"
+      ],
+      "answer": 0,
+      "explain": "A flexible key-value store fits: strong consistency is not needed, the data has few relationships, and it scales easily.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-14",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Postgres or MySQL would also work for the jobs data.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Any modern database works; a relational one just needs more attention to scaling later."
+    },
+    {
+      "id": "h43-15",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Why does a key-value store suit the jobs data?",
+      "options": [
+        "Many complex joins",
+        "Strict consistency",
+        "Full-text search",
+        "Few relationships"
+      ],
+      "answer": 3,
+      "explain": "Jobs have few relationships and do not need strong consistency, so a flexible key-value store scales easily."
+    },
+    {
+      "id": "h43-16",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "A company prefers open-source tools. What could replace DynamoDB?",
+      "options": [
+        "Amazon SQS",
+        "Cassandra",
+        "Neo4j",
+        "Memcached"
+      ],
+      "answer": 1,
+      "explain": "Cassandra is the open-source wide-column option with similar scaling traits."
+    },
+    {
+      "id": "h43-17",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Why is a CRON column on one Jobs table a poor way to find due jobs?",
+      "options": [
+        "CRON strings are too long",
+        "Tables can't store text",
+        "Reads would need locks",
+        "Must evaluate every CRON"
+      ],
+      "answer": 3,
+      "explain": "To know what runs in the next few minutes, you would have to evaluate every CRON expression in the database."
+    },
+    {
+      "id": "h43-18",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "What does the Executions table hold?",
+      "options": [
+        "One row per task",
+        "One row per user",
+        "One row per run",
+        "One row per worker"
+      ],
+      "answer": 2,
+      "explain": "Each time a job should run gets its own row, with its own status and attempt count.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-19",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "What does the Jobs table hold?",
+      "options": [
+        "Job definitions",
+        "Each run's status",
+        "Worker leases",
+        "Queue offsets"
+      ],
+      "answer": 0,
+      "explain": "It stores the task, schedule and parameters once; individual runs live in Executions."
+    },
+    {
+      "id": "h43-20",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "What is the Jobs table's partition key?",
+      "options": [
+        "time_bucket",
+        "user_id",
+        "job_id",
+        "status"
+      ],
+      "answer": 2,
+      "explain": "Lookups are by job ID, and unique IDs spread the data evenly."
+    },
+    {
+      "id": "h43-21",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "What is the Executions table's partition key?",
+      "options": [
+        "job_id",
+        "time_bucket",
+        "user_id",
+        "task_id"
+      ],
+      "answer": 1,
+      "explain": "Partitioning by hour lets a worker read just the current and next hour to find due runs."
+    },
+    {
+      "id": "h43-22",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "How is an execution's time_bucket computed?",
+      "options": [
+        "Floor to the day",
+        "Hash of the job_id",
+        "Floor to the hour",
+        "Floor to the minute"
+      ],
+      "answer": 2,
+      "explain": "Round the Unix timestamp down to the hour: (t // 3600) * 3600."
+    },
+    {
+      "id": "h43-23",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Why append job_id to execution_time in the sort key?",
+      "options": [
+        "Keeps keys unique",
+        "Spreads writes out",
+        "Hides the job ID",
+        "Shrinks each item"
+      ],
+      "answer": 0,
+      "explain": "Two jobs can run in the same second; adding the job ID keeps each composite key unique."
+    },
+    {
+      "id": "h43-24",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "With hourly buckets, finding runs due soon reads only the current and next hour's buckets.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "One or two bucket queries cover everything due in the next few minutes."
+    },
+    {
+      "id": "h43-25",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "A recurring job's run completes. What happens next?",
+      "options": [
+        "Its definition is rewritten",
+        "The job is deleted",
+        "Its next run is inserted",
+        "It waits for a new API call"
+      ],
+      "answer": 2,
+      "explain": "The next execution time is computed and a new Executions row is added; the definition stays the same."
+    },
+    {
+      "id": "h43-26",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "The jobs data needs strong consistency, which is why DynamoDB fits.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "False. The jobs data needs neither strong consistency nor many relationships, so a flexible key-value store fits."
+    },
+    {
+      "id": "h43-27",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Which Executions rows does a worker look for?",
+      "options": [
+        "FAILED, from last week",
+        "PENDING, due soon",
+        "All rows for one user",
+        "COMPLETED today"
+      ],
+      "answer": 1,
+      "explain": "It reads runs whose execution_time falls in the next few minutes and whose status is PENDING."
+    },
+    {
+      "id": "h43-28",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Where does the worker get a due run's task parameters?",
+      "options": [
+        "The Jobs table",
+        "The Executions row",
+        "The API gateway",
+        "A CRON parser"
+      ],
+      "answer": 0,
+      "explain": "An execution row holds the job ID; the full task and parameters live in the Jobs table."
+    },
+    {
+      "id": "h43-29",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "Calendar apps use the same definition-versus-instance split as Jobs and Executions.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A repeating event is one definition shown as many occurrences; notification templates work the same way."
+    },
+    {
+      "id": "h43-30",
+      "topic": "Data Model",
+      "area": "HLD: Schedule Jobs",
+      "q": "What does the attempt field on an execution track?",
+      "options": [
+        "Workers online",
+        "Tries so far",
+        "Seconds late",
+        "Queue depth"
+      ],
+      "answer": 1,
+      "explain": "It starts at 0 and counts retries, and the retry backoff is computed from it."
+    },
+    {
+      "id": "h43-31",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "Where is each run's status stored?",
+      "options": [
+        "The Jobs row",
+        "The SQS message",
+        "The worker's memory",
+        "The Executions row"
+      ],
+      "answer": 3,
+      "explain": "Each execution row carries its own status, updated as the run progresses.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-32",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "Which status shows a run is executing right now?",
+      "options": [
+        "PENDING",
+        "RETRYING",
+        "COMPLETED",
+        "IN_PROGRESS"
+      ],
+      "answer": 3,
+      "explain": "A worker marks the run IN_PROGRESS, then COMPLETED, RETRYING or FAILED.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-33",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "Without an index, what would listing a user's jobs need?",
+      "options": [
+        "One key lookup",
+        "A full scan",
+        "A single queue read",
+        "A cache lookup"
+      ],
+      "answer": 1,
+      "explain": "The Jobs table is keyed by job_id, so finding a user's jobs means scanning it, then querying each job's runs."
+    },
+    {
+      "id": "h43-34",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "What is the sort key of the user GSI on Executions?",
+      "options": [
+        "execution_time + job_id",
+        "status + job_id",
+        "time_bucket",
+        "task_id + user_id"
+      ],
+      "answer": 0,
+      "explain": "Sorting by run time gives time-ordered pages; the job ID keeps keys unique."
+    },
+    {
+      "id": "h43-35",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "The user_id index is added to the Jobs table.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It goes on the Executions table, so a user's runs and statuses come back in one query."
+    },
+    {
+      "id": "h43-36",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "What does sorting the user GSI by execution time enable?",
+      "options": [
+        "Faster write path",
+        "Paging runs by time",
+        "Hot partition relief",
+        "Exactly-once runs"
+      ],
+      "answer": 1,
+      "explain": "Runs come back in time order, which supports pagination and status filters."
+    },
+    {
+      "id": "h43-37",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "What does the user GSI cost?",
+      "options": [
+        "Extra write overhead",
+        "Slower due-job reads",
+        "Lost durability",
+        "Broken time buckets"
+      ],
+      "answer": 0,
+      "explain": "Each write also updates the index, adding cost, but the main due-job query is untouched."
+    },
+    {
+      "id": "h43-38",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "The user GSI is partitioned by time_bucket, like the base table.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Its partition key is user_id, so one query returns all of a user's runs."
+    },
+    {
+      "id": "h43-39",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "Who updates a run's status as it executes?",
+      "options": [
+        "The API gateway",
+        "The worker",
+        "The user",
+        "The cron poller"
+      ],
+      "answer": 1,
+      "explain": "The worker running the job writes IN_PROGRESS, COMPLETED, RETRYING or FAILED to the Executions row."
+    },
+    {
+      "id": "h43-40",
+      "topic": "Status Queries",
+      "area": "HLD: Monitor Job Status",
+      "q": "Why use a GSI instead of duplicating data by hand?",
+      "options": [
+        "Zero write cost",
+        "Strong consistency",
+        "Simpler to maintain",
+        "No extra storage"
+      ],
+      "answer": 2,
+      "explain": "DynamoDB keeps the index in sync for you; copying user data yourself makes the model more complex."
+    },
+    {
+      "id": "h43-41",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "The due-jobs query runs every 2 minutes. How far off can a job run?",
+      "options": [
+        "Up to 2 minutes",
+        "Up to 2 seconds",
+        "Never off at all",
+        "Up to 2 hours"
+      ],
+      "answer": 0,
+      "explain": "The polling interval caps precision: a job can run as much as one interval early or late.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-42",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "At 10k jobs per second, how many jobs would a 2-second poll fetch?",
+      "options": [
+        "About 2k",
+        "About 200k",
+        "About 20k",
+        "About 5k"
+      ],
+      "answer": 2,
+      "explain": "10,000 per second times 2 seconds is about 20,000 jobs per query."
+    },
+    {
+      "id": "h43-43",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Why not just poll the database every 2 seconds?",
+      "options": [
+        "Cron can't run that often",
+        "Databases forbid it",
+        "Jobs would run twice",
+        "Heavy, slow queries"
+      ],
+      "answer": 3,
+      "explain": "Each poll would pull ~20k jobs, take hundreds of ms and load the DB, leaving little of the 2 s window."
+    },
+    {
+      "id": "h43-44",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "What sits between the database poll and the workers?",
+      "options": [
+        "A message queue",
+        "A CDN",
+        "A second database",
+        "A load balancer"
+      ],
+      "answer": 0,
+      "explain": "Phase 1 polls the DB; phase 2 is a queue that workers pull from as jobs come due.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-45",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "In the two-layer scheduler, how often is the database queried?",
+      "options": [
+        "Every 2 seconds",
+        "Once a day",
+        "On every API call",
+        "Every ~5 minutes"
+      ],
+      "answer": 3,
+      "explain": "A poll every ~5 minutes grabs the jobs due in the next ~5 minutes, with a little buffer."
+    },
+    {
+      "id": "h43-46",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "In what order are polled jobs pushed onto the queue?",
+      "options": [
+        "By user ID",
+        "By execution time",
+        "By creation time",
+        "At random"
+      ],
+      "answer": 1,
+      "explain": "Ordering by execution_time lets workers pull them in the order they are due."
+    },
+    {
+      "id": "h43-47",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "What does the two-layer design do for the database?",
+      "options": [
+        "Many more writes",
+        "Stronger consistency",
+        "Fewer tables",
+        "Far fewer queries"
+      ],
+      "answer": 3,
+      "explain": "The DB is queried once every few minutes while the queue handles the fine-grained timing."
+    },
+    {
+      "id": "h43-48",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "A new job is due in 1 minute. What goes wrong with only the 5-minute poll?",
+      "options": [
+        "It runs twice",
+        "It may run minutes late",
+        "It gets rejected",
+        "It runs early"
+      ],
+      "answer": 1,
+      "explain": "The poll that covers its time may already have passed, so it is missed or caught up to 5 minutes late."
+    },
+    {
+      "id": "h43-49",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "How is a new job due in under 5 minutes handled?",
+      "options": [
+        "Reject the request",
+        "Wait for the next poll",
+        "Run it inside the API",
+        "Enqueue it directly"
+      ],
+      "answer": 3,
+      "explain": "It is saved to the DB and also sent straight to SQS with the right delay."
+    },
+    {
+      "id": "h43-50",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Kafka lets a newly added job jump ahead of messages already in its partition.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Kafka reads each partition in order, so a new job waits behind everything already queued."
+    },
+    {
+      "id": "h43-51",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Which queue feature lets a new job run ahead of later jobs queued earlier?",
+      "options": [
+        "Delayed delivery",
+        "Strict FIFO order",
+        "Log compaction",
+        "Topic fan-out"
+      ],
+      "answer": 0,
+      "explain": "Messages stay hidden until near their run time, so the order they arrive in no longer matters.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-52",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "How does a Redis sorted set order scheduled jobs?",
+      "options": [
+        "Score = run time",
+        "Insertion order",
+        "Hash of the job ID",
+        "Payload size"
+      ],
+      "answer": 0,
+      "explain": "Each job's execution timestamp is its score, which makes the set a priority queue.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-53",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "How do workers find due jobs in a Redis sorted set?",
+      "options": [
+        "Scores above now",
+        "Random members",
+        "Newest members",
+        "Scores below now"
+      ],
+      "answer": 3,
+      "explain": "They fetch entries whose score, the run time, is less than the current timestamp."
+    },
+    {
+      "id": "h43-54",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "What is the main drawback of a Redis sorted-set queue?",
+      "options": [
+        "Slow read latency",
+        "Operational burden",
+        "No ordering support",
+        "Too little memory"
+      ],
+      "answer": 1,
+      "explain": "You build retries, failure handling and replication yourself to avoid a single point of failure."
+    },
+    {
+      "id": "h43-55",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Redis sorted sets come with retries and failure handling built in.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "You must write your own retry logic and failure handling, and manage replication."
+    },
+    {
+      "id": "h43-56",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "How does RabbitMQ typically delay a message?",
+      "options": [
+        "A sorted-set score",
+        "TTL plus dead-lettering",
+        "A visibility timeout",
+        "A Kafka offset"
+      ],
+      "answer": 1,
+      "explain": "Publish with a per-message TTL; expired messages route through a dead-letter exchange to the work queue."
+    },
+    {
+      "id": "h43-57",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "What keeps RabbitMQ queue contents alive when a node fails?",
+      "options": [
+        "Plain clustering",
+        "Publisher confirms",
+        "Quorum queues",
+        "A longer TTL"
+      ],
+      "answer": 2,
+      "explain": "Clustering alone copies only exchanges and bindings; quorum queues replicate the messages."
+    },
+    {
+      "id": "h43-58",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "RabbitMQ offers message persistence and publisher confirms out of the box.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Those are its strengths; high availability and delays take extra setup."
+    },
+    {
+      "id": "h43-59",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Which delayed queue does the job scheduler prefer?",
+      "options": [
+        "Kafka",
+        "Redis sorted set",
+        "Amazon SQS",
+        "RabbitMQ"
+      ],
+      "answer": 2,
+      "explain": "SQS is fully managed with native delays, visibility timeouts and DLQs, and scales to 10k/s.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-60",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Which SQS feature hides a new message until its run time?",
+      "options": [
+        "Visibility timeout",
+        "Long polling",
+        "Dead-letter queue",
+        "Delivery delay"
+      ],
+      "answer": 3,
+      "explain": "A delivery delay (DelaySeconds) holds a new message back; visibility timeouts apply after a worker receives it."
+    },
+    {
+      "id": "h43-61",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "What is the maximum SQS delivery delay?",
+      "options": [
+        "5 minutes",
+        "1 hour",
+        "15 minutes",
+        "12 hours"
+      ],
+      "answer": 2,
+      "explain": "DelaySeconds caps at 15 minutes, so a 5-minute poll window fits comfortably."
+    },
+    {
+      "id": "h43-62",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "SQS DelaySeconds guarantees delivery at the exact second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is a minimum delay, not a precision promise; continuous polling keeps the extra latency small."
+    },
+    {
+      "id": "h43-63",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Why does SQS beat RabbitMQ for this scheduler?",
+      "options": [
+        "Strict global order",
+        "Native delays",
+        "Cheaper self-hosting",
+        "Kafka compatibility"
+      ],
+      "answer": 1,
+      "explain": "SQS has built-in delivery delay and is fully managed; RabbitMQ needs TTL plus DLX and quorum queues."
+    },
+    {
+      "id": "h43-64",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "A polled job is due in 90 seconds. What delay does it get in SQS?",
+      "options": [
+        "90 seconds",
+        "0 seconds",
+        "5 minutes",
+        "15 minutes"
+      ],
+      "answer": 0,
+      "explain": "The delay is the scheduled time minus now, so the message becomes visible right when it is due."
+    },
+    {
+      "id": "h43-65",
+      "topic": "Delay Queues",
+      "area": "Deep Dive: 2s Precision",
+      "q": "A company bans managed services. What could replace SQS?",
+      "options": [
+        "A faster cron",
+        "Kafka partitions",
+        "Redis sorted set",
+        "More DB polling"
+      ],
+      "answer": 2,
+      "explain": "Build your own priority queue on Redis or a similar store; check what is allowed first."
+    },
+    {
+      "id": "h43-66",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "How do workers get jobs in the two-layer design?",
+      "options": [
+        "Query the DB each second",
+        "Poll SQS continuously",
+        "HTTP pushes from the API",
+        "Read the user GSI"
+      ],
+      "answer": 1,
+      "explain": "Workers keep polling the queue and take each message as it becomes visible."
+    },
+    {
+      "id": "h43-67",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Which pattern has the API save a job and return, leaving execution to workers?",
+      "options": [
+        "Long-running tasks",
+        "Fan-out on write",
+        "Write-through caching",
+        "Two-phase commit"
+      ],
+      "answer": 0,
+      "explain": "Running background work outside the request that created it is the long-running tasks pattern.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-68",
+      "topic": "Precision",
+      "area": "Deep Dive: 2s Precision",
+      "q": "Decoupling job creation from execution lets the worker pool scale on its own.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Workers pull from the queue, so they scale and retry independently of the API."
+    },
+    {
+      "id": "h43-69",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "How should you hunt for bottlenecks when scaling a design?",
+      "options": [
+        "Left to right",
+        "All at once",
+        "Database first",
+        "Workers only"
+      ],
+      "answer": 0,
+      "explain": "Walk the request path from the client onward and fix each bottleneck in turn.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-70",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "What is worth asking to size the job-creation load?",
+      "options": [
+        "Average task runtime",
+        "Recurring share",
+        "Worker language",
+        "Payload encoding"
+      ],
+      "answer": 1,
+      "explain": "One recurring definition creates many runs, so the one-time share decides how close creation gets to 10k/s."
+    },
+    {
+      "id": "h43-71",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "If most jobs are recurring, job creation runs well below 10k per second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "A single recurring definition spawns many executions, so creations are far fewer than runs."
+    },
+    {
+      "id": "h43-72",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "What would a queue between the API and Job Creation add?",
+      "options": [
+        "Exactly-once runs",
+        "A buffer for spikes",
+        "Faster DB queries",
+        "Strong consistency"
+      ],
+      "answer": 1,
+      "explain": "It absorbs bursts so the service processes at a steady rate, and requests stay durable."
+    },
+    {
+      "id": "h43-73",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "A queue in front of the Job Creation service is essential at 10k jobs per second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is likely overcomplicating; the DB can take the writes and the service can scale horizontally."
+    },
+    {
+      "id": "h43-74",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "When is a queue in front of Job Creation worth adding?",
+      "options": [
+        "Any write-heavy load",
+        "Tiny job payloads",
+        "Few active users",
+        "Heavy creation logic"
+      ],
+      "answer": 3,
+      "explain": "Only expensive business logic worth isolating justifies it; otherwise just scale the service."
+    },
+    {
+      "id": "h43-75",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "How much write capacity does one DynamoDB partition support?",
+      "options": [
+        "1,000 WCU",
+        "10 WCU",
+        "100,000 WCU",
+        "Unlimited"
+      ],
+      "answer": 0,
+      "explain": "Each partition takes up to 1,000 write units a second, so keys must spread writes across partitions."
+    },
+    {
+      "id": "h43-76",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "Why does partitioning Jobs by job_id scale well?",
+      "options": [
+        "IDs sort by time",
+        "Writes spread evenly",
+        "IDs group by user",
+        "All IDs on one node"
+      ],
+      "answer": 1,
+      "explain": "Every job has its own unique ID, so writes land evenly across partitions."
+    },
+    {
+      "id": "h43-77",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "How does the scheduler fix the hot hourly Executions partition?",
+      "options": [
+        "Daily buckets",
+        "Read replicas",
+        "A bigger cache",
+        "Write sharding"
+      ],
+      "answer": 3,
+      "explain": "A suffix like time_bucket#shard_3 spreads one hour's writes across many partitions."
+    },
+    {
+      "id": "h43-78",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "With sharded time buckets, how do workers read due runs?",
+      "options": [
+        "Query every shard",
+        "Read one random shard",
+        "Scan the whole table",
+        "Query the user GSI"
+      ],
+      "answer": 0,
+      "explain": "They query all shards for the bucket in parallel and combine the results."
+    },
+    {
+      "id": "h43-79",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "What happens to old executions after about a year?",
+      "options": [
+        "Delete them",
+        "Keep in DynamoDB",
+        "Move to the DLQ",
+        "Archive to S3"
+      ],
+      "answer": 3,
+      "explain": "Users still need history, but old runs can move to cheaper storage like S3."
+    },
+    {
+      "id": "h43-80",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "About how many jobs hit SQS per 5-minute window at 10k/s?",
+      "options": [
+        "About 30 thousand",
+        "About 3 million",
+        "About 300 million",
+        "About 50 thousand"
+      ],
+      "answer": 1,
+      "explain": "10,000 jobs a second times 300 seconds is 3 million."
+    },
+    {
+      "id": "h43-81",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "At about 200 bytes each, how much data are 3 million messages?",
+      "options": [
+        "About 6 MB",
+        "About 60 GB",
+        "About 600 MB",
+        "About 6 TB"
+      ],
+      "answer": 2,
+      "explain": "3,000,000 x 200 bytes is 600,000,000 bytes, roughly 600 MB per window."
+    },
+    {
+      "id": "h43-82",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "SQS Standard queues need manual sharding to handle 10k messages per second.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Standard queues scale automatically with virtually unlimited throughput."
+    },
+    {
+      "id": "h43-83",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "Why might you still run several SQS queues?",
+      "options": [
+        "Raise total throughput",
+        "Separate job types",
+        "Shrink messages",
+        "Avoid delays"
+      ],
+      "answer": 1,
+      "explain": "Extra queues are for functional separation, like priorities or job types, not for scale."
+    },
+    {
+      "id": "h43-84",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "A Redis queue holding 3 million small jobs would fit easily in memory.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Memory is not the issue; fault tolerance if Redis goes down is the bigger worry."
+    },
+    {
+      "id": "h43-85",
+      "topic": "Scaling",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "A job scheduler is mainly a read-heavy system.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "It is write-heavy at its core: up to 10k creations and executions every second."
+    },
+    {
+      "id": "h43-86",
+      "topic": "Workers",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "Why are containers favored over Lambda for these workers?",
+      "options": [
+        "Cheaper when steady",
+        "Lambda can't read SQS",
+        "Containers never fail",
+        "Lambda has no retries"
+      ],
+      "answer": 0,
+      "explain": "A steady 10k/s load is cheaper on containers, which also avoid Lambda cold starts."
+    },
+    {
+      "id": "h43-87",
+      "topic": "Workers",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "Which Lambda drawback threatens the 2-second target?",
+      "options": [
+        "15-minute time limit",
+        "No auto-scaling",
+        "Cold starts",
+        "No SQS support"
+      ],
+      "answer": 2,
+      "explain": "A cold start adds startup delay that can eat into the 2-second window.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-88",
+      "topic": "Workers",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "Which jobs suit Lambda best?",
+      "options": [
+        "Short, bursty jobs",
+        "Hours-long jobs",
+        "Steady high volume",
+        "Stateful pipelines"
+      ],
+      "answer": 0,
+      "explain": "Lambda shines for jobs under 15 minutes and scales instantly; steady heavy load costs more."
+    },
+    {
+      "id": "h43-89",
+      "topic": "Workers",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "What signal should drive worker auto-scaling?",
+      "options": [
+        "Disk usage",
+        "User sign-ups",
+        "Queue depth",
+        "Time of day"
+      ],
+      "answer": 2,
+      "explain": "A growing backlog means more workers are needed; a short queue means fewer.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-90",
+      "topic": "Workers",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "How can the container fleet cut compute costs?",
+      "options": [
+        "Bigger instances",
+        "Longer delays",
+        "Spot instances",
+        "Fewer queues"
+      ],
+      "answer": 2,
+      "explain": "Spot capacity is much cheaper, and an unfinished job on a reclaimed instance reappears in SQS."
+    },
+    {
+      "id": "h43-91",
+      "topic": "Workers",
+      "area": "Deep Dive: 10k Jobs per Second",
+      "q": "Lambda would be an outright wrong choice for these workers.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "There is no wrong answer; containers just fit a steady, high-volume load better."
+    },
+    {
+      "id": "h43-92",
+      "topic": "Retries",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "What usually causes a visible job failure?",
+      "options": [
+        "A bug or bad input",
+        "The worker crashing",
+        "A network partition",
+        "A power outage"
+      ],
+      "answer": 0,
+      "explain": "Visible failures come from the task itself, like buggy code or wrong parameters.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-93",
+      "topic": "Retries",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "An invisible failure usually means the worker itself went down.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "The job just stops with no error raised, so something else must notice and retry it."
+    },
+    {
+      "id": "h43-94",
+      "topic": "Retries",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "How does a worker catch a visible failure?",
+      "options": [
+        "Health-check polling",
+        "Lease expiry",
+        "A DLQ scan",
+        "A try/catch block"
+      ],
+      "answer": 3,
+      "explain": "Wrapping the task in try/catch lets the worker log the error, mark the run, and schedule a retry."
+    },
+    {
+      "id": "h43-95",
+      "topic": "Retries",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "How does the worker schedule a retry in SQS?",
+      "options": [
+        "Sleep inside the worker",
+        "Edit the job's CRON",
+        "Re-send with a delay",
+        "Wait for the next poll"
+      ],
+      "answer": 2,
+      "explain": "It re-enqueues the message with DelaySeconds set from the attempt count."
+    },
+    {
+      "id": "h43-96",
+      "topic": "Retries",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "Retry delays go 5 s, then 25 s. What is the third delay?",
+      "options": [
+        "30 s",
+        "125 s",
+        "50 s",
+        "45 s"
+      ],
+      "answer": 1,
+      "explain": "Exponential backoff multiplies each delay, here by 5: 5, 25, then 125 seconds."
+    },
+    {
+      "id": "h43-97",
+      "topic": "Retries",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "A run that fails its last retry is marked FAILED and not retried again.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Until then its status is RETRYING; past the retry limit it becomes FAILED and stops."
+    },
+    {
+      "id": "h43-98",
+      "topic": "Retries",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "Where do SQS messages go after too many failed receives?",
+      "options": [
+        "A dead-letter queue",
+        "Back to the DB poll",
+        "Deleted right away",
+        "A different region"
+      ],
+      "answer": 0,
+      "explain": "A DLQ holds messages past the retry limit so they can be investigated.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-99",
+      "topic": "Retries",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "With SQS, which part of retries must you still code yourself?",
+      "options": [
+        "Message storage",
+        "Redelivery",
+        "Dead-lettering",
+        "Backoff timing"
+      ],
+      "answer": 3,
+      "explain": "Visibility timeouts, receive counts and DLQs come built in; the backoff delays are worker code."
+    },
+    {
+      "id": "h43-100",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "Health checks sometimes retry jobs on healthy workers. Why?",
+      "options": [
+        "Idempotent tasks",
+        "Network glitches",
+        "Large payloads",
+        "Short delays"
+      ],
+      "answer": 1,
+      "explain": "A network problem between the monitor and a worker looks like a dead worker, a false positive."
+    },
+    {
+      "id": "h43-101",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "A central health-check monitor is itself a point of failure.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "If the monitor goes down, nothing detects dead workers."
+    },
+    {
+      "id": "h43-102",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "Why don't health checks scale to thousands of workers?",
+      "options": [
+        "Too few HTTP ports",
+        "Workers lack HTTP",
+        "Constant polling",
+        "They need a DLQ"
+      ],
+      "answer": 2,
+      "explain": "A monitor must keep pinging every worker, a load that grows with the fleet and needs its own infrastructure."
+    },
+    {
+      "id": "h43-103",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "In job leasing, what does a worker write to claim a job?",
+      "options": [
+        "A dead-letter entry",
+        "Owner ID and expiry",
+        "A new CRON string",
+        "A Kafka offset"
+      ],
+      "answer": 1,
+      "explain": "The lease records which worker owns the job and until when."
+    },
+    {
+      "id": "h43-104",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "What must a worker keep doing during a long leased job?",
+      "options": [
+        "Release the lease",
+        "Reset its clock",
+        "Re-create the job",
+        "Renew the lease"
+      ],
+      "answer": 3,
+      "explain": "Periodic renewals push the expiry forward; a crashed worker stops renewing."
+    },
+    {
+      "id": "h43-105",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "What load problem does job leasing create?",
+      "options": [
+        "Huge queue messages",
+        "Slow CRON parsing",
+        "Too many tables",
+        "Constant lease renewals"
+      ],
+      "answer": 3,
+      "explain": "Every running job renews often; at 10k jobs/s that could be tens of thousands of DB updates a second."
+    },
+    {
+      "id": "h43-106",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "How does clock skew hurt job leasing?",
+      "options": [
+        "A job is taken early",
+        "Leases never expire",
+        "Renewals speed up",
+        "Tasks run slower"
+      ],
+      "answer": 0,
+      "explain": "A worker whose clock runs ahead may think a lease expired and grab a job that is still running."
+    },
+    {
+      "id": "h43-107",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "A leased worker loses its DB link but keeps working. What's the risk?",
+      "options": [
+        "The job data is lost",
+        "A hot partition",
+        "Two workers run it",
+        "A stuck queue"
+      ],
+      "answer": 2,
+      "explain": "It cannot renew, so another worker takes the job while the first is still running it."
+    },
+    {
+      "id": "h43-108",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "When does a worker delete its SQS message?",
+      "options": [
+        "On receipt",
+        "Before it starts",
+        "After the first retry",
+        "On success"
+      ],
+      "answer": 3,
+      "explain": "Deleting only on success means a crash leaves the message to reappear for another worker."
+    },
+    {
+      "id": "h43-109",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "Why keep the visibility timeout short, like 30 seconds?",
+      "options": [
+        "Cheaper messages",
+        "Fast crash recovery",
+        "Bigger batches",
+        "Fewer duplicates"
+      ],
+      "answer": 1,
+      "explain": "If a worker dies, its job reappears within about 30 seconds instead of waiting out a long timeout."
+    },
+    {
+      "id": "h43-110",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "How does a worker keep a 5-minute job hidden under a 30 s timeout?",
+      "options": [
+        "Re-send the message",
+        "Set a long delay",
+        "Keep extending it",
+        "Delete and re-add it"
+      ],
+      "answer": 2,
+      "explain": "It heartbeats with ChangeMessageVisibility, for example every 15 seconds, to push the timeout out."
+    },
+    {
+      "id": "h43-111",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "SQS visibility timeouts catch crashed workers without any extra monitoring service.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "True. An undeleted message simply reappears after the timeout, so no health checker or lease table is needed."
+    },
+    {
+      "id": "h43-112",
+      "topic": "Failure Detection",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "A 5-minute job has a 30 s visibility timeout and no heartbeat. What happens?",
+      "options": [
+        "It runs twice",
+        "SQS waits it out",
+        "It gets deleted",
+        "SQS pings the worker"
+      ],
+      "answer": 0,
+      "explain": "The message reappears after 30 seconds, so another worker runs it while the first is still busy."
+    },
+    {
+      "id": "h43-113",
+      "topic": "Idempotency",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "A money-transfer job runs twice with no safeguards. What happens?",
+      "options": [
+        "SQS blocks it",
+        "The rerun fails",
+        "Nothing changes",
+        "Double transfer"
+      ],
+      "answer": 3,
+      "explain": "Without idempotency controls, each delivery repeats the side effect.",
+      "level": "easy"
+    },
+    {
+      "id": "h43-114",
+      "topic": "Idempotency",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "What uniquely identifies a run in a deduplication table?",
+      "options": [
+        "Job ID + run time",
+        "User ID alone",
+        "Worker ID",
+        "The task name"
+      ],
+      "answer": 0,
+      "explain": "Each successful run is stored under its job ID plus execution timestamp, and repeats are skipped."
+    },
+    {
+      "id": "h43-115",
+      "topic": "Idempotency",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "What is a correctness gap in the deduplication table?",
+      "options": [
+        "Keys are never unique",
+        "It slows SQS delivery",
+        "Check-then-write race",
+        "It loses finished jobs"
+      ],
+      "answer": 2,
+      "explain": "Two workers can both check, find nothing, and both run before either records the run."
+    },
+    {
+      "id": "h43-116",
+      "topic": "Idempotency",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "A deduplication table grows without bound unless it is cleaned up.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explain": "Every successful run adds a row, so it needs periodic cleanup, on top of an extra DB call per run."
+    },
+    {
+      "id": "h43-117",
+      "topic": "Idempotency",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "How does idempotent job design rewrite \"increment counter\"?",
+      "options": [
+        "Set counter to X",
+        "Increment it twice",
+        "Lock the counter",
+        "Skip the counter"
+      ],
+      "answer": 0,
+      "explain": "Setting an absolute value gives the same result no matter how many times it runs."
+    },
+    {
+      "id": "h43-118",
+      "topic": "Idempotency",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "Before sending a welcome email, what does an idempotent job check?",
+      "options": [
+        "The queue depth",
+        "An already-sent flag",
+        "Worker health",
+        "The DLQ size"
+      ],
+      "answer": 1,
+      "explain": "A flag on the user's profile shows the email already went out, so a rerun skips it."
+    },
+    {
+      "id": "h43-119",
+      "topic": "Idempotency",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "What lets downstream services drop repeat requests?",
+      "options": [
+        "A longer timeout",
+        "A bigger queue",
+        "A health check",
+        "An idempotency key"
+      ],
+      "answer": 3,
+      "explain": "Each run carries a unique ID that downstream services use to deduplicate."
+    },
+    {
+      "id": "h43-120",
+      "topic": "Idempotency",
+      "area": "Deep Dive: At-Least-Once Runs",
+      "q": "A deduplication table is the most robust way to get idempotency.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explain": "Designing each task to be naturally idempotent is more robust; the dedup table has races and upkeep."
+    }
+  ]
+}
